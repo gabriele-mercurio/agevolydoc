@@ -68,11 +68,8 @@ import {
   ProjectRecord,
   BandoRecord,
   BandoPhaseKey,
-  ContractRecord,
 } from '../../types';
 import {
-  subscribeToContracts,
-  setProjectContract,
   setProjectUploadNotify,
   subscribeToBandi,
   getBandoTemplate,
@@ -88,13 +85,13 @@ import {
   deleteChecklistFromFirestore,
   isLostFile,
   openAttachedFile,
-  initChecklistDriveFolder,
-  syncDriveAccessLater,
+  initChecklistStorageFolder,
+  syncStorageAccessLater,
   isRemovedMasterFile,
   subscribeToChecklists,
   createManagedUser,
 } from '../../firebase';
-import { lookupCompanyOnly } from '../../utils/rnaFetcher';
+import { lookupCompanyOnly } from '../../utils/companyLookup';
 import { resolveOwnerForCompanyCreation, getCollaboratorPermissions, canAssignCompanies, hasFullAccess, toChecklistRefs, companyConsultantIds, clientCompanies } from '../../utils/accessControl';
 import { bandoPhaseFor, bandoPhaseLabel, diffChecklistAgainstTemplate, withoutIgnoredChanges } from '../../utils/bandi';
 import { DEFAULT_CHECKLIST_TEMPLATE, CATEGORY_INFO, normalizeCategory, isDocumentExpired } from './checklistTemplate';
@@ -292,22 +289,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const [bandi, setBandi] = useState<BandoRecord[]>([]);
   useEffect(() => subscribeToBandi(setBandi, currentUser), [currentUser.id, currentUser.role]);
   const [selectedBandoId, setSelectedBandoId] = useState<string>('');
-
-  // Contratti (solo admin e consulenti): un progetto si può associare a un contratto della sua
-  // azienda, non già usato da un altro progetto.
-  const [contracts, setContracts] = useState<ContractRecord[]>([]);
-  useEffect(() => subscribeToContracts(setContracts, currentUser), [currentUser.id, currentUser.role]);
-  const [selectedContractId, setSelectedContractId] = useState<string>('');
-  const contractOptionsFor = (companyVat: string | undefined, projectId?: string): ContractRecord[] => {
-    if (!hasFullAccess(currentUser)) return [];
-    const norm = (v?: string) => (v || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
-    const vat = norm(companyVat);
-    if (!vat) return [];
-    const usedElsewhere = new Set(projects.filter(p => p.id !== projectId && p.contractId).map(p => p.contractId));
-    return contracts
-      .filter(c => norm(c.companyVat) === vat && !usedElsewhere.has(c.id))
-      .sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
-  };
 
   // Quick Collaborator Assignment Modal state
   const [assigningChecklistForCollaborators, setAssigningChecklistForCollaborators] = useState<CompanyDocumentChecklist | null>(null);
@@ -1835,7 +1816,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     const today = getTodayFormattedIt();
     const existingEmails = getExistingClientEmailsForCompany(cleanVat || detectedCompany?.vatNumber);
     setSelectedBandoId('');
-    setSelectedContractId('');
     setModalInheritedAssignee(null);
     setEditingChecklistId(null);
     setModalPhase(null);
@@ -2055,7 +2035,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         if (edited?.projectId) syncProjectAccessFor(edited.projectId, updated);
         const before = checklists.find(c => c.id === editingChecklistId);
         if (edited && JSON.stringify(before?.assignedCollaboratorIds || []) !== JSON.stringify(edited.assignedCollaboratorIds || [])) {
-          syncDriveAccessLater([edited.id]);
+          syncStorageAccessLater([edited.id]);
         }
         setSuccessMessage('Progetto aggiornato con successo.');
       } else {
@@ -2102,11 +2082,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           }, projectActor, now);
           // Il progetto lo vedono i tecnici delle sue fasi e i consulenti dell'azienda.
           const consultants = companyConsultantIds(matchedPortfolioCompany);
-          const chosenContract = contractOptionsFor(cleanVat || detectedCompany?.vatNumber).find(c => c.id === selectedContractId);
           await createProjectInFirestore({
             ...project,
             ...(bandoIdForPhase ? { bandoId: bandoIdForPhase } : {}),
-            ...(chosenContract ? { contractId: chosenContract.id, contractNumber: chosenContract.number } : {}),
             visibleToUserIds: Array.from(new Set([...assignedIds, ...consultants])),
           });
         }
@@ -2143,7 +2121,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         if (modalPhase) syncProjectAccessFor(projectId, updated);
         setSelectedChecklistId(newChk.id);
         // Cartella della fase sul Google Drive della società (se collegato), già condivisa.
-        initChecklistDriveFolder(newChk.id);
+        initChecklistStorageFolder(newChk.id);
         // Operazione completata con successo: azzeriamo il flag pendente
         setSuccessMessage(`Nuovo progetto "${cleanName}" creato con successo.`);
       }
@@ -2282,7 +2260,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     }
 
     setAssigningChecklistForCollaborators(null);
-    syncDriveAccessLater([chkId]);
+    syncStorageAccessLater([chkId]);
     setSuccessMessage(`Assegnazione di "${assigningChecklistForCollaborators.name}" salvata.`);
     setTimeout(() => setSuccessMessage(null), 3500);
   };
@@ -2890,7 +2868,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   // Senza contenuto non si scarica nulla: mai un file sostitutivo.
   const handleDownloadFile = (file: DocumentAttachedFile, title: string) => {
     if (isLostFile(file)) {
-      alert(`Il file "${file.name}" di "${title}" non è mai stato salvato (caricato prima che EdiGest salvasse i file su Storage): va caricato di nuovo.`);
+      alert(`Il file "${file.name}" di "${title}" non è mai stato salvato (caricato prima che AgevolyDoc salvasse i file su Storage): va caricato di nuovo.`);
       return;
     }
     openAttachedFile(file, { checklistId: activeChecklist?.id })
@@ -3643,16 +3621,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             'Importi corretti e bloccati di nuovo.'
           )}
           onOpenPhase={handleOpenPhaseModal}
-          contractOptions={contractOptionsFor(activeProject.companyVat, activeProject.id)}
-          onSetContract={async contract => {
-            try {
-              await setProjectContract(activeProject.id, contract);
-              return null;
-            } catch (err: any) {
-              console.error('Associazione del contratto non riuscita', err);
-              return 'Associazione del contratto non riuscita.';
-            }
-          }}
           onSetUploadNotify={async value => {
             try {
               await setProjectUploadNotify(activeProject.id, value);
@@ -3789,16 +3757,22 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
               </p>
             )}
 
-            {activeChecklist?.driveFolderId && !isClientUser && (
-              <a
-                href={`https://drive.google.com/drive/folders/${activeChecklist.driveFolderId}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1F3A5F] hover:underline"
-                title="Cartella della fase sul Google Drive della società (sola lettura)"
-              >
-                <ExternalLink className="w-3 h-3" /> Cartella su Google Drive
-              </a>
+            {activeChecklist?.storageFolder && !isClientUser && (
+              activeChecklist.storageFolder.url ? (
+                <a
+                  href={activeChecklist.storageFolder.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1F3A5F] hover:underline"
+                  title="Cartella della fase sul cloud della società (sola lettura)"
+                >
+                  <ExternalLink className="w-3 h-3" /> Cartella su {activeChecklist.storageFolder.provider === 'dropbox' ? 'Dropbox' : 'Google Drive'}
+                </a>
+              ) : (
+                <p className="mt-2 text-[11px] text-slate-500" title="Cartella della fase sul cloud della società">
+                  Cartella su {activeChecklist.storageFolder.provider === 'dropbox' ? 'Dropbox' : 'Google Drive'}: {activeChecklist.storageFolder.ref}
+                </p>
+              )
             )}
 
             {/* Utente assegnato al fascicolo attivo */}
@@ -4557,25 +4531,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 </div>
               )}
 
-              {/* Contratto del progetto (facoltativo, solo admin e consulenti) */}
-              {!editingChecklistId && !modalPhase && hasFullAccess(currentUser) && (() => {
-                const options = contractOptionsFor(cleanVat || detectedCompany?.vatNumber);
-                return (
-                  <div className="space-y-1">
-                    <label className="font-bold text-slate-700 text-xs">Contratto <span className="font-normal text-slate-400">(facoltativo)</span></label>
-                    <select
-                      value={selectedContractId}
-                      onChange={(e) => setSelectedContractId(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white border border-[#D6DCD4] rounded-lg text-xs text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] cursor-pointer"
-                    >
-                      <option value="">Nessun contratto</option>
-                      {options.map(c => <option key={c.id} value={c.id}>{c.number} · {c.bandoTitle}</option>)}
-                    </select>
-                    {options.length === 0 && <p className="text-[10px] text-slate-500">Nessun contratto disponibile per questa azienda.</p>}
-                  </div>
-                );
-              })()}
-
               {/* Nuova fase: modello del bando del progetto */}
               {!editingChecklistId && modalPhase && (() => {
                 const project = projects.find(p => p.id === modalPhase.projectId);
@@ -4631,7 +4586,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     const effPhase = modalPhaseOption === 'Altro' ? modalCustomPhase : modalPhaseOption;
                     setModalChecklistName(generateChecklistName(val, modalCreatedAt, effPhase));
                   }}
-                  placeholder="Es. Bando SIMEST 2026, Transizione 5.0, MCC..."
+                  placeholder="Es. Transizione 5.0, Nuova Sabatini, Resto al Sud..."
                   className={`w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden ${
                     editingChecklistId || modalPhase
                       ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed select-none'

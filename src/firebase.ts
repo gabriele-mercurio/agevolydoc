@@ -34,8 +34,6 @@ import { AppUser, PdfBrandingData, ManagedCompany, ChecklistCustomTemplate, Comp
 import type { LifecycleResult } from './utils/projectLifecycle';
 import { computeCompanyVisibleUserIds, computeChecklistVisibleUserIds, hasFullAccess, isStaff, readsEverything, companyConsultantIds, toChecklistRefs } from './utils/accessControl';
 import { describeChecklistChanges } from './utils/checklistActivity';
-import { formatContractNumber, nextContractProgressive } from './utils/contracts';
-import { formatStatementNumber } from './utils/compensation';
 import type { DashboardProjectRow } from './utils/clientDashboard';
 
 /**
@@ -188,10 +186,15 @@ export async function uploadCompanyDocumentFile(
  * Le regole di Storage lo consentono all'admin e a chi vede la fase (visibleToUserIds).
  */
 // ---------------------------------------------------------------------------------------------
-// Archivio Google Drive della società (vedi server.ts): se collegato, i file delle fasi vanno lì.
+// Archiviazione dei documenti (vedi server.ts): i nuovi file vanno su Firebase Storage oppure su
+// un cloud collegato dall'amministratore (Google Drive, Dropbox), a seconda della destinazione attiva.
 // ---------------------------------------------------------------------------------------------
 
-export interface DriveStatus {
+export type StorageProviderName = 'google_drive' | 'dropbox';
+export type ActiveStorage = 'firebase' | StorageProviderName;
+export const STORAGE_PROVIDER_LABELS: Record<StorageProviderName, string> = { google_drive: 'Google Drive', dropbox: 'Dropbox' };
+
+export interface StorageProviderStatus {
   configured: boolean;
   connected: boolean;
   revoked: boolean;
@@ -200,7 +203,12 @@ export interface DriveStatus {
   connectedByName?: string;
 }
 
-let driveStatusCache: { at: number; value: DriveStatus } | null = null;
+export interface StorageStatus {
+  activeProvider: ActiveStorage;
+  providers: Record<StorageProviderName, StorageProviderStatus>;
+}
+
+let storageStatusCache: { at: number; value: StorageStatus } | null = null;
 
 async function authedFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const idToken = await auth.currentUser?.getIdToken();
@@ -208,56 +216,69 @@ async function authedFetch(path: string, init: RequestInit = {}): Promise<Respon
   return fetch(path, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${idToken}` } });
 }
 
-async function driveApi<T>(path: string, body: unknown): Promise<T> {
+async function storageApi<T>(path: string, body: unknown): Promise<T> {
   const res = await authedFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data?.success) throw new Error(data?.error || `Operazione non riuscita (HTTP ${res.status}).`);
   return data as T;
 }
 
-export async function getDriveStatus(force = false): Promise<DriveStatus> {
-  if (!force && driveStatusCache && Date.now() - driveStatusCache.at < 60_000) return driveStatusCache.value;
-  const res = await authedFetch('/api/drive/status');
+const emptyProviderStatus = (): StorageProviderStatus => ({ configured: false, connected: false, revoked: false });
+
+export async function getStorageStatus(force = false): Promise<StorageStatus> {
+  if (!force && storageStatusCache && Date.now() - storageStatusCache.at < 60_000) return storageStatusCache.value;
+  const res = await authedFetch('/api/storage/status');
   const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.success) throw new Error(data?.error || 'Stato del Google Drive non disponibile.');
-  const value: DriveStatus = {
-    configured: Boolean(data.configured), connected: Boolean(data.connected), revoked: Boolean(data.revoked),
-    accountEmail: data.accountEmail || '', connectedAt: data.connectedAt || '', connectedByName: data.connectedByName || '',
+  if (!res.ok || !data?.success) throw new Error(data?.error || "Stato dell'archiviazione non disponibile.");
+  const value: StorageStatus = {
+    activeProvider: data.activeProvider === 'google_drive' || data.activeProvider === 'dropbox' ? data.activeProvider : 'firebase',
+    providers: {
+      google_drive: { ...emptyProviderStatus(), ...(data.providers?.google_drive || {}) },
+      dropbox: { ...emptyProviderStatus(), ...(data.providers?.dropbox || {}) },
+    },
   };
-  driveStatusCache = { at: Date.now(), value };
+  storageStatusCache = { at: Date.now(), value };
   return value;
 }
 
-/** Indirizzo della pagina di consenso di Google per collegare il Drive (solo admin). */
-export async function getDriveConnectUrl(): Promise<string> {
-  return (await driveApi<{ url: string }>('/api/drive/connect', {})).url;
+/** Indirizzo della pagina di consenso del servizio per collegare l'account (solo admin). */
+export async function startStorageConnection(provider: StorageProviderName): Promise<string> {
+  const slug = provider === 'dropbox' ? 'dropbox' : 'google';
+  return (await storageApi<{ url: string }>(`/api/storage/${slug}/connect`, {})).url;
 }
 
-export async function disconnectDrive(): Promise<void> {
-  await driveApi('/api/drive/disconnect', {});
-  driveStatusCache = null;
+export async function disconnectStorage(provider: StorageProviderName): Promise<void> {
+  await storageApi('/api/storage/disconnect', { provider });
+  storageStatusCache = null;
 }
 
-/** Riallinea le condivisioni delle cartelle: di alcune fasi o (solo admin) di tutte. */
-export async function syncDriveAccess(params: { checklistIds?: string[]; all?: boolean }): Promise<{ folders?: number; added?: number; removed?: number; skipped?: boolean }> {
-  return driveApi('/api/drive/sync-access', params);
+/** Sceglie dove vanno i nuovi file: Firebase Storage oppure un cloud già collegato (solo admin). */
+export async function setActiveStorage(provider: ActiveStorage): Promise<void> {
+  await storageApi('/api/storage/active', { provider });
+  storageStatusCache = null;
+}
+
+/** Riallinea le condivisioni delle cartelle su Google Drive: di alcune fasi o (solo admin) di tutte. */
+export async function syncStorageAccess(params: { checklistIds?: string[]; all?: boolean }): Promise<{ folders?: number; added?: number; removed?: number; skipped?: boolean }> {
+  return storageApi('/api/storage/sync-access', params);
 }
 
 /**
- * Crea la cartella della fase appena creata (già condivisa). La fase si salva in modo asincrono:
- * se il server non la trova ancora, riprova qualche volta. Un errore non blocca nulla.
+ * Crea la cartella della fase appena creata sul cloud attivo (su Google Drive già condivisa). La
+ * fase si salva in modo asincrono: se il server non la trova ancora, riprova qualche volta.
+ * Un errore non blocca nulla.
  */
-export async function initChecklistDriveFolder(checklistId: string): Promise<void> {
-  const status = await getDriveStatus().catch(() => null);
-  if (!status?.connected) return;
+export async function initChecklistStorageFolder(checklistId: string): Promise<void> {
+  const status = await getStorageStatus().catch(() => null);
+  if (!status || status.activeProvider === 'firebase' || !status.providers[status.activeProvider]?.connected) return;
   for (let attempt = 0; attempt < 4; attempt++) {
     await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
     try {
-      await driveApi('/api/drive/checklist-init', { checklistId });
+      await storageApi('/api/storage/checklist-init', { checklistId });
       return;
     } catch (err: any) {
       if (!/non trovato/i.test(err?.message || '') || attempt === 3) {
-        console.warn('Cartella Drive della fase non creata', err);
+        console.warn('Cartella della fase non creata', err);
         return;
       }
     }
@@ -265,26 +286,26 @@ export async function initChecklistDriveFolder(checklistId: string): Promise<voi
 }
 
 /** Riallinea la condivisione delle cartelle di alcune fasi dopo che sono state salvate. */
-export function syncDriveAccessLater(checklistIds: string[], delayMs = 2500): void {
+export function syncStorageAccessLater(checklistIds: string[], delayMs = 2500): void {
   if (checklistIds.length === 0) return;
   setTimeout(() => {
-    getDriveStatus()
-      .then(s => (s.connected ? syncDriveAccess({ checklistIds }) : undefined))
-      .catch(err => console.warn('Condivisioni Drive non riallineate', err));
+    getStorageStatus()
+      .then(s => (s.providers.google_drive.connected ? syncStorageAccess({ checklistIds }) : undefined))
+      .catch(err => console.warn('Condivisioni non riallineate', err));
   }, delayMs);
 }
 
-/** Apre un file caricato: dal Drive (tramite il server), da Storage (url) o incorporato (dataUrl). */
+/** Apre un file caricato: dal cloud (tramite il server), da Storage (url) o incorporato (dataUrl). */
 export async function openAttachedFile(file: DocumentAttachedFile, context: { checklistId?: string; companyId?: string }): Promise<void> {
-  if (file.provider === 'google_drive' && file.externalId) {
+  if (file.provider && file.externalId) {
     // La finestra si apre subito (dentro il clic), altrimenti il browser la blocca dopo l'attesa.
     const win = window.open('', '_blank');
     try {
-      const params = new URLSearchParams({ fileId: file.externalId });
+      const params = new URLSearchParams({ provider: file.provider, fileId: file.externalId });
       const checklistId = context.checklistId || file.externalChecklistId;
       if (checklistId) params.set('checklistId', checklistId);
       if (context.companyId) params.set('companyId', context.companyId);
-      const res = await authedFetch(`/api/drive/file?${params.toString()}`);
+      const res = await authedFetch(`/api/storage/file?${params.toString()}`);
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
         throw new Error(data?.error || `Download non riuscito (HTTP ${res.status}).`);
@@ -318,17 +339,21 @@ export async function openAttachedFile(file: DocumentAttachedFile, context: { ch
 }
 
 /**
- * File di un documento di una fase: sul Google Drive della società se collegato, altrimenti su
- * Firebase Storage. Se il Drive è collegato ma l'accesso è stato revocato il caricamento si ferma
- * (nessun ripiego silenzioso su Storage).
+ * File di un documento di una fase: sul cloud attivo se l'amministratore ne ha scelto uno,
+ * altrimenti su Firebase Storage. Se il cloud attivo è collegato ma l'accesso è stato revocato il
+ * caricamento si ferma (nessun ripiego silenzioso su Storage).
  */
 export async function uploadChecklistFile(checklistId: string, itemId: string, file: File, uploadedBy: string, isP7m = false): Promise<DocumentAttachedFile> {
-  const drive = await getDriveStatus().catch(() => null);
-  if (drive?.revoked) throw new Error("L'accesso di EdiGest al Google Drive è stato revocato: l'amministratore deve ricollegarlo.");
-  if (drive?.connected) {
+  const status = await getStorageStatus().catch(() => null);
+  const active = status && status.activeProvider !== 'firebase' ? status.activeProvider : null;
+  const provider = active ? status!.providers[active] : null;
+  if (active && provider?.revoked) {
+    throw new Error(`L'accesso di AgevolyDoc a ${STORAGE_PROVIDER_LABELS[active]} è stato revocato: l'amministratore deve ricollegarlo.`);
+  }
+  if (active && provider?.connected) {
     const type = file.type || (isP7m ? 'application/pkcs7-mime' : 'application/octet-stream');
     const params = new URLSearchParams({ checklistId, itemId, name: file.name, type });
-    const res = await authedFetch(`/api/drive/upload?${params.toString()}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+    const res = await authedFetch(`/api/storage/upload?${params.toString()}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data?.success || !data.file) throw new Error(data?.error || `Caricamento non riuscito (HTTP ${res.status}).`);
     return { ...data.file, uploadedBy, ...(isP7m ? { isP7m: true } : {}) } as DocumentAttachedFile;
@@ -599,65 +624,6 @@ export function validateEmailFormat(email: string): { isValid: boolean; cleaned:
   return { isValid: true, cleaned };
 }
 
-export interface SimestCircularChange {
-  measureId: string;
-  title: string;
-  url: string;
-  lastChangedAt: string;
-}
-
-export async function getUnacknowledgedSimestCircularChanges(): Promise<SimestCircularChange[]> {
-  try {
-    const idToken = await auth.currentUser?.getIdToken();
-    if (!idToken) return [];
-    const res = await fetch('/api/simest/circular-changes', {
-      headers: { Authorization: `Bearer ${idToken}` }
-    });
-    const data = await res.json();
-    if (!res.ok || !data.success) return [];
-    return data.changes || [];
-  } catch {
-    return [];
-  }
-}
-
-export async function acknowledgeSimestCircularChanges(measureIds: string[]): Promise<boolean> {
-  try {
-    const idToken = await auth.currentUser?.getIdToken();
-    if (!idToken) return false;
-    const res = await fetch('/api/simest/acknowledge-circular-changes', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${idToken}`
-      },
-      body: JSON.stringify({ measureIds })
-    });
-    const data = await res.json();
-    return res.ok && data.success;
-  } catch {
-    return false;
-  }
-}
-
-export async function triggerSimestCircularCheck(): Promise<{ success: boolean; error?: string }> {
-  try {
-    const idToken = await auth.currentUser?.getIdToken();
-    if (!idToken) return { success: false, error: 'Sessione non valida: effettua di nuovo il login.' };
-    const res = await fetch('/api/simest/check-circulars', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${idToken}` }
-    });
-    const data = await res.json();
-    if (!res.ok || !data.success) {
-      return { success: false, error: data?.error || `Errore HTTP ${res.status}` };
-    }
-    return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || 'Errore di rete durante la verifica delle circolari.' };
-  }
-}
-
 /**
  * Sign in with email and password using Firebase Authentication
  */
@@ -732,7 +698,7 @@ export async function deleteManagedUser(userId: string): Promise<void> {
   await callUsersApi('/api/users/delete', { userId });
 }
 
-/** True se in EdiGest c'è già un'azienda con questa P.IVA, anche non visibile a chi chiede. */
+/** True se in AgevolyDoc c'è già un'azienda con questa P.IVA, anche non visibile a chi chiede. */
 export async function companyVatExists(vat: string): Promise<boolean> {
   const data = await callUsersApi<{ exists: boolean }>('/api/companies/vat-exists', { vat });
   return Boolean(data.exists);
@@ -934,158 +900,6 @@ function normalizeVat(vat: string): string {
 }
 
 /**
- * Rimuove esplicitamente uno o più campi (companySizeRequest, companySizeDraft) dal documento
- * azienda su Firestore. Un merge:true di setDoc con la chiave semplicemente assente (es. spread
- * di un oggetto da cui è stata tolta con destructuring) NON cancella il campo lato server — lo
- * lascia invariato. Serve il sentinel deleteField() per farlo sparire davvero: usato quando il
- * consulente annulla la richiesta al cliente (scarta anche l'eventuale bozza) o quando il
- * calcolo viene confermato definitivamente (la bozza non serve più).
- */
-export async function clearCompanySizeFieldsInFirestore(
-  companyId: string,
-  fields: Array<'companySizeRequest' | 'companySizeDraft' | 'mccRatingRequest' | 'mccRatingDraft'>
-): Promise<void> {
-  if (!auth.currentUser || fields.length === 0) {
-    return;
-  }
-  const path = `companies/${companyId}`;
-  try {
-    const compRef = doc(db, 'companies', companyId);
-    const clearedFields: Record<string, any> = {};
-    fields.forEach(f => { clearedFields[f] = deleteField(); });
-    await setDoc(compRef, {
-      ...clearedFields,
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
-
-/**
- * Salva un singolo progetto/analisi SIMEST scrivendo SOLO la sua chiave dentro la mappa
- * `simestAnalyses` (notazione a punto con updateDoc: setDoc la scriverebbe come campo col punto nel nome) — mai l'intero oggetto azienda o l'intero
- * storico. Così due progetti diversi della stessa azienda salvati in concorrenza da utenti
- * diversi non si sovrascrivono più a vicenda (era il bug: l'array `simestAnalysesHistory`
- * veniva riscritto per intero da uno snapshot locale potenzialmente stale).
- */
-export async function saveSimestAnalysisToFirestore(
-  companyId: string,
-  analysis: SavedSimestAnalysis,
-  extraFields?: { simestInput?: SimestVerificationInput; lastAnalysisDate?: string }
-): Promise<void> {
-  if (!auth.currentUser) return;
-  const path = `companies/${companyId}`;
-  try {
-    const compRef = doc(db, 'companies', companyId);
-    await updateDoc(compRef, {
-      [`simestAnalyses.${analysis.id}`]: stripUndefinedDeep(analysis),
-      ...(extraFields?.simestInput !== undefined ? { simestInput: stripUndefinedDeep(extraFields.simestInput) } : {}),
-      ...(extraFields?.lastAnalysisDate !== undefined ? { lastAnalysisDate: extraFields.lastAnalysisDate } : {}),
-      updatedAt: new Date().toISOString(),
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
-
-/**
- * Fase del funnel di vendita: scrive solo i suoi campi (mai l'intera azienda, per non sovrascrivere
- * modifiche fatte nel frattempo da altri). Le regole la consentono solo ad admin e consulenti.
- */
-export async function saveCompanySalesStage(
-  companyId: string,
-  fields: Pick<ManagedCompany, 'salesStage' | 'salesStageChangedAt' | 'salesStageChangedById' | 'salesStageChangedByName' | 'updatedAt'>
-): Promise<void> {
-  if (!auth.currentUser) return;
-  try {
-    await updateDoc(doc(db, 'companies', companyId), stripUndefinedDeep(fields));
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, `companies/${companyId}`);
-  }
-}
-
-/**
- * Elimina un singolo progetto/analisi SIMEST: deleteField() sulla sua chiave nella mappa
- * `simestAnalyses` (se già migrato) e arrayRemove(analysis) sul vecchio array
- * `simestAnalysesHistory` (se ancora lì, dato che una parte delle aziende in produzione non è
- * mai stata toccata dopo la migrazione a mappa). Entrambe le operazioni sono no-op innocue se il
- * progetto non è presente in quel campo.
- */
-export async function deleteSimestAnalysisFromFirestore(
-  companyId: string,
-  analysis: SavedSimestAnalysis,
-  fallbackSimestInput?: SimestVerificationInput
-): Promise<void> {
-  if (!auth.currentUser) return;
-  const path = `companies/${companyId}`;
-  try {
-    const compRef = doc(db, 'companies', companyId);
-    const updates: Record<string, any> = {
-      [`simestAnalyses.${analysis.id}`]: deleteField(),
-      simestAnalysesHistory: arrayRemove(analysis),
-      updatedAt: new Date().toISOString(),
-    };
-    if (fallbackSimestInput !== undefined) {
-      updates.simestInput = fallbackSimestInput;
-    }
-    await updateDoc(compRef, updates);
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
-
-/**
- * Imposta o rilascia (lock = null) il blocco di "operazione in corso" su un'azienda per uno dei
- * tre calcoli a pagamento. Scrive SOLO questo campo (mai l'intero oggetto azienda) proprio per
- * evitare che due utenti che salvano quasi in contemporanea si sovrascrivano a vicenda campi non
- * correlati con una copia locale non ancora aggiornata.
- */
-export async function setCompanyOperationLock(
-  companyId: string,
-  lockField: 'deMinimisLock' | 'mccRatingLock' | 'companySizeLock',
-  lock: CompanyOperationLock | null
-): Promise<void> {
-  if (!auth.currentUser) return;
-  const path = `companies/${companyId}`;
-  try {
-    const compRef = doc(db, 'companies', companyId);
-    await setDoc(compRef, {
-      [lockField]: lock ?? deleteField(),
-      updatedAt: new Date().toISOString()
-    }, { merge: true });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
-
-/**
- * Imposta o rilascia (lock = null) il blocco di "in uso" su una singola LINEA/misura SIMEST per
- * un'azienda (notazione a punto su `simestMeasureLocks`, scrittura mirata alla sola misura
- * coinvolta). A differenza degli altri 3 calcoli il blocco qui non è sull'intera azienda: due
- * utenti possono lavorare in parallelo su misure diverse della stessa azienda, ma non sulla
- * stessa misura contemporaneamente (altrimenti due persone potrebbero avviare la stessa
- * simulazione "nuova" senza saperlo, ottenendo due progetti paralleli sulla stessa linea).
- */
-export async function setSimestMeasureLock(
-  companyId: string,
-  measureId: string,
-  lock: CompanyOperationLock | null
-): Promise<void> {
-  if (!auth.currentUser) return;
-  const path = `companies/${companyId}`;
-  try {
-    const compRef = doc(db, 'companies', companyId);
-    await updateDoc(compRef, {
-      [`simestMeasureLocks.${measureId}`]: lock ?? deleteField(),
-      updatedAt: new Date().toISOString()
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
-
-/**
  * Delete a ManagedCompany in Firestore
  */
 export async function deleteCompanyFromFirestore(companyId: string): Promise<void> {
@@ -1131,35 +945,6 @@ export function subscribeToCompanies(callback: (companies: ManagedCompany[]) => 
     }
     handleFirestoreError(error, OperationType.LIST, path);
   });
-}
-
-/**
- * Save AI chat or analysis interaction history to Firestore
- */
-export async function saveAiInteractionToFirestore(interaction: {
-  id?: string;
-  userId: string;
-  userEmail?: string;
-  queryType: string;
-  input: any;
-  result: any;
-  timestamp?: string;
-}): Promise<void> {
-  if (!auth.currentUser) {
-    return;
-  }
-  const id = interaction.id || `ai_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-  const path = `ai_history/${id}`;
-  try {
-    const historyRef = doc(db, 'ai_history', id);
-    await setDoc(historyRef, {
-      ...stripUndefinedDeep(interaction),
-      id,
-      timestamp: interaction.timestamp || new Date().toISOString()
-    });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
 }
 
 /**
@@ -1388,15 +1173,6 @@ export async function createProjectInFirestore(project: ProjectRecord): Promise<
   await setDoc(doc(db, 'projects', project.id), stripUndefinedDeep(project));
 }
 
-/** Associa (o toglie, con null) il contratto di un progetto: scrive solo quei campi. */
-export async function setProjectContract(projectId: string, contract: Pick<ContractRecord, 'id' | 'number'> | null): Promise<void> {
-  await updateDoc(doc(db, 'projects', projectId), {
-    contractId: contract ? contract.id : deleteField(),
-    contractNumber: contract ? contract.number : deleteField(),
-    updatedAt: new Date().toISOString(),
-  });
-}
-
 /** Avviso via email dei caricamenti dei clienti nelle fasi del progetto (solo admin e consulenti). */
 export async function setProjectUploadNotify(projectId: string, value: ProjectUploadNotify): Promise<void> {
   await updateDoc(doc(db, 'projects', projectId), {
@@ -1461,7 +1237,7 @@ export async function syncCompanyConsultantsAccess(company: ManagedCompany, allU
     if (chk.projectId) byProject.set(chk.projectId, [...(byProject.get(chk.projectId) || []), chk]);
   }
   for (const [projectId, list] of byProject) await syncProjectAccess(projectId, list);
-  syncDriveAccessLater(phases.map(d => d.id), 0);
+  syncStorageAccessLater(phases.map(d => d.id), 0);
   // Contratti dell'azienda: li vedono il commerciale e i consulenti dell'azienda.
   for (const d of (await getDocs(query(collection(db, 'contracts'), where('companyId', '==', company.id)))).docs) {
     const c = d.data() as ContractRecord;
@@ -1574,35 +1350,7 @@ export function subscribeToChecklists(callback: (checklists: CompanyDocumentChec
 
 // ==================== IMPOSTAZIONI DELLA SOCIETÀ ====================
 
-export interface OrganizationSettings {
-  /** Intestazione dei PDF generati da tutti gli utenti (logo, denominazione, contatti). */
-  pdfBranding?: PdfBrandingData;
-  updatedAt?: string;
-}
-
 const ORGANIZATION_SETTINGS_PATH = ['settings', 'organization'] as const;
-
-/** Le leggono tutti gli utenti con un profilo attivo; le modifica solo l'amministratore. */
-export function subscribeToOrganizationSettings(callback: (settings: OrganizationSettings) => void): () => void {
-  return onSnapshot(doc(db, ...ORGANIZATION_SETTINGS_PATH), snap => {
-    callback(snap.exists() ? (snap.data() as OrganizationSettings) : {});
-  }, (error) => {
-    console.warn('Impostazioni della società non disponibili:', error?.message || error);
-    callback({});
-  });
-}
-
-export async function saveOrganizationPdfBranding(pdfBranding: PdfBrandingData): Promise<void> {
-  const path = ORGANIZATION_SETTINGS_PATH.join('/');
-  try {
-    await setDoc(doc(db, ...ORGANIZATION_SETTINGS_PATH), stripUndefinedDeep({
-      pdfBranding,
-      updatedAt: new Date().toISOString(),
-    }), { merge: true });
-  } catch (err) {
-    handleFirestoreError(err, OperationType.WRITE, path);
-  }
-}
 
 // =============================================================================================
 // BANDI (vedi utils/bandi.ts): bandi/{id}, modelli per fase in bandi/{id}/templates/{fase},
@@ -1770,104 +1518,6 @@ export async function decideBandoChange(
 // Li vede l'admin (tutti) e il consulente commerciale (i suoi, tramite visibleToUserIds).
 // =============================================================================================
 
-export function subscribeToContracts(callback: (contracts: ContractRecord[]) => void, currentUser?: AppUser | null): () => void {
-  if (!currentUser?.id || (currentUser.role !== 'admin' && currentUser.role !== 'consulente')) {
-    callback([]);
-    return () => {};
-  }
-  const q = currentUser.role === 'admin'
-    ? collection(db, 'contracts')
-    : query(collection(db, 'contracts'), where('visibleToUserIds', 'array-contains', currentUser.id));
-  return onSnapshot(q, snap => {
-    callback(snap.docs.map(d => d.data() as ContractRecord).filter(c => !c._deleted));
-  }, err => {
-    console.warn('Lettura dei contratti non riuscita', err);
-    callback([]);
-  });
-}
-
-/** Crea il contratto assegnandogli il numero successivo (A + progressivo + anno) in una transazione. */
-export async function createContract(contract: Omit<ContractRecord, 'number'>): Promise<ContractRecord> {
-  const counterRef = doc(db, 'counters', 'contracts');
-  const year = new Date(`${contract.date}T12:00:00`).getFullYear();
-  return runTransaction(db, async tx => {
-    const counter = await tx.get(counterRef);
-    const progressive = nextContractProgressive(counter.exists() ? (counter.data() as { year?: number; last?: number }) : undefined, year);
-    const full: ContractRecord = { ...contract, number: formatContractNumber(progressive, year) };
-    tx.set(counterRef, { year, last: progressive });
-    tx.set(doc(db, 'contracts', full.id), stripUndefinedDeep(full));
-    return full;
-  });
-}
-
-/** Salva le modifiche di un contratto ancora "Creato" (le regole rifiutano gli altri stati). */
-export async function saveContractDraft(contract: ContractRecord): Promise<void> {
-  await setDoc(doc(db, 'contracts', contract.id), stripUndefinedDeep(contract));
-}
-
-/**
- * Fa avanzare lo stato del contratto in una transazione: si applica solo se lo stato è ancora
- * quello atteso (due persone non fanno lo stesso passo due volte).
- */
-export async function advanceContract(
-  contractId: string,
-  from: ContractStatus,
-  to: ContractStatus,
-  fields: Partial<Pick<ContractRecord, 'clientSignedPdf' | 'fullySignedPdf'>>,
-  event: ContractEvent
-): Promise<void> {
-  const ref = doc(db, 'contracts', contractId);
-  await runTransaction(db, async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Contratto non trovato.');
-    const current = snap.data() as ContractRecord;
-    if (current.status !== from) throw new Error('Il contratto è stato aggiornato nel frattempo: ricarica la pagina.');
-    tx.update(ref, stripUndefinedDeep({
-      ...fields,
-      status: to,
-      events: [...(current.events || []), event],
-      updatedAt: event.at,
-    }));
-  });
-}
-
-/** PDF firmato (dal cliente o da entrambe le parti) in Firebase Storage: contracts/{id}/{tipo}/. */
-export async function uploadContractPdf(contractId: string, kind: 'firmato_cliente' | 'firmato', file: File, uploadedBy: string): Promise<DocumentAttachedFile> {
-  const safeName = file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 120);
-  const storagePath = `contracts/${contractId}/${kind}/${Date.now()}_${safeName}`;
-  const fileRef = storageRef(storage, storagePath);
-  await uploadBytes(fileRef, file, { contentType: 'application/pdf' });
-  return {
-    name: file.name,
-    size: file.size,
-    type: 'application/pdf',
-    uploadedAt: new Date().toISOString(),
-    uploadedBy,
-    storagePath,
-    url: await getDownloadURL(fileRef),
-  };
-}
-
-/** Telefono del proprio profilo (es. del commerciale nei contratti): le regole lo consentono al titolare. */
-export async function updateOwnPhone(userId: string, phone: string): Promise<void> {
-  await updateDoc(doc(db, 'users', userId), { phone: phone.trim() || deleteField() });
-}
-
-/** Contatore dei numeri dei contratti (anno e ultimo progressivo usato). */
-export function subscribeToContractCounter(callback: (counter: { year: number; last: number } | null) => void): () => void {
-  return onSnapshot(doc(db, 'counters', 'contracts'), snap => {
-    callback(snap.exists() ? (snap.data() as { year: number; last: number }) : null);
-  }, err => {
-    console.warn('Lettura del contatore dei contratti non riuscita', err);
-    callback(null);
-  });
-}
-
-/** Imposta il contatore (solo l'admin: le regole lo consentono solo a lui). */
-export async function setContractCounter(year: number, last: number): Promise<void> {
-  await setDoc(doc(db, 'counters', 'contracts'), { year, last });
-}
-
 /**
  * Documenti societari dell'azienda: scrive solo questi campi (mai l'intera azienda). Con
  * removedMasterFiles registra anche i file eliminati, che non devono tornare.
@@ -1897,105 +1547,3 @@ export async function fetchClientDashboard(vat?: string): Promise<{ companyName:
 // ESTRATTI CONTO DEI COMPENSI (statements/{id}): li gestisce solo l'admin; l'utente legge i propri
 // emessi o pagati. Il numero (EC001/2026) nasce all'emissione dal contatore counters/statements.
 // =============================================================================================
-
-export function subscribeToStatements(callback: (statements: CompensationStatement[]) => void, currentUser?: AppUser | null): () => void {
-  if (!currentUser?.id || currentUser.role === 'client') {
-    callback([]);
-    return () => {};
-  }
-  const q = currentUser.role === 'admin'
-    ? collection(db, 'statements')
-    : query(collection(db, 'statements'), where('userId', '==', currentUser.id), where('status', 'in', ['emesso', 'pagato']));
-  return onSnapshot(q, snap => {
-    callback(snap.docs.map(d => d.data() as CompensationStatement)
-      .sort((a, b) => (b.issuedAt || b.createdAt).localeCompare(a.issuedAt || a.createdAt)));
-  }, err => {
-    console.warn('Lettura degli estratti conto non riuscita', err);
-    callback([]);
-  });
-}
-
-export async function createStatementDraft(user: Pick<AppUser, 'id' | 'name' | 'email'>, creditIds: string[], actor: Pick<AppUser, 'id' | 'name' | 'email'>): Promise<string> {
-  const id = 'ec_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
-  const now = new Date().toISOString();
-  const statement: CompensationStatement = {
-    id, userId: user.id, userName: user.name || user.email, status: 'bozza', creditIds,
-    createdAt: now, createdById: actor.id, createdByName: actor.name || actor.email, updatedAt: now,
-  };
-  await setDoc(doc(db, 'statements', id), statement);
-  return id;
-}
-
-export async function saveStatementDraftCredits(statementId: string, creditIds: string[]): Promise<void> {
-  await updateDoc(doc(db, 'statements', statementId), { creditIds, updatedAt: new Date().toISOString() });
-}
-
-export async function deleteStatementDraft(statementId: string): Promise<void> {
-  await deleteDoc(doc(db, 'statements', statementId));
-}
-
-/** Emette la bozza: numero progressivo dell'anno e voci congelate. */
-export async function issueStatement(statementId: string, items: StatementItem[]): Promise<void> {
-  const ref = doc(db, 'statements', statementId);
-  const counterRef = doc(db, 'counters', 'statements');
-  const now = new Date();
-  const year = now.getFullYear();
-  await runTransaction(db, async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists() || (snap.data() as CompensationStatement).status !== 'bozza') throw new Error("L'estratto conto non è più una bozza: ricarica la pagina.");
-    const counter = await tx.get(counterRef);
-    const c = counter.exists() ? (counter.data() as { year?: number; last?: number }) : {};
-    const progressive = c.year === year ? (c.last || 0) + 1 : 1;
-    const total = Math.round(items.reduce((s, i) => s + i.amount, 0) * 100) / 100;
-    tx.set(counterRef, { year, last: progressive });
-    tx.update(ref, stripUndefinedDeep({
-      status: 'emesso', number: formatStatementNumber(progressive, year), items, total,
-      creditIds: items.map(i => i.creditId), issuedAt: now.toISOString(), updatedAt: now.toISOString(),
-    }));
-  });
-}
-
-export async function markStatementPaid(statementId: string): Promise<void> {
-  const now = new Date().toISOString();
-  await updateDoc(doc(db, 'statements', statementId), { status: 'pagato', paidAt: now, updatedAt: now });
-}
-
-/** Piani dei compensi (compensationPlans/{id}): solo l'admin li legge e li scrive. */
-export function subscribeToCompensationPlans(callback: (plans: CompensationPlan[]) => void, currentUser?: AppUser | null): () => void {
-  if (currentUser?.role !== 'admin') {
-    callback([]);
-    return () => {};
-  }
-  return onSnapshot(collection(db, 'compensationPlans'), snap => {
-    callback(snap.docs.map(d => d.data() as CompensationPlan).sort((a, b) => a.validFrom.localeCompare(b.validFrom)));
-  }, err => {
-    console.warn('Lettura dei piani dei compensi non riuscita', err);
-    callback([]);
-  });
-}
-
-export async function saveCompensationPlan(plan: CompensationPlan): Promise<void> {
-  await setDoc(doc(db, 'compensationPlans', plan.id), plan);
-}
-
-export async function deleteCompensationPlan(planId: string): Promise<void> {
-  await deleteDoc(doc(db, 'compensationPlans', planId));
-}
-
-/**
- * Simulazione "Internazionalizzazione - Regione Toscana 2026": scrive solo la sua chiave dentro
- * toscanaInternazSimulations (updateDoc: la chiave puntata è un percorso annidato).
- */
-export async function saveToscanaInternazSimulation(companyId: string, simulation: ToscanaInternazSimulation): Promise<void> {
-  await updateDoc(doc(db, 'companies', companyId), {
-    [`toscanaInternazSimulations.${simulation.id}`]: stripUndefinedDeep(simulation),
-    updatedAt: new Date().toISOString(),
-  });
-}
-
-export async function deleteToscanaInternazSimulation(companyId: string, simulationId: string): Promise<void> {
-  await updateDoc(doc(db, 'companies', companyId), {
-    [`toscanaInternazSimulations.${simulationId}`]: deleteField(),
-    updatedAt: new Date().toISOString(),
-  });
-}

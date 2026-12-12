@@ -1,5 +1,5 @@
 /**
- * Crea (o promuove) un amministratore di EdiGest.
+ * Crea (o promuove) un amministratore di AgevolyDoc.
  *
  *   npm run create-admin -- email@dominio.it "Nome Cognome"
  *   npm run create-admin -- email@dominio.it "Nome Cognome" --password

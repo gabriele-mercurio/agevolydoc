@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   FolderKanban, Lock, Unlock, Pencil, PlayCircle, CheckCircle2, Flag, XCircle, History, ChevronDown, ChevronUp, UserRound, Loader2, Undo2, FileSignature, Mail,
 } from 'lucide-react';
-import { AppUser, CompanyDocumentChecklist, ContractRecord, ProjectAmounts, ProjectPhase, ProjectPhaseType, ProjectRecord, ProjectUploadNotify } from '../../types';
+import { AppUser, CompanyDocumentChecklist, ProjectAmounts, ProjectPhase, ProjectPhaseType, ProjectRecord, ProjectUploadNotify } from '../../types';
 import {
   availableEvent, closingRequirement, disbursementLabel, isApprovedEditable, isClosed, isDisbursementEditable, needsSubmittedAmounts, openablePhases,
   openPhase, ordinalF, percentOf, reportKey, statusLabel, undoableStep, undoLabel, undoLastStepAction,
@@ -28,8 +28,6 @@ interface ProjectPanelProps {
   onOpenPhase: (type: ProjectPhaseType) => void; // apre la finestra di apertura fase del modulo
   onUndo: () => Promise<string | null>; // passo indietro, solo amministratore
   // Contratti dell'azienda che si possono associare (solo admin e consulenti; vuoto per gli altri).
-  contractOptions: ContractRecord[];
-  onSetContract: (contract: ContractRecord | null) => Promise<string | null>;
   // Email ai caricamenti dei clienti (solo admin e consulenti).
   onSetUploadNotify: (value: ProjectUploadNotify) => Promise<string | null>;
 }
@@ -69,9 +67,6 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
-  const [editingContract, setEditingContract] = useState(false);
-  const [contractChoice, setContractChoice] = useState('');
-  const [contractError, setContractError] = useState<string | null>(null);
 
   // Email quando un cliente carica un documento
   const [editingNotify, setEditingNotify] = useState(false);
@@ -99,15 +94,6 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
     setBusy(false);
     if (err) setNotifyError(err);
     else setEditingNotify(false);
-  };
-
-  const saveContract = async () => {
-    setBusy(true);
-    setContractError(null);
-    const err = await props.onSetContract(props.contractOptions.find(c => c.id === contractChoice) || null);
-    setBusy(false);
-    if (err) setContractError(err);
-    else setEditingContract(false);
   };
 
   const isFull = hasFullAccess(currentUser);
@@ -327,38 +313,6 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
           <p className="text-[11px] text-slate-500 mt-0.5">
             {p.companyName} · aperto il {fmtDate(p.createdAt)} da {p.createdByName}
           </p>
-          {editingContract ? (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <FileSignature className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
-              <select
-                value={contractChoice}
-                onChange={e => setContractChoice(e.target.value)}
-                className="px-2 py-1 bg-white border border-[#D6DCD4] rounded-lg text-[11px] text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] cursor-pointer"
-              >
-                <option value="">Nessun contratto</option>
-                {props.contractOptions.map(c => (
-                  <option key={c.id} value={c.id}>{c.number} · {c.bandoTitle}</option>
-                ))}
-              </select>
-              <button type="button" disabled={busy} onClick={saveContract} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-60 cursor-pointer">Salva</button>
-              <button type="button" disabled={busy} onClick={() => setEditingContract(false)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annulla</button>
-              {contractError && <span className="text-[11px] text-rose-700">{contractError}</span>}
-            </div>
-          ) : (p.contractNumber || isFull) && (
-            <p className="mt-1 text-[11px] text-slate-600 flex items-center gap-1.5">
-              <FileSignature className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
-              {p.contractNumber ? <span>Contratto <strong className="font-mono text-[#12202F]">{p.contractNumber}</strong></span> : <span className="text-slate-400">Nessun contratto associato</span>}
-              {isFull && (
-                <button
-                  type="button"
-                  onClick={() => { setContractChoice(p.contractId || ''); setContractError(null); setEditingContract(true); }}
-                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1F3A5F] hover:underline cursor-pointer"
-                >
-                  <Pencil className="w-3 h-3" /> {p.contractNumber ? 'Cambia' : 'Associa'}
-                </button>
-              )}
-            </p>
-          )}
           {/* Email ai caricamenti dei clienti: la vedono e la cambiano solo admin e consulenti */}
           {isFull && (editingNotify ? (
             <div className="mt-1.5 space-y-1.5 p-2 rounded-lg border border-[#D6DCD4] bg-[#F0F2EF]/60 max-w-md">

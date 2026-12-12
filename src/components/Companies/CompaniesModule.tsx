@@ -45,84 +45,39 @@ import {
   LayoutDashboard,
   HardHat
 } from 'lucide-react';
-import { 
+import {
   ManagedCompany,
   EnterpriseEntity,
-  DeMinimisAid,
-  SimestVerificationInput,
-  SavedSimestAnalysis,
-  SavedMccRatingAnalysis,
-  AppUser,
-  SalesStage
+  AppUser
 } from '../../types';
-import { calculateDeMinimis, formatEuro } from '../../utils/deMinimisCalculations';
-import { DE_MINIMIS_REGULATIONS } from '../../data/deMinimisRegulations';
-import { lookupCompanyOnly, fetchAidsForSingleCompany } from '../../utils/rnaFetcher';
+import { lookupCompanyOnly } from '../../utils/companyLookup';
 import { isCompanyAccessibleToUser, resolveOwnerForCompanyCreation, canUserDeleteCompany, getCollaboratorPermissions, canAssignConsultants, companyConsultantIds, hasFullAccess } from '../../utils/accessControl';
 import { syncCompanyConsultantsAccess, companyVatExists, setCompanyTechnicians } from '../../firebase';
-import { getSimestAnalysesList } from '../../utils/simestAnalyses';
-import { SimestSimulationsModal } from './SimestSimulationsModal';
 import { CompanyRegistryModal } from './CompanyRegistryModal';
-import { SalesStageBadge } from './SalesStageBadge';
-import { canEditSalesStage } from '../../utils/salesFunnel';
 
 interface CompaniesModuleProps {
   currentUser: AppUser;
   allUsers?: AppUser[];
   companies: ManagedCompany[];
-  referenceDate: string;
-  onSelectCompany: (company: ManagedCompany) => void;
-  onSelectCompanyForSimest?: (company: ManagedCompany) => void;
-  onViewSimestSimulation?: (company: ManagedCompany, simulation?: SavedSimestAnalysis) => void;
-  onNewSimestSimulation?: (company: ManagedCompany) => void;
-  onViewMccRating?: (company: ManagedCompany) => void;
-  onResumeMccRatingCalculation?: (company: ManagedCompany) => void;
-  onViewCompanySize?: (company: ManagedCompany) => void;
-  onResumeCompanySizeCalculation?: (company: ManagedCompany) => void;
   onViewChecklist?: (company: ManagedCompany) => void;
-  onSaveCurrentSessionAsCompany?: () => void;
   onAddCompany: (company: ManagedCompany) => void;
   onUpdateCompany?: (company: ManagedCompany) => void;
-  onChangeSalesStage?: (company: ManagedCompany, stage: SalesStage) => void;
-  onNewContract?: (company: ManagedCompany) => void; // nuovo contratto per l'azienda (admin e consulenti)
   onOpenDashboard?: (company: ManagedCompany) => void; // Dashboard Cliente dell'azienda
   onDeleteCompany: (id: string) => void;
-  onImportCompanies?: (companies: ManagedCompany[]) => void;
 }
 
 export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
   currentUser,
   allUsers = [],
   companies,
-  referenceDate,
-  onSelectCompany,
-  onSelectCompanyForSimest,
-  onViewSimestSimulation,
-  onNewSimestSimulation,
-  onViewMccRating,
-  onResumeMccRatingCalculation,
-  onViewCompanySize,
-  onResumeCompanySizeCalculation,
   onViewChecklist,
   onAddCompany,
   onUpdateCompany,
   onDeleteCompany,
-  onChangeSalesStage,
-  onNewContract,
   onOpenDashboard,
 }) => {
   const permissions = getCollaboratorPermissions(currentUser);
   const canAddCompanies = permissions.canAddCompanies;
-  const canCreateSimestSimulation = permissions.canCreateSimestSimulation;
-
-  // Un blocco "in corso" diventa "sospeso" (nella card) dopo 20 minuti senza che sia stato
-  // rilasciato: questo tick periodico è l'unica ragione per cui quel calcolo si aggiorna da solo,
-  // senza bisogno di un'azione dell'utente o di un nuovo dato da Firestore.
-  const [nowTick, setNowTick] = useState(() => Date.now());
-  useEffect(() => {
-    const id = setInterval(() => setNowTick(Date.now()), 60 * 1000);
-    return () => clearInterval(id);
-  }, []);
 
   // Quick Add via CODICE FISCALE / P.IVA
   const [cfInput, setCfInput] = useState('');
@@ -151,15 +106,11 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
   // Delete confirmation modal state
   const [companyToDelete, setCompanyToDelete] = useState<ManagedCompany | null>(null);
-  // Card con il pannello "Servizi" aperto e azienda di cui si stanno guardando i dati anagrafici.
-  const [servicesOpenCompanyId, setServicesOpenCompanyId] = useState<string | null>(null);
+  // Azienda di cui si stanno guardando i dati anagrafici.
   const [registryCompany, setRegistryCompany] = useState<ManagedCompany | null>(null);
 
   // Finestra dei consulenti dell'azienda (solo admin)
   const [sharingCompany, setSharingCompany] = useState<ManagedCompany | null>(null);
-
-  // SIMEST Simulations modal state
-  const [selectedSimestCompany, setSelectedSimestCompany] = useState<ManagedCompany | null>(null);
 
   // Tecnici dell'azienda (assegnazione diretta, anche senza progetti): admin e consulenti.
   const [techCompanyId, setTechCompanyId] = useState<string | null>(null);
@@ -353,12 +304,12 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
     setIsAddingCompany(true);
 
-    // Il consulente non vede le aziende degli altri: se la P.IVA è già in EdiGest non si crea un
+    // Il consulente non vede le aziende degli altri: se la P.IVA è già in AgevolyDoc non si crea un
     // doppione, la assegna l'amministratore.
     if (currentUser.role !== 'admin') {
       try {
         if (await companyVatExists(clean)) {
-          setCfError("Questa azienda è già in EdiGest ma non è assegnata a te: chiedi all'amministratore di assegnartela.");
+          setCfError("Questa azienda è già in AgevolyDoc ma non è assegnata a te: chiedi all'amministratore di assegnartela.");
           setIsAddingCompany(false);
           return;
         }
@@ -440,30 +391,10 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
     setTimeout(() => setCopiedVat(null), 2000);
   };
 
-  // Calculate calculations for accessible companies for instant statistics
-  const companiesWithMetrics = useMemo(() => {
-    return accessibleCompanies.map(c => {
-      const allEnts = [c.applicant, ...(c.relatedEntities || [])];
-      // Il regime applicabile è quello salvato sull'azienda stessa (agricoltura/pesca/SIEG/
-      // generale). Il fallback per le aziende che non ne hanno ancora uno salvato deve essere un
-      // valore FISSO (il regime generale), non `currentRegulation` — che è lo stato mutabile del
-      // regime attualmente in lavorazione nel modulo De Minimis: usarlo come fallback qui aveva
-      // di fatto solo spostato il bug, non risolto, perché ogni azienda ancora priva di
-      // `regulationId` seguiva comunque il cambio globale, tranne quella appena salvata (che da
-      // quel momento aveva il proprio valore fisso e restava quindi l'unica a non muoversi).
-      const companyRegulation = (c.regulationId && DE_MINIMIS_REGULATIONS[c.regulationId]) || DE_MINIMIS_REGULATIONS.reg_2023_2831_generale;
-      const calc = calculateDeMinimis(
-        c.aids || [],
-        allEnts,
-        companyRegulation,
-        referenceDate
-      );
-      return {
-        company: c,
-        calc,
-      };
-    });
-  }, [accessibleCompanies, referenceDate]);
+  const companiesWithMetrics = useMemo(
+    () => accessibleCompanies.map(c => ({ company: c })),
+    [accessibleCompanies]
+  );
 
   // Filtered companies based on search and owner selection
   const filteredCompanies = useMemo(() => {
@@ -836,11 +767,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-          {filteredCompanies.map(({ company, calc }) => {
-            const relatedCount = (company.relatedEntities || []).length;
-            const usagePercent = Math.min(calc.usagePercentage, 100);
-            const isOver = calc.isOverLimit;
-            const isCalculated = Boolean(company.lastAnalysisDate || (company.aids && company.aids.length > 0));
+          {filteredCompanies.map(({ company }) => {
             const isMyCompany = company.ownerId === currentUser.id || company.ownerEmail === currentUser.email;
 
             return (
@@ -853,17 +780,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {/* Fase del funnel di vendita: la cambiano solo admin e consulenti */}
-                        <SalesStageBadge
-                          stage={company.salesStage}
-                          changedTitle={company.salesStageChangedAt
-                            ? `Fase indicata il ${new Date(company.salesStageChangedAt).toLocaleDateString('it-IT')} da ${company.salesStageChangedByName || 'utente'}`
-                            : undefined}
-                          onChange={canEditSalesStage(currentUser) && onChangeSalesStage
-                            ? stage => onChangeSalesStage(company, stage)
-                            : undefined}
-                        />
-                        {/* Ownership / Assignment Badges */}
+                        {/* Ownership / Assignment Badges */}                        {/* Ownership / Assignment Badges */}
                         {currentUser.role === 'collaboratore' ? (
                           company.addedByUserId === currentUser.id ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F0F2EF] text-[#1F3A5F] border border-[#D6DCD4]" title={`Aggiunta da te per il portfolio del consulente ${company.ownerName || ''}`}>
@@ -998,310 +915,19 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                     )}
                   </div>
 
-                  {/* Group structure */}
-                  <div className="flex items-center justify-end text-[11px] text-slate-500">
-                    {relatedCount > 0 ? (
-                      <span className="text-[#1F3A5F] font-semibold bg-[#1F3A5F]/10 px-1.5 py-0.5 rounded border border-[#1F3A5F]/20">
-                        {relatedCount + 1} Imprese collegate
-                      </span>
-                    ) : (
-                      <span className="text-slate-400">Impresa Singola</span>
-                    )}
-                  </div>
                 </div>
 
-                {/* Card Body: De Minimis State & Gauges */}
-                <div className="p-3.5 bg-[#F0F2EF]/40 space-y-2.5">
-                  {!isCalculated ? (
-                    <div className="py-0.5 space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-600 font-medium">Capienza De Minimis:</span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
-                          Da Calcolare
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-slate-500 leading-snug">
-                        Apri &quot;Servizi&quot; → &quot;Calcolo De Minimis&quot; per verificare il Registro Nazionale Aiuti (RNA).
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="text-slate-600 font-medium">Capienza De Minimis:</span>
-                        <span className={`font-mono font-bold text-xs ${
-                          isOver 
-                            ? 'text-rose-600' 
-                            : calc.remainingCapacity > 100000 
-                            ? 'text-[#3C6E47]' 
-                            : 'text-amber-600'
-                        }`}>
-                          {isOver ? `-${formatEuro(calc.overLimitAmount)}` : formatEuro(calc.remainingCapacity)}
-                        </span>
-                      </div>
-
-                      {/* Progress Bar */}
-                      <div className="space-y-1">
-                        <div className="w-full h-1.5 bg-[#D6DCD4] rounded-full overflow-hidden flex">
-                          <div
-                            className={`h-full rounded-full transition-all duration-300 ${
-                              isOver
-                                ? 'bg-rose-600'
-                                : usagePercent > 80
-                                ? 'bg-amber-500'
-                                : 'bg-[#3C6E47]'
-                            }`}
-                            style={{ width: `${usagePercent}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-[10px] text-slate-500 font-mono">
-                          <span>Impegnato: {formatEuro(calc.totalEslUsed)}</span>
-                          <span>Max: {formatEuro(calc.totalCeiling)}</span>
-                        </div>
-                      </div>
-
-                      {/* Calculation Timestamp: subito dopo i dati del calcolo, non dopo il divisore.
-                          Se un calcolo è in corso da un altro utente, l'avviso prende il posto
-                          della data (per un primo calcolo, invece, è l'unica riga mostrata qui).
-                          Un calcolo De Minimis dura tipicamente pochi secondi: se il blocco risulta
-                          più vecchio di 2 minuti, la scrittura di rilascio è quasi certamente
-                          fallita in silenzio (o la sessione è stata abbandonata) — si ignora e si
-                          torna a mostrare la data, invece di restare bloccati a tempo indefinito. */}
-                      {company.deMinimisLock && (nowTick - new Date(company.deMinimisLock.startedAt).getTime() <= 2 * 60 * 1000) ? (
-                        <div className="flex items-center justify-end text-[10px]">
-                          <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
-                            Calcolo in corso da {company.deMinimisLock.byUserEmail}
-                          </span>
-                        </div>
-                      ) : company.lastAnalysisDate && (
-                        <div className="flex items-center justify-end text-[10px] text-slate-500">
-                          <span className="text-slate-400">
-                            Calcolato: {new Date(company.lastAnalysisDate).toLocaleDateString('it-IT')}
-                          </span>
-                        </div>
-                      )}
-                    </>
-                  )}
-
-                  {/* MCC Rating Summary Pill: sempre visibile, "Da Calcolare" se non ancora fatto */}
-                  {(() => {
-                    const isDelegatedToClient = company.mccRatingRequest && company.mccRatingRequest.status !== 'confirmed';
-                    const isSuspended = Boolean(company.mccRatingLock) && (
-                      Boolean(company.mccRatingDraft) ||
-                      (nowTick - new Date(company.mccRatingLock!.startedAt).getTime() > 20 * 60 * 1000)
-                    );
-                    return (
-                      <div className="pt-1.5 border-t border-[#D6DCD4]/60 space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-700 font-medium flex items-center gap-1 text-[11px]">
-                            <Gauge className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                            <span>Rating MCC:</span>
-                          </span>
-                          {company.mccRatingAnalysis ? (
-                            <span className={`font-mono font-bold text-[10px] px-2 py-0.5 rounded border ${
-                              Number(company.mccRatingAnalysis.finalFascia) <= 2
-                                ? 'bg-[#ECF4EE] text-[#3C6E47] border-[#88B792]'
-                                : company.mccRatingAnalysis.finalFascia === 3
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-rose-50 text-rose-800 border-rose-200'
-                            }`}>
-                              Classe {company.mccRatingAnalysis.finalClass} (Fascia {company.mccRatingAnalysis.finalFascia})
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
-                              Da Calcolare
-                            </span>
-                          )}
-                        </div>
-                        {isDelegatedToClient ? (
-                          <div className="flex items-center justify-end text-[10px]">
-                            <span className="font-semibold text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-1.5 py-0.5 rounded">
-                              Calcolo richiesto al cliente
-                            </span>
-                          </div>
-                        ) : isSuspended ? (
-                          <div className="flex items-center justify-end gap-1.5 text-[10px]">
-                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
-                              Calcolo sospeso
-                            </span>
-                            {onResumeMccRatingCalculation && (
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); onResumeMccRatingCalculation(company); }}
-                                className="font-bold text-[#1F3A5F] hover:text-[#12202F] underline cursor-pointer"
-                              >
-                                Riprendi
-                              </button>
-                            )}
-                          </div>
-                        ) : company.mccRatingLock ? (
-                          <div className="flex items-center justify-end text-[10px]">
-                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
-                              Calcolo in corso da {company.mccRatingLock.byUserEmail}
-                            </span>
-                          </div>
-                        ) : company.mccRatingAnalysis?.date && (
-                          <div className="flex items-center justify-end text-[10px] text-slate-500">
-                            <span className="text-slate-400">
-                              Calcolato: {company.mccRatingAnalysis.date}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Company Size (Dimensione d'Impresa) Summary Pill: sempre visibile */}
-                  {(() => {
-                    const isDelegatedToClient = company.companySizeRequest && company.companySizeRequest.status !== 'confirmed';
-                    // "Sospeso" quando il blocco è più vecchio di 20 minuti (con o senza bozza
-                    // salvata: se la scheda del browser è stata chiusa prima che scattasse il
-                    // salvataggio automatico, non c'è una bozza da recuperare, ma il blocco va
-                    // comunque liberato per il resto del team) oppure quando esiste già una bozza
-                    // sospesa esplicita, anche se il blocco è più recente di 20 minuti.
-                    const isSuspended = Boolean(company.companySizeLock) && (
-                      Boolean(company.companySizeDraft) ||
-                      (nowTick - new Date(company.companySizeLock!.startedAt).getTime() > 20 * 60 * 1000)
-                    );
-                    return (
-                      <div className="pt-1.5 border-t border-[#D6DCD4]/60 space-y-1">
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="text-slate-700 font-medium flex items-center gap-1 text-[11px]">
-                            <Ruler className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                            <span>Dimensione:</span>
-                          </span>
-                          {company.companySizeAnalysis ? (
-                            <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded border bg-[#F0F2EF] text-[#1F3A5F] border-[#D6DCD4]">
-                              {company.companySizeAnalysis.categoryLabel}
-                            </span>
-                          ) : (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
-                              Da Calcolare
-                            </span>
-                          )}
-                        </div>
-                        {isDelegatedToClient ? (
-                          <div className="flex items-center justify-end text-[10px]">
-                            <span className="font-semibold text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-1.5 py-0.5 rounded">
-                              Calcolo richiesto al cliente
-                            </span>
-                          </div>
-                        ) : isSuspended ? (
-                          <div className="flex items-center justify-end gap-1.5 text-[10px]">
-                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
-                              Calcolo sospeso
-                            </span>
-                            {onResumeCompanySizeCalculation && (
-                              <button
-                                type="button"
-                                onClick={(e) => { e.stopPropagation(); onResumeCompanySizeCalculation(company); }}
-                                className="font-bold text-[#1F3A5F] hover:text-[#12202F] underline cursor-pointer"
-                              >
-                                Riprendi
-                              </button>
-                            )}
-                          </div>
-                        ) : company.companySizeLock ? (
-                          <div className="flex items-center justify-end text-[10px]">
-                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
-                              Calcolo in corso da {company.companySizeLock.byUserEmail}
-                            </span>
-                          </div>
-                        ) : company.companySizeAnalysis?.date && (
-                          <div className="flex items-center justify-end text-[10px] text-slate-500">
-                            <span className="text-slate-400">
-                              Calcolato: {company.companySizeAnalysis.date}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Notes snippet: esclude la nota automatica "Aggiunta da ... il [data]" generata alla
-                      creazione dell'azienda, che non e' un appunto scritto dall'utente ma solo la
-                      data di inserimento nel portfolio - non deve comparire qui. */}
-                  {company.notes && !/^Aggiunta (da|dal collaboratore)/.test(company.notes) && (
-                    <p className="text-[11px] text-slate-500 italic line-clamp-2 pt-0.5 border-t border-[#D6DCD4]/60">
+                {/* Note scritte dall'utente: esclude la nota automatica "Aggiunta da ... il [data]" */}
+                {company.notes && !/^Aggiunta (da|dal collaboratore)/.test(company.notes) && (
+                  <div className="p-3.5 bg-[#F0F2EF]/40">
+                    <p className="text-[11px] text-slate-500 italic line-clamp-2">
                       &quot;{company.notes}&quot;
                     </p>
-                  )}
-                </div>
+                  </div>
+                )}
 
                 {/* Card Footer: Quick Actions */}
                 <div className="p-2.5 bg-white border-t border-[#D6DCD4] grid grid-cols-2 gap-1.5">
-                  {/* Servizi: De Minimis, Rating MCC e Dimensione d'Impresa, aperti dentro la card */}
-                  <button
-                    id={`btn-services-${company.id}`}
-                    type="button"
-                    onClick={() => setServicesOpenCompanyId(prev => (prev === company.id ? null : company.id))}
-                    aria-expanded={servicesOpenCompanyId === company.id}
-                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] active:bg-[#0F1E33] text-white transition shadow-2xs cursor-pointer truncate"
-                    title="De Minimis, Rating MCC e Dimensione d'Impresa"
-                  >
-                    <Calculator className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Servizi</span>
-                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${servicesOpenCompanyId === company.id ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  <button
-                    id={`btn-simest-simulations-${company.id}`}
-                    type="button"
-                    onClick={() => {
-                      if (onSelectCompanyForSimest) {
-                        onSelectCompanyForSimest(company);
-                      } else if (onViewSimestSimulation) {
-                        onViewSimestSimulation(company);
-                      }
-                    }}
-                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white transition shadow-2xs cursor-pointer truncate"
-                    title="Visualizza e gestisci le valutazioni SIMEST Fondo 394 per questa azienda"
-                  >
-                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">
-                      SIMEST
-                      {(() => {
-                        const count = getSimestAnalysesList(company).length;
-                        return count > 0 ? ` (${count})` : '';
-                      })()}
-                    </span>
-                  </button>
-
-                  {servicesOpenCompanyId === company.id && (
-                    <div className="col-span-2 grid grid-cols-1 gap-1 p-1.5 rounded-lg bg-[#F8F3EA] border border-[#EBD3A0] animate-in fade-in duration-150">
-                      <button
-                        id={`btn-deminimis-${company.id}`}
-                        type="button"
-                        onClick={() => { setServicesOpenCompanyId(null); onSelectCompany(company); }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#F3E6C8] text-[#12202F] border border-[#EBD3A0] transition cursor-pointer text-left"
-                        title={isCalculated ? 'Visualizza il calcolo De Minimis precedentemente eseguito' : 'Avvia il calcolo De Minimis per questa azienda'}
-                      >
-                        {isCalculated ? <Eye className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" /> : <Calculator className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />}
-                        <span className="truncate">Calcolo De Minimis</span>
-                      </button>
-                      <button
-                        id={`btn-mcc-rating-${company.id}`}
-                        type="button"
-                        onClick={() => { setServicesOpenCompanyId(null); onViewMccRating && onViewMccRating(company); }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#F3E6C8] text-[#12202F] border border-[#EBD3A0] transition cursor-pointer text-left"
-                        title="Visualizza o calcola il Rating Mediocredito Centrale (MCC L. 662/96)"
-                      >
-                        <Gauge className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
-                        <span className="truncate">Calcolo Rating MCC</span>
-                      </button>
-                      <button
-                        id={`btn-company-size-${company.id}`}
-                        type="button"
-                        onClick={() => { setServicesOpenCompanyId(null); onViewCompanySize && onViewCompanySize(company); }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#F3E6C8] text-[#12202F] border border-[#EBD3A0] transition cursor-pointer text-left"
-                        title="Visualizza o calcola la Dimensione d'Impresa (Racc. 2003/361/CE) per questa azienda"
-                      >
-                        <Ruler className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
-                        <span className="truncate">Calcolo Dimensione d'Impresa</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* Check-list documentale Button */}
                   <button
                     id={`btn-checklist-${company.id}`}
                     type="button"
@@ -1325,29 +951,16 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                     <span className="truncate">Dati anagrafici</span>
                   </button>
 
-                  {/* Dashboard Cliente: situazione complessiva dell'azienda */}
+                  {/* Dashboard Cliente: progetti e importi dell'azienda */}
                   {onOpenDashboard && (
                     <button
                       type="button"
                       onClick={() => onOpenDashboard(company)}
-                      className={`${onNewContract && (currentUser.role === 'admin' || currentUser.role === 'consulente') ? '' : 'col-span-2 '}inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate`}
-                      title="Contratti, progetti e importi dell'azienda"
+                      className="col-span-2 inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate"
+                      title="Progetti e importi dell'azienda"
                     >
                       <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
                       <span className="truncate">Dashboard</span>
-                    </button>
-                  )}
-
-                  {/* Contratto con il cliente: admin e consulenti */}
-                  {onNewContract && (currentUser.role === 'admin' || currentUser.role === 'consulente') && (
-                    <button
-                      type="button"
-                      onClick={() => onNewContract(company)}
-                      className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate"
-                      title="Nuovo contratto con questo cliente"
-                    >
-                      <FileSignature className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Contratto</span>
                     </button>
                   )}
                 </div>
@@ -1610,24 +1223,6 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
           </div>
         </div>
       )}
-
-      {/* Modal Simulazioni SIMEST */}
-      <SimestSimulationsModal
-        company={selectedSimestCompany}
-        isOpen={Boolean(selectedSimestCompany)}
-        onClose={() => setSelectedSimestCompany(null)}
-        onViewSimulation={(comp, sim) => {
-          if (onViewSimestSimulation) {
-            onViewSimestSimulation(comp, sim);
-          }
-        }}
-        onNewSimulation={(comp) => {
-          if (onNewSimestSimulation) {
-            onNewSimestSimulation(comp);
-          }
-        }}
-        canCreateSimestSimulation={canCreateSimestSimulation}
-      />
     </div>
   );
 };

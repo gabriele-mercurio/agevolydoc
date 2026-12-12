@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Banknote, Clock, FileSignature, FolderKanban, Hourglass, LayoutDashboard, Loader2 } from 'lucide-react';
-import { AppUser, ContractRecord, ManagedCompany, ProjectRecord } from '../../types';
-import { fetchClientDashboard, subscribeToContracts, subscribeToProjects } from '../../firebase';
+import { Banknote, Clock, FolderKanban, Hourglass, LayoutDashboard, Loader2 } from 'lucide-react';
+import { AppUser, ManagedCompany, ProjectRecord } from '../../types';
+import { fetchClientDashboard, subscribeToProjects } from '../../firebase';
 import { DashboardProjectRow, dashboardRows, dashboardTotals } from '../../utils/clientDashboard';
 import { statusLabel } from '../../utils/projectLifecycle';
-import { contractStatusLabel } from '../../utils/contracts';
 import { percentOf } from '../../utils/projectLifecycle';
 
 interface ClientDashboardPageProps {
@@ -22,33 +21,22 @@ const eur = (v?: number) => (typeof v === 'number' && v !== 0
   : '—');
 const itDate = (iso?: string) => (iso ? new Date(iso.length <= 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('it-IT') : '—');
 
-const CONTRACT_STYLE: Record<ContractRecord['status'], string> = {
-  creato: 'bg-slate-100 text-slate-700 border-slate-300',
-  proposta: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
-  accettato: 'bg-violet-50 text-violet-800 border-violet-300',
-  firmato: 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]',
-  pagato: 'bg-emerald-600 text-white border-emerald-600',
-};
-
 /**
  * Dashboard Cliente: situazione complessiva di un'azienda. Totali (erogato, in attesa di erogazione,
- * in attesa di approvazione), contratti (solo admin e consulenti) e storico dei progetti con stati e
+ * in attesa di approvazione) e storico dei progetti con stati e
  * importi. Il personale la apre dalla card dell'azienda; il cliente dal menu "Dashboard" (i suoi
  * progetti li prepara il server).
  */
 export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ currentUser, companies = [], initialCompanyId, clientCompanyVat }) => {
   const isClient = currentUser.role === 'client';
-  const seesContracts = currentUser.role === 'admin' || currentUser.role === 'consulente';
   const sortedCompanies = useMemo(() => [...companies].sort((a, b) => a.companyName.localeCompare(b.companyName, 'it')), [companies]);
   const [companyId, setCompanyId] = useState(initialCompanyId || '');
   useEffect(() => { if (initialCompanyId) setCompanyId(initialCompanyId); }, [initialCompanyId]);
   const company = companies.find(c => c.id === companyId);
 
-  // Personale: progetti e contratti da Firestore (secondo i propri permessi).
+  // Personale: progetti da Firestore (secondo i propri permessi).
   const [allProjects, setAllProjects] = useState<ProjectRecord[]>([]);
-  const [allContracts, setAllContracts] = useState<ContractRecord[]>([]);
   useEffect(() => (isClient ? undefined : subscribeToProjects(setAllProjects, currentUser)), [currentUser, isClient]);
-  useEffect(() => (seesContracts ? subscribeToContracts(setAllContracts, currentUser) : undefined), [currentUser, seesContracts]);
 
   // Cliente: la sua azienda dal server.
   const [clientData, setClientData] = useState<{ companyName: string; companyVat?: string; projects: DashboardProjectRow[] } | null>(null);
@@ -71,10 +59,6 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
     return dashboardRows(allProjects.filter(p => normVat(p.companyVat) === vat));
   }, [isClient, clientData, company, allProjects]);
   const totals = useMemo(() => dashboardTotals(rows), [rows]);
-  const contracts = useMemo(
-    () => (company ? allContracts.filter(c => c.companyId === company.id).sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number)) : []),
-    [allContracts, company]
-  );
 
   const title = isClient ? (clientData?.companyName || currentUser.assignedCompanyName || 'La tua azienda') : company?.companyName;
   const vat = isClient ? (clientData?.companyVat || currentUser.assignedCompanyVat) : company?.vatNumber;
@@ -121,33 +105,6 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
             {totalCard('In attesa di erogazione', 'Approvato non ancora erogato (progetti aperti).', <Hourglass className="w-3.5 h-3.5" />, totals.awaitingDisbursement, 'bg-[#EBF1F8] border-[#A6BFDC] text-[#1F3A5F]')}
             {totalCard('In attesa di approvazione', 'Presentato, domanda in attesa di esito.', <Clock className="w-3.5 h-3.5" />, totals.awaitingApproval, 'bg-slate-50 border-slate-300 text-slate-700')}
           </div>
-
-          {/* Contratti: solo admin e consulenti */}
-          {seesContracts && (
-            <div className="bg-white rounded-xl border border-[#D6DCD4] overflow-x-auto">
-              <p className="px-4 pt-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><FileSignature className="w-3.5 h-3.5" /> Contratti</p>
-              <table className="w-full text-xs min-w-[36rem] mt-2">
-                <thead>
-                  <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-[#D6DCD4]">
-                    <th className="text-left py-2 px-4">Numero</th><th className="text-left py-2 px-3">Data</th><th className="text-left py-2 px-3">Bando</th>
-                    <th className="text-left py-2 px-3">Commerciale</th><th className="text-left py-2 px-3">Stato</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {contracts.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-slate-400">Nessun contratto.</td></tr>}
-                  {contracts.map(c => (
-                    <tr key={c.id} className="border-t border-slate-100">
-                      <td className="py-2 px-4 font-mono font-bold text-[#12202F]">{c.number}</td>
-                      <td className="py-2 px-3 font-mono">{itDate(c.date)}</td>
-                      <td className="py-2 px-3 text-slate-700">{c.bandoTitle}</td>
-                      <td className="py-2 px-3 text-slate-600">{c.salesName}</td>
-                      <td className="py-2 px-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${CONTRACT_STYLE[c.status]}`}>{contractStatusLabel(c.status)}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
 
           {/* Progetti: una card per progetto, dal più recente */}
           <div className="space-y-2">

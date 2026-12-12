@@ -1,17 +1,11 @@
 rules_version = '2';
 
-// Archivio file (Firebase Storage). Stessa logica di firestore.rules: l'admin per ruolo, consulenti
+// Archivio file (Firebase Storage, una delle destinazioni di AgevolyDoc). Stessa logica di firestore.rules: l'admin per ruolo, consulenti
 // e tecnici solo sulle aziende di cui sono nell'elenco di accesso (visibleToUserIds). I clienti non
 // accedono mai direttamente: i file che li riguardano li raggiungono tramite l'indirizzo salvato
 // nei progetti a cui sono invitati.
 service firebase.storage {
   match /b/{bucket}/o {
-    // Indice degli aiuti de minimis dagli Open Data RNA: lo scrive e lo legge solo il server
-    // (ricerca per P.IVA tramite /api/rna, vedi src/utils/rnaOpenData.ts).
-    match /rna-index/{allPaths=**} {
-      allow read, write: if false;
-    }
-
     function profile() {
       return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
     }
@@ -55,23 +49,6 @@ service firebase.storage {
         request.resource.size <= 20 * 1024 * 1024;
       allow update: if false;
       allow delete: if active() && profile().role in ['admin', 'consulente', 'collaboratore'];
-    }
-
-    // PDF firmati dei contratti: l'admin e il consulente commerciale del contratto.
-    function canUseContract(contractId) {
-      return active() && (profile().role == 'admin' ||
-        (profile().role == 'consulente' &&
-         request.auth.uid in firestore.get(/databases/(default)/documents/contracts/$(contractId)).data.get('visibleToUserIds', [])));
-    }
-
-    match /contracts/{contractId}/{kind}/{fileName} {
-      allow read: if canUseContract(contractId);
-      // Il PDF firmato dal cliente: admin e commerciale; quello firmato anche da EDI: solo l'admin.
-      allow create: if canUseContract(contractId) &&
-        (kind == 'firmato_cliente' || (kind == 'firmato' && profile().role == 'admin')) &&
-        request.resource.size <= 20 * 1024 * 1024 &&
-        request.resource.contentType == 'application/pdf';
-      allow update, delete: if false;
     }
 
     // File dei documenti delle fasi (check-list): l'admin e chi vede la fase (consulenti

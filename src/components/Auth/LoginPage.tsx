@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Lock, Mail, ArrowRight, Eye, EyeOff, AlertCircle, KeyRound, CheckCircle2, ArrowLeft, Loader2 } from 'lucide-react';
 import { AppUser } from '../../types';
 import { auth, loginWithEmail, getUserFromFirestore, logoutUser, requestPasswordReset } from '../../firebase';
-import { EDI_LOGO } from '../../utils/brandLogo';
+import { AgevolyIcon } from '../common/AgevolyIcon';
 
 interface LoginPageProps {
   onLogin: (user: AppUser) => void;
@@ -109,11 +109,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
     <div className="min-h-screen bg-[#0B1522] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="bg-white rounded-2xl px-6 py-4 mb-4 shadow-lg">
-            <img src={EDI_LOGO.dataUrl} alt="EDI Consulting" className="h-12 w-auto" />
-          </div>
-          <h1 className="text-2xl font-bold text-white tracking-tight">EdiGest</h1>
-          <p className="text-sm text-slate-400 mt-1">Gestionale per la finanza agevolata</p>
+          <div className="mb-4"><AgevolyIcon className="w-16 h-16" /></div>
+          <h1 className="text-2xl font-serif font-bold text-white tracking-tight">AgevolyDoc</h1>
+          <p className="text-sm text-slate-400 mt-1">Check-list documentale per la finanza agevolata</p>
         </div>
 
         <div className="bg-[#12202F] border border-[#1E3147] rounded-2xl shadow-2xl p-6">

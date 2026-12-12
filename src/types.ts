@@ -383,9 +383,10 @@ export interface DocumentAttachedFile {
   // contiene un token non indovinabile e sta solo in documenti già protetti dalle regole Firestore.
   storagePath?: string;
   url?: string;
-  // File sul Google Drive della società (vedi server.ts, ARCHIVIO GOOGLE DRIVE): si apre solo
-  // tramite il server (openAttachedFile), che controlla l'accesso alla fase o all'azienda.
-  provider?: 'google_drive';
+  // File su un cloud collegato dall'amministratore (Google Drive o Dropbox, vedi server.ts,
+  // ARCHIVIAZIONE DEI DOCUMENTI): si apre solo tramite il server (openAttachedFile), che controlla
+  // l'accesso alla fase o all'azienda.
+  provider?: 'google_drive' | 'dropbox';
   externalId?: string;
   externalChecklistId?: string; // fase per cui il file è stato caricato
   isP7m?: boolean; // Se il file è firmato digitalmente in formato CAdES .p7m
@@ -448,7 +449,9 @@ export interface CompanyDocumentChecklist {
   // Nuova fase che eredita l'assegnatario dalla fase precedente dello stesso progetto (lo verificano
   // le regole Firestore: così anche un consulente può aprirla già assegnata).
   assigneeInheritedFromPhaseId?: string;
-  driveFolderId?: string; // cartella della fase sul Google Drive della società (la scrive il server)
+  // Cartella della fase sul cloud in cui sono stati salvati i file (la scrive il server): `ref` è
+  // l'id su Google Drive o il percorso su Dropbox; `url` per aprirla nel browser, se disponibile.
+  storageFolder?: { provider: 'google_drive' | 'dropbox'; ref: string; url?: string };
   name: string; // Nome Check-list
   projectName: string; // Nome del Bando / Progetto
   projectPhase?: string; // Fase del progetto (Domanda, Erogazione Intermedia, Erogazione Finale, Altro...)

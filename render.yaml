@@ -1,13 +1,11 @@
-# Configurazione Render (Blueprint): Dashboard Render > New > Blueprint > repository EdiGest.
+# Configurazione Render (Blueprint): Dashboard Render > New > Blueprint > repository AgevolyDoc.
 # I valori con "sync: false" sono segreti: Render li chiede alla creazione, non stanno nel repository.
 services:
   - type: web
-    name: edigest
+    name: agevolydoc
     runtime: node
     # Francoforte: dati e server in UE.
     region: frankfurt
-    # Starter resta sempre acceso: il piano gratuito si spegne dopo 15 minuti senza visite (primo
-    # accesso lento) e ferma il controllo periodico delle circolari SIMEST.
     plan: starter
     branch: main
     autoDeploy: true
@@ -15,19 +13,15 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
-    domains:
-      - edigest.agevoly.it
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
         value: "22"
       - key: APP_URL
-        value: https://edigest.agevoly.it
-      - key: DISABLE_AI_ENRICHMENT
-        value: "true"
+        sync: false
 
-      # Firebase (progetto dedicato a EdiGest)
+      # Firebase (progetto dedicato ad AgevolyDoc)
       - key: VITE_FIREBASE_API_KEY
         sync: false
       - key: VITE_FIREBASE_AUTH_DOMAIN
@@ -43,16 +37,16 @@ services:
       - key: FIREBASE_SERVICE_ACCOUNT_KEY
         sync: false
 
-      # Bucket dedicato all'indice RNA per il De Minimis (letto anche da AgevolyApp)
-      - key: RNA_INDEX_BUCKET
-        value: edigest-rna-opendata
-
-      # Archivio Google Drive della società (facoltativo: senza, i file restano su Firebase Storage)
+      # Archiviazione su cloud (facoltativa: senza, i file restano su Firebase Storage)
+      - key: STORAGE_TOKEN_KEY
+        sync: false
       - key: GOOGLE_OAUTH_CLIENT_ID
         sync: false
       - key: GOOGLE_OAUTH_CLIENT_SECRET
         sync: false
-      - key: STORAGE_TOKEN_KEY
+      - key: DROPBOX_APP_KEY
+        sync: false
+      - key: DROPBOX_APP_SECRET
         sync: false
 
       # Email
@@ -67,6 +61,4 @@ services:
       - key: SMTP_PASS
         sync: false
       - key: SMTP_FROM
-        sync: false
-      - key: SIMEST_ALERT_EMAIL
         sync: false

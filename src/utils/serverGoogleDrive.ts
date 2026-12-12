@@ -1,6 +1,6 @@
 // Archivio Google Drive della società (solo lato server): l'amministratore collega una volta un
-// account Google di EDI Consulting e i file delle check-list (fasi dei progetti) vengono salvati lì,
-// in EdiGest/<Azienda>/<Progetto>/<Fase>, invece che su Firebase Storage. Ogni cartella di fase è
+// account Google e i file delle check-list (fasi dei progetti) vengono salvati lì, in
+// AgevolyDoc/<Azienda>/<Progetto>/<Fase>, invece che su Firebase Storage. Ogni cartella di fase è
 // condivisa in sola lettura con le persone coinvolte (vedi server.ts, syncChecklistDriveAccess).
 // Scope `drive.file`: l'app vede e condivide solo i file e le cartelle che ha creato lei stessa.
 import axios from 'axios';
@@ -94,7 +94,7 @@ export async function exchangeGoogleCode(code: string, redirectUri: string): Pro
 
 const accessTokenCache = new Map<string, { token: string; expiresAt: number }>();
 
-// Lancia un errore con code='token_revoked' se l'accesso di EdiGest al Drive è stato revocato.
+// Lancia un errore con code='token_revoked' se l'accesso di AgevolyDoc al Drive è stato revocato.
 export async function getGoogleAccessToken(cacheKey: string, refreshToken: string): Promise<string> {
   const cached = accessTokenCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
@@ -137,7 +137,7 @@ export function sanitizeDriveName(name: string, fallback: string): string {
 // anche se viene rinominata o spostata su Drive.
 export async function ensureDriveFolder(token: string, key: string, name: string, parentId?: string): Promise<string> {
   const safeKey = key.replace(/'/g, '');
-  let q = `mimeType='${FOLDER_MIME}' and trashed=false and appProperties has { key='edigestKey' and value='${safeKey}' }`;
+  let q = `mimeType='${FOLDER_MIME}' and trashed=false and appProperties has { key='agevolydocKey' and value='${safeKey}' }`;
   if (parentId) q += ` and '${parentId}' in parents`;
   const found = await axios.get(`${DRIVE_API}/files`, { headers: authHeader(token), params: { q, fields: 'files(id)', pageSize: 1, spaces: 'drive' }, timeout: 15000 });
   if (found.data?.files?.[0]?.id) return found.data.files[0].id as string;
@@ -145,7 +145,7 @@ export async function ensureDriveFolder(token: string, key: string, name: string
     name,
     mimeType: FOLDER_MIME,
     ...(parentId ? { parents: [parentId] } : {}),
-    appProperties: { edigestKey: key },
+    appProperties: { agevolydocKey: key },
   }, { headers: authHeader(token), params: { fields: 'id' }, timeout: 15000 });
   return created.data.id as string;
 }
@@ -158,7 +158,7 @@ export async function uploadDriveFile(
   data: Buffer,
   appProperties: Record<string, string>
 ): Promise<{ id: string; webViewLink?: string }> {
-  const boundary = `edigest_${randomBytes(12).toString('hex')}`;
+  const boundary = `agevolydoc_${randomBytes(12).toString('hex')}`;
   const metadata = JSON.stringify({ name, parents: [parentId], appProperties });
   const body = Buffer.concat([
     Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`),

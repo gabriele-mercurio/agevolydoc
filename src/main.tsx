@@ -22,7 +22,7 @@ if (isFirebaseConfigured) {
   root.render(
     <main className="min-h-screen bg-[#0B1522] text-slate-200 flex items-center justify-center p-4">
       <div className="max-w-md space-y-3 text-sm">
-        <h1 className="text-xl font-bold text-white">EdiGest non è ancora configurato</h1>
+        <h1 className="text-xl font-bold text-white">AgevolyDoc non è ancora configurato</h1>
         <p>
           Copia <code className="font-mono text-[#E2B968]">.env.example</code> in{' '}
           <code className="font-mono text-[#E2B968]">.env</code>, inserisci le chiavi del progetto Firebase
