@@ -80,7 +80,7 @@ const CellView: React.FC<{ cell: RegistryCell; label: string }> = ({ cell, label
       {cell.progress !== undefined && (
         <span className="block mt-1 h-1.5 w-full max-w-[8rem] bg-slate-200 rounded-full overflow-hidden">
           <span
-            className={`block h-full rounded-full ${cell.progress === 100 ? 'bg-emerald-500' : 'bg-[#2F6FD8]'}`}
+            className={`block h-full rounded-full ${cell.progress === 100 ? 'bg-emerald-500' : 'bg-[#B8862E]'}`}
             style={{ width: `${cell.progress}%` }}
           />
         </span>
@@ -129,20 +129,20 @@ export const CalculationsRegistry: React.FC<CalculationsRegistryProps> = ({
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-serif font-bold text-[#10275A]">{title}</h2>
+          <h2 className="text-lg font-serif font-bold text-[#12202F]">{title}</h2>
           <p className="text-xs text-slate-500 mt-0.5">{description}</p>
         </div>
         {onNew && <button
           type="button"
           onClick={onNew}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white shadow-xs transition cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white shadow-xs transition cursor-pointer shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>{newLabel}</span>
         </button>}
       </div>
 
-      <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-xs overflow-hidden">
         <div className="p-3 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center gap-2 justify-between">
           <div className="relative w-full sm:max-w-sm">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -151,7 +151,7 @@ export const CalculationsRegistry: React.FC<CalculationsRegistryProps> = ({
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Cerca azienda, P.IVA o qualunque dato in elenco..."
-              className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E]"
             />
           </div>
           <span className="text-[11px] text-slate-500">
@@ -191,7 +191,7 @@ export const CalculationsRegistry: React.FC<CalculationsRegistryProps> = ({
                               key={action.label}
                               type="button"
                               onClick={action.onClick}
-                              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border transition cursor-pointer ${action.danger ? 'hover:bg-rose-50 text-rose-700 border-rose-200' : 'hover:bg-[#EEF4FD] text-[#1E4A9A] border-[#A9BEE3]'}`}
+                              className={`flex-1 md:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border transition cursor-pointer ${action.danger ? 'hover:bg-rose-50 text-rose-700 border-rose-200' : 'hover:bg-[#F8F3EA] text-[#1F3A5F] border-[#A6BFDC]'}`}
                             >
                               <Icon className="w-3.5 h-3.5" />
                               <span>{action.label}</span>
@@ -204,11 +204,11 @@ export const CalculationsRegistry: React.FC<CalculationsRegistryProps> = ({
                     <button
                       type="button"
                       onClick={row.onOpen}
-                      className="w-full text-left px-4 py-2.5 grid grid-cols-1 md:[grid-template-columns:var(--cols)] gap-1 md:gap-3 md:items-center text-xs hover:bg-[#EEF4FD] transition cursor-pointer group"
+                      className="w-full text-left px-4 py-2.5 grid grid-cols-1 md:[grid-template-columns:var(--cols)] gap-1 md:gap-3 md:items-center text-xs hover:bg-[#F8F3EA] transition cursor-pointer group"
                       style={{ ['--cols' as any]: gridCols }}
                     >
                       {rowContent(row)}
-                      <ChevronRight className="hidden md:block w-4 h-4 text-slate-300 group-hover:text-[#2F6FD8]" />
+                      <ChevronRight className="hidden md:block w-4 h-4 text-slate-300 group-hover:text-[#B8862E]" />
                     </button>
                   )}
                 </li>

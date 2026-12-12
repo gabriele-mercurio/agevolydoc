@@ -47,7 +47,7 @@ function formatAmount(value: number): string {
 }
 
 const CATEGORY_STYLE: Record<CompanySizeCategory, { bg: string; text: string; border: string }> = {
-  micro: { bg: 'bg-slate-100', text: 'text-[#1E4A9A]', border: 'border-slate-300' },
+  micro: { bg: 'bg-slate-100', text: 'text-[#1F3A5F]', border: 'border-slate-300' },
   piccola: { bg: 'bg-[#ECF4EE]', text: 'text-[#3C6E47]', border: 'border-[#88B792]' },
   media: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
   grande: { bg: 'bg-rose-50', text: 'text-rose-800', border: 'border-rose-200' },
@@ -475,7 +475,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
     { key: 'media', label: 'Media Impresa' },
   ];
 
-  const numberInputClass = 'w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed';
+  const numberInputClass = 'w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed';
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-12">
@@ -506,12 +506,12 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
       )}
 
       {isClientMode && matchedPortfolioCompany && (
-        <div className="bg-white border border-[#D5DDEA] rounded-xl p-5 shadow-xs">
+        <div className="bg-white border border-[#D6DCD4] rounded-xl p-5 shadow-xs">
           <div className="flex items-center gap-2.5">
-            <span className="p-1.5 bg-[#10275A] text-[#2F6FD8] rounded-lg shadow-2xs">
+            <span className="p-1.5 bg-[#12202F] text-[#B8862E] rounded-lg shadow-2xs">
               <Ruler className="w-5 h-5" />
             </span>
-            <h3 className="text-base font-serif font-bold text-[#10275A]">
+            <h3 className="text-base font-serif font-bold text-[#12202F]">
               Calcolo Dimensione d'Impresa — {matchedPortfolioCompany.companyName}
             </h3>
           </div>
@@ -530,7 +530,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
       {isPageContentVisible && (
         <>
           {hasSubmittedClientRequest && !isClientMode && (
-            <div className="rounded-xl border border-[#B7C6E6] bg-[#EEF2FB] px-4 py-2.5 flex items-center gap-2 text-xs text-[#1E4A9A]">
+            <div className="rounded-xl border border-[#B7C6E6] bg-[#EEF2FB] px-4 py-2.5 flex items-center gap-2 text-xs text-[#1F3A5F]">
               <Send className="w-3.5 h-3.5 shrink-0" />
               <span>
                 <strong>{matchedPortfolioCompany?.companySizeRequest?.clientEmail}</strong> ha inviato una bozza di compilazione
@@ -555,15 +555,15 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
               <div className="flex items-center gap-4 text-right">
                 <div>
                   <div className="text-[9px] text-slate-500 uppercase font-semibold">Dipendenti</div>
-                  <div className="text-xs font-mono font-bold text-[#10275A]">{result.aggregatedEmployees.toLocaleString('it-IT')}</div>
+                  <div className="text-xs font-mono font-bold text-[#12202F]">{result.aggregatedEmployees.toLocaleString('it-IT')}</div>
                 </div>
                 <div>
                   <div className="text-[9px] text-slate-500 uppercase font-semibold">Fatturato</div>
-                  <div className="text-xs font-mono font-bold text-[#10275A]">{formatAmount(result.aggregatedTurnover)}</div>
+                  <div className="text-xs font-mono font-bold text-[#12202F]">{formatAmount(result.aggregatedTurnover)}</div>
                 </div>
                 <div>
                   <div className="text-[9px] text-slate-500 uppercase font-semibold">Tot. Bilancio</div>
-                  <div className="text-xs font-mono font-bold text-[#10275A]">{formatAmount(result.aggregatedBalanceSheetTotal)}</div>
+                  <div className="text-xs font-mono font-bold text-[#12202F]">{formatAmount(result.aggregatedBalanceSheetTotal)}</div>
                 </div>
               </div>
             </div>
@@ -607,7 +607,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                 <button
                   type="button"
                   onClick={handleResume}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#1E4A9A] hover:bg-[#10275A] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#1F3A5F] hover:bg-[#12202F] text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
                 >
                   <RefreshCw className="w-3.5 h-3.5" />
                   Riprendi compilazione
@@ -618,10 +618,10 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                 <button
                   type="button"
                   onClick={handleDownloadPdf}
-                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#F1F4F9] border border-slate-300 text-[#10275A] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#F0F2EF] border border-slate-300 text-[#12202F] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
                   title="Scarica il report PDF del calcolo Dimensione d'Impresa"
                 >
-                  <Download className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                  <Download className="w-3.5 h-3.5 text-[#1F3A5F]" />
                   Crea PDF
                 </button>
                 {isReadOnly ? (
@@ -637,10 +637,10 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                       <button
                         type="button"
                         onClick={handleSuspend}
-                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#F1F4F9] border border-slate-300 text-[#10275A] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-white hover:bg-[#F0F2EF] border border-slate-300 text-[#12202F] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
                         title="Congela lo stato corrente e blocca il calcolo in sola lettura, per riprendere più tardi"
                       >
-                        <Lock className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                        <Lock className="w-3.5 h-3.5 text-[#1F3A5F]" />
                         Sospendi compilazione
                       </button>
                     )}
@@ -671,10 +671,10 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
           </div>
 
           {/* Dati impresa richiedente */}
-          <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#D5DDEA] flex items-center gap-2">
-              <Building2 className="w-4 h-4 text-[#1E4A9A]" />
-              <h3 className="text-sm font-bold text-[#10275A]">Impresa Richiedente</h3>
+          <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-2xs overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#D6DCD4] flex items-center gap-2">
+              <Building2 className="w-4 h-4 text-[#1F3A5F]" />
+              <h3 className="text-sm font-bold text-[#12202F]">Impresa Richiedente</h3>
             </div>
             <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2 space-y-1">
@@ -685,7 +685,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                   disabled={isReadOnly}
                   onChange={e => setSizeInput(prev => ({ ...prev, companyName: e.target.value }))}
                   placeholder="es. Rossi S.r.l."
-                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                 />
               </div>
               <div className="space-y-1">
@@ -708,7 +708,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                     type="button"
                     onClick={handleSyncFromMcc}
                     disabled={isReadOnly}
-                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1E4A9A] hover:text-[#10275A] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#1F3A5F] hover:text-[#12202F] disabled:text-slate-400 disabled:cursor-not-allowed transition-colors cursor-pointer"
                   >
                     <RefreshCw className="w-3 h-3" />
                     Aggiorna Fatturato e Totale Bilancio dal Calcolo Rating MCC (esercizio {mccPrefill.year})
@@ -741,17 +741,17 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
           </div>
 
           {/* Imprese associate/collegate */}
-          <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-2xs overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#D5DDEA] flex items-center justify-between gap-2">
+          <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-2xs overflow-hidden">
+            <div className="px-4 py-3 border-b border-[#D6DCD4] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Scale className="w-4 h-4 text-[#2F6FD8]" />
-                <h3 className="text-sm font-bold text-[#10275A]">Imprese Associate / Collegate</h3>
+                <Scale className="w-4 h-4 text-[#B8862E]" />
+                <h3 className="text-sm font-bold text-[#12202F]">Imprese Associate / Collegate</h3>
               </div>
               {!isReadOnly && (
                 <button
                   type="button"
                   onClick={() => addRelated(COMPANY_SIZE_ROOT_ID)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E4A9A] hover:bg-[#10275A] text-white text-[11px] font-bold transition cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1F3A5F] hover:bg-[#12202F] text-white text-[11px] font-bold transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Aggiungi impresa
@@ -764,7 +764,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                 Nessuna impresa associata o collegata.
               </div>
             ) : (
-              <div className="divide-y divide-[#D5DDEA]">
+              <div className="divide-y divide-[#D6DCD4]">
                 {sizeInput.relatedEnterprises.map((rel) => {
                   const descendantIds = getDescendantIds(sizeInput.relatedEnterprises, rel.id);
                   const parentOptions = sizeInput.relatedEnterprises.filter(o => o.id !== rel.id && !descendantIds.has(o.id));
@@ -773,12 +773,12 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                   return (
                     <div key={rel.id} className="p-4 space-y-3">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#10275A]">{displayName}</span>
+                        <span className="text-xs font-bold text-[#12202F]">{displayName}</span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => toggleRelatedCollapsed(rel.id)}
-                            className="p-1 rounded text-slate-400 hover:text-[#1E4A9A] hover:bg-[#1E4A9A]/10 transition cursor-pointer"
+                            className="p-1 rounded text-slate-400 hover:text-[#1F3A5F] hover:bg-[#1F3A5F]/10 transition cursor-pointer"
                             title={isCollapsed ? 'Espandi' : 'Riduci'}
                           >
                             {isCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
@@ -806,7 +806,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                                 disabled={isReadOnly}
                                 onChange={e => updateRelated(rel.id, { name: e.target.value })}
                                 placeholder="es. Bianchi S.r.l."
-                                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                               />
                             </div>
                             <div className="space-y-1">
@@ -824,7 +824,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                                   }
                                   updateRelated(rel.id, patch);
                                 }}
-                                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                               >
                                 <option value="collegata">Collegata (controllo, es. &gt;50%)</option>
                                 <option value="associata">Associata (25%-50%)</option>
@@ -842,7 +842,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                                   disabled={isReadOnly}
                                   onChange={e => updateRelated(rel.id, { participationPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
                                   onBlur={() => updateRelated(rel.id, { participationPercent: Math.min(50, Math.max(25, rel.participationPercent || 0)) })}
-                                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                                 />
                               </div>
                             )}
@@ -857,7 +857,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                                   disabled={isReadOnly}
                                   onChange={e => updateRelated(rel.id, { participationPercent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
                                   onBlur={() => updateRelated(rel.id, { participationPercent: Math.min(24.99, Math.max(0, rel.participationPercent || 0)) })}
-                                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                                  className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                                 />
                               </div>
                             )}
@@ -869,7 +869,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                                 value={rel.parentId}
                                 disabled={isReadOnly}
                                 onChange={e => updateRelated(rel.id, { parentId: e.target.value })}
-                                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                               >
                                 <option value={COMPANY_SIZE_ROOT_ID}>Impresa richiedente</option>
                                 {parentOptions.map(o => (
@@ -884,7 +884,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                                   checked={Boolean(rel.isExemptEntity)}
                                   disabled={isReadOnly}
                                   onChange={e => updateRelated(rel.id, { isExemptEntity: e.target.checked })}
-                                  className="w-3.5 h-3.5 rounded border-slate-300 text-[#1E4A9A] focus:ring-[#1E4A9A]/30 disabled:cursor-not-allowed"
+                                  className="w-3.5 h-3.5 rounded border-slate-300 text-[#1F3A5F] focus:ring-[#1F3A5F]/30 disabled:cursor-not-allowed"
                                 />
                                 Azienda pubblica o istituzionale (esente Art. 3 §2)
                               </label>
@@ -939,17 +939,17 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
 
           {/* Legami tra le imprese collegate/associate (soci di minoranza collegati fra loro) */}
           {sizeInput.relatedEnterprises.length > 1 && (
-            <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-2xs overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#D5DDEA] flex items-center justify-between gap-2">
+            <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-2xs overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#D6DCD4] flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <GitBranch className="w-4 h-4 text-[#2F6FD8]" />
-                  <h3 className="text-sm font-bold text-[#10275A]">Legami tra le Imprese Collegate/Associate</h3>
+                  <GitBranch className="w-4 h-4 text-[#B8862E]" />
+                  <h3 className="text-sm font-bold text-[#12202F]">Legami tra le Imprese Collegate/Associate</h3>
                 </div>
                 {!isReadOnly && (
                   <button
                     type="button"
                     onClick={addPeerLink}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1E4A9A] hover:bg-[#10275A] text-white text-[11px] font-bold transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#1F3A5F] hover:bg-[#12202F] text-white text-[11px] font-bold transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     Aggiungi legame
@@ -968,7 +968,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                         value={link.fromId}
                         disabled={isReadOnly}
                         onChange={e => updatePeerLink(link.id, { fromId: e.target.value })}
-                        className="flex-1 min-w-[10rem] px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className="flex-1 min-w-[10rem] px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                       >
                         {sizeInput.relatedEnterprises.map(o => (
                           <option key={o.id} value={o.id}>{o.name?.trim() || 'Impresa senza nome'}</option>
@@ -979,7 +979,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                         value={link.toId}
                         disabled={isReadOnly}
                         onChange={e => updatePeerLink(link.id, { toId: e.target.value })}
-                        className="flex-1 min-w-[10rem] px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className="flex-1 min-w-[10rem] px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition cursor-pointer bg-white disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                       >
                         {sizeInput.relatedEnterprises.filter(o => o.id !== link.fromId).map(o => (
                           <option key={o.id} value={o.id}>{o.name?.trim() || 'Impresa senza nome'}</option>
@@ -993,7 +993,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
                           value={link.percent}
                           disabled={isReadOnly}
                           onChange={e => updatePeerLink(link.id, { percent: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
-                          className="w-full pl-3 pr-6 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
+                          className="w-full pl-3 pr-6 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition font-mono text-right disabled:bg-slate-50 disabled:text-slate-400 disabled:cursor-not-allowed"
                         />
                         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-slate-400 pointer-events-none">%</span>
                       </div>
@@ -1029,39 +1029,39 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
               <div className="grid grid-cols-3 gap-4 text-right">
                 <div>
                   <div className="text-[10px] text-slate-500 uppercase font-semibold">Dipendenti</div>
-                  <div className="text-sm font-mono font-bold text-[#10275A]">{result.aggregatedEmployees.toLocaleString('it-IT')}</div>
+                  <div className="text-sm font-mono font-bold text-[#12202F]">{result.aggregatedEmployees.toLocaleString('it-IT')}</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-500 uppercase font-semibold">Fatturato</div>
-                  <div className="text-sm font-mono font-bold text-[#10275A]">{formatAmount(result.aggregatedTurnover)}</div>
+                  <div className="text-sm font-mono font-bold text-[#12202F]">{formatAmount(result.aggregatedTurnover)}</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-500 uppercase font-semibold">Tot. Bilancio</div>
-                  <div className="text-sm font-mono font-bold text-[#10275A]">{formatAmount(result.aggregatedBalanceSheetTotal)}</div>
+                  <div className="text-sm font-mono font-bold text-[#12202F]">{formatAmount(result.aggregatedBalanceSheetTotal)}</div>
                 </div>
               </div>
             </div>
 
             {/* Verifica soglie */}
-            <div className="p-4 sm:p-5 bg-white border-t border-[#D5DDEA]">
+            <div className="p-4 sm:p-5 bg-white border-t border-[#D6DCD4]">
               <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">Verifica Soglie</h4>
               <div className="overflow-x-auto">
                 <table className="w-full text-xs border-collapse">
                   <thead>
-                    <tr className="bg-[#F1F4F9] text-slate-600 text-[11px] uppercase tracking-wider">
-                      <th className="py-2 px-3 text-left font-bold border-b border-[#D5DDEA]">Categoria</th>
-                      <th className="py-2 px-3 text-center font-bold border-b border-[#D5DDEA]">Dipendenti &lt;</th>
-                      <th className="py-2 px-3 text-center font-bold border-b border-[#D5DDEA]">Fatturato ≤</th>
-                      <th className="py-2 px-3 text-center font-bold border-b border-[#D5DDEA]">o Bilancio ≤</th>
-                      <th className="py-2 px-3 text-center font-bold border-b border-[#D5DDEA]">Esito</th>
+                    <tr className="bg-[#F0F2EF] text-slate-600 text-[11px] uppercase tracking-wider">
+                      <th className="py-2 px-3 text-left font-bold border-b border-[#D6DCD4]">Categoria</th>
+                      <th className="py-2 px-3 text-center font-bold border-b border-[#D6DCD4]">Dipendenti &lt;</th>
+                      <th className="py-2 px-3 text-center font-bold border-b border-[#D6DCD4]">Fatturato ≤</th>
+                      <th className="py-2 px-3 text-center font-bold border-b border-[#D6DCD4]">o Bilancio ≤</th>
+                      <th className="py-2 px-3 text-center font-bold border-b border-[#D6DCD4]">Esito</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#D5DDEA]">
+                  <tbody className="divide-y divide-[#D6DCD4]">
                     {thresholdRows.map(row => {
                       const t = COMPANY_SIZE_THRESHOLDS[row.key];
                       const ok = result.employeesThresholdOk[row.key] && result.financialThresholdOk[row.key];
                       return (
-                        <tr key={row.key} className={result.category === row.key ? 'bg-[#F1F4F9]/70 font-semibold' : ''}>
+                        <tr key={row.key} className={result.category === row.key ? 'bg-[#F0F2EF]/70 font-semibold' : ''}>
                           <td className="py-2 px-3">{row.label}</td>
                           <td className="py-2 px-3 text-center font-mono">{t.employees}</td>
                           <td className="py-2 px-3 text-center font-mono">{formatAmount(t.turnover)}</td>
@@ -1083,22 +1083,22 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
 
             {/* Dettaglio aggregazione */}
             {result.breakdown.length > 1 && (
-              <div className="p-4 sm:p-5 bg-white border-t border-[#D5DDEA]">
+              <div className="p-4 sm:p-5 bg-white border-t border-[#D6DCD4]">
                 <h4 className="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">Dettaglio Aggregazione</h4>
                 <div className="overflow-x-auto">
                   <table className="w-full text-xs border-collapse">
                     <thead>
-                      <tr className="bg-[#F1F4F9] text-slate-600 text-[11px] uppercase tracking-wider">
-                        <th className="py-2 px-3 text-left font-bold border-b border-[#D5DDEA]">Impresa</th>
-                        <th className="py-2 px-3 text-left font-bold border-b border-[#D5DDEA]">Percorso</th>
-                        <th className="py-2 px-3 text-center font-bold border-b border-[#D5DDEA]">Relazione</th>
-                        <th className="py-2 px-3 text-center font-bold border-b border-[#D5DDEA]">Quota</th>
-                        <th className="py-2 px-3 text-right font-bold border-b border-[#D5DDEA]">Dipendenti Contribuiti</th>
-                        <th className="py-2 px-3 text-right font-bold border-b border-[#D5DDEA]">Fatturato Contribuito</th>
-                        <th className="py-2 px-3 text-right font-bold border-b border-[#D5DDEA]">Bilancio Contribuito</th>
+                      <tr className="bg-[#F0F2EF] text-slate-600 text-[11px] uppercase tracking-wider">
+                        <th className="py-2 px-3 text-left font-bold border-b border-[#D6DCD4]">Impresa</th>
+                        <th className="py-2 px-3 text-left font-bold border-b border-[#D6DCD4]">Percorso</th>
+                        <th className="py-2 px-3 text-center font-bold border-b border-[#D6DCD4]">Relazione</th>
+                        <th className="py-2 px-3 text-center font-bold border-b border-[#D6DCD4]">Quota</th>
+                        <th className="py-2 px-3 text-right font-bold border-b border-[#D6DCD4]">Dipendenti Contribuiti</th>
+                        <th className="py-2 px-3 text-right font-bold border-b border-[#D6DCD4]">Fatturato Contribuito</th>
+                        <th className="py-2 px-3 text-right font-bold border-b border-[#D6DCD4]">Bilancio Contribuito</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#D5DDEA]">
+                    <tbody className="divide-y divide-[#D6DCD4]">
                       {result.breakdown.map((row) => (
                         <tr key={row.id}>
                           <td className="py-2 px-3 font-semibold">{row.source}</td>
@@ -1118,7 +1118,7 @@ export const CompanySizeModule: React.FC<CompanySizeModuleProps> = ({
 
             {/* Imprese escluse dal calcolo (trasparenza sulle esclusioni normative) */}
             {result.excluded.length > 0 && (
-              <div className="p-4 sm:p-5 bg-amber-50/60 border-t border-[#D5DDEA]">
+              <div className="p-4 sm:p-5 bg-amber-50/60 border-t border-[#D6DCD4]">
                 <h4 className="text-xs font-bold text-amber-800 uppercase tracking-wider mb-3 flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5" />
                   Escluse dal Calcolo

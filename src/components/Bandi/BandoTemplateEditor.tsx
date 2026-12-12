@@ -121,16 +121,16 @@ export const BandoTemplateEditor: React.FC<BandoTemplateEditorProps> = ({ bandoI
       {canEdit && (
         <div className="flex flex-wrap items-center gap-2">
           {items.length === 0 && (
-            <button type="button" onClick={startFromDefault} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+            <button type="button" onClick={startFromDefault} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
               <RotateCcw className="w-3.5 h-3.5" /> Parti dalla check-list di default
             </button>
           )}
-          <button type="button" onClick={() => change([...items, { id: newId(), category: 'PROGETTO', title: '', description: '', required: true }])} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+          <button type="button" onClick={() => change([...items, { id: newId(), category: 'PROGETTO', title: '', description: '', required: true }])} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
             <Plus className="w-3.5 h-3.5" /> Aggiungi documento
           </button>
           <div className="ml-auto flex items-center gap-2">
             {dirty && <span className="text-[11px] font-semibold text-amber-700">Modifiche non salvate</span>}
-            <button type="button" disabled={!dirty || saving} onClick={save} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="button" disabled={!dirty || saving} onClick={save} className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} Salva modello
             </button>
           </div>
@@ -150,33 +150,33 @@ export const BandoTemplateEditor: React.FC<BandoTemplateEditorProps> = ({ bandoI
           <div key={cat.id} className="space-y-1.5">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{cat.label}</p>
             {list.map(({ it, index }) => (
-              <div key={it.id} className="bg-white border border-[#D5DDEA] rounded-lg p-2.5 space-y-1.5">
+              <div key={it.id} className="bg-white border border-[#D6DCD4] rounded-lg p-2.5 space-y-1.5">
                 {canEdit ? (
                   <>
                     <div className="flex items-start gap-2">
-                      <input value={it.title} onChange={e => update(it.id, { title: e.target.value })} placeholder="Titolo del documento" className="flex-1 min-w-0 px-2 py-1 text-xs font-semibold border border-slate-200 rounded-md outline-hidden focus:ring-2 focus:ring-[#2F6FD8]" />
-                      <button type="button" disabled={index === 0} onClick={() => move(index, -1)} className="p-1 text-slate-400 hover:text-[#1E4A9A] disabled:opacity-30 cursor-pointer" title="Sposta su"><ArrowUp className="w-3.5 h-3.5" /></button>
-                      <button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)} className="p-1 text-slate-400 hover:text-[#1E4A9A] disabled:opacity-30 cursor-pointer" title="Sposta giù"><ArrowDown className="w-3.5 h-3.5" /></button>
+                      <input value={it.title} onChange={e => update(it.id, { title: e.target.value })} placeholder="Titolo del documento" className="flex-1 min-w-0 px-2 py-1 text-xs font-semibold border border-slate-200 rounded-md outline-hidden focus:ring-2 focus:ring-[#B8862E]" />
+                      <button type="button" disabled={index === 0} onClick={() => move(index, -1)} className="p-1 text-slate-400 hover:text-[#1F3A5F] disabled:opacity-30 cursor-pointer" title="Sposta su"><ArrowUp className="w-3.5 h-3.5" /></button>
+                      <button type="button" disabled={index === items.length - 1} onClick={() => move(index, 1)} className="p-1 text-slate-400 hover:text-[#1F3A5F] disabled:opacity-30 cursor-pointer" title="Sposta giù"><ArrowDown className="w-3.5 h-3.5" /></button>
                       <button type="button" onClick={() => change(items.filter(i => i.id !== it.id))} className="p-1 text-slate-400 hover:text-rose-600 cursor-pointer" title="Togli dal modello"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
-                    <textarea value={it.description || ''} onChange={e => update(it.id, { description: e.target.value })} rows={2} placeholder="Descrizione / istruzioni per il cliente" className="w-full px-2 py-1 text-[11px] border border-slate-200 rounded-md outline-hidden focus:ring-2 focus:ring-[#2F6FD8]" />
+                    <textarea value={it.description || ''} onChange={e => update(it.id, { description: e.target.value })} rows={2} placeholder="Descrizione / istruzioni per il cliente" className="w-full px-2 py-1 text-[11px] border border-slate-200 rounded-md outline-hidden focus:ring-2 focus:ring-[#B8862E]" />
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-700">
                       <select value={normalizeCategory(it.category)} onChange={e => update(it.id, { category: e.target.value as 'SOCIETARI' | 'PROGETTO' })} className="px-1.5 py-0.5 border border-slate-200 rounded-md bg-white">
                         {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
                       </select>
-                      <label className="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={it.required} onChange={e => update(it.id, { required: e.target.checked })} className="accent-[#1E4A9A]" /> Obbligatorio</label>
-                      <label className="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={Boolean(it.requiresSignature)} onChange={e => update(it.id, { requiresSignature: e.target.checked })} className="accent-[#1E4A9A]" /> Da firmare</label>
+                      <label className="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={it.required} onChange={e => update(it.id, { required: e.target.checked })} className="accent-[#1F3A5F]" /> Obbligatorio</label>
+                      <label className="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" checked={Boolean(it.requiresSignature)} onChange={e => update(it.id, { requiresSignature: e.target.checked })} className="accent-[#1F3A5F]" /> Da firmare</label>
                       {uploadingId === it.id ? (
                         <span className="inline-flex items-center gap-1 text-slate-600"><Loader2 className="w-3 h-3 animate-spin" /> Caricamento bozza…</span>
                       ) : it.draftFile ? (
                         <span className="inline-flex flex-wrap items-center gap-1.5 text-slate-600">
-                          <FileCode className="w-3 h-3 text-[#1E4A9A]" /> Bozza: <strong className="font-semibold">{it.draftFile.name}</strong>
-                          <button type="button" onClick={() => openDraft(it)} className="inline-flex items-center gap-0.5 text-[#1E4A9A] hover:underline cursor-pointer"><Download className="w-3 h-3" /> scarica</button>
-                          <button type="button" onClick={() => pickDraft(it.id)} className="text-[#1E4A9A] hover:underline cursor-pointer">sostituisci</button>
+                          <FileCode className="w-3 h-3 text-[#1F3A5F]" /> Bozza: <strong className="font-semibold">{it.draftFile.name}</strong>
+                          <button type="button" onClick={() => openDraft(it)} className="inline-flex items-center gap-0.5 text-[#1F3A5F] hover:underline cursor-pointer"><Download className="w-3 h-3" /> scarica</button>
+                          <button type="button" onClick={() => pickDraft(it.id)} className="text-[#1F3A5F] hover:underline cursor-pointer">sostituisci</button>
                           <button type="button" onClick={() => update(it.id, { draftFile: undefined })} className="text-rose-600 hover:underline cursor-pointer">togli</button>
                         </span>
                       ) : (
-                        <button type="button" onClick={() => pickDraft(it.id)} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-dashed border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+                        <button type="button" onClick={() => pickDraft(it.id)} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-dashed border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
                           <Upload className="w-3 h-3" /> Carica bozza
                         </button>
                       )}
@@ -189,7 +189,7 @@ export const BandoTemplateEditor: React.FC<BandoTemplateEditorProps> = ({ bandoI
                     <p className="text-[10px] text-slate-500">
                       {it.required ? 'Obbligatorio' : 'Facoltativo'}{it.requiresSignature ? ' · da firmare' : ''}
                       {it.draftFile && (
-                        <> · <button type="button" onClick={() => openDraft(it)} className="inline-flex items-center gap-0.5 text-[#1E4A9A] hover:underline cursor-pointer"><Download className="w-3 h-3" /> bozza: {it.draftFile.name}</button></>
+                        <> · <button type="button" onClick={() => openDraft(it)} className="inline-flex items-center gap-0.5 text-[#1F3A5F] hover:underline cursor-pointer"><Download className="w-3 h-3" /> bozza: {it.draftFile.name}</button></>
                       )}
                     </p>
                   </>

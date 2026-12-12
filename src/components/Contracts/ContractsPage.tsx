@@ -29,7 +29,7 @@ const euro = (v?: number) => (typeof v === 'number' ? v.toLocaleString('it-IT', 
 
 const STATUS_STYLE: Record<ContractStatus, string> = {
   creato: 'bg-slate-100 text-slate-700 border-slate-300',
-  proposta: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
+  proposta: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
   accettato: 'bg-violet-50 text-violet-800 border-violet-300',
   firmato: 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]',
   pagato: 'bg-emerald-600 text-white border-emerald-600',
@@ -120,10 +120,10 @@ export const ContractsPage: React.FC<ContractsPageProps> = ({ currentUser, users
     const original = view.mode === 'edit' ? contracts.find(c => c.id === view.id) : undefined;
     return (
       <div className="space-y-3">
-        <button type="button" onClick={() => setView(original ? { mode: 'detail', id: original.id } : { mode: 'list' })} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1E4A9A] cursor-pointer">
+        <button type="button" onClick={() => setView(original ? { mode: 'detail', id: original.id } : { mode: 'list' })} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1F3A5F] cursor-pointer">
           <ArrowLeft className="w-3.5 h-3.5" /> {original ? `Contratto ${original.number}` : 'Tutti i contratti'}
         </button>
-        <h2 className="text-lg font-serif font-bold text-[#10275A]">{original ? `Modifica del contratto ${original.number}` : 'Nuovo contratto – Bando singolo'}</h2>
+        <h2 className="text-lg font-serif font-bold text-[#12202F]">{original ? `Modifica del contratto ${original.number}` : 'Nuovo contratto – Bando singolo'}</h2>
         <ContractForm
           currentUser={currentUser}
           users={users}
@@ -156,8 +156,8 @@ export const ContractsPage: React.FC<ContractsPageProps> = ({ currentUser, users
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2">
-            <FileSignature className="w-5 h-5 text-[#1E4A9A]" /> Contratti
+          <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2">
+            <FileSignature className="w-5 h-5 text-[#1F3A5F]" /> Contratti
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             {currentUser.role === 'admin' ? 'Tutti i contratti con i clienti.' : 'I contratti di cui sei il commerciale.'} Per ora: contratto per bando singolo.
@@ -166,13 +166,13 @@ export const ContractsPage: React.FC<ContractsPageProps> = ({ currentUser, users
         <div className="flex flex-wrap items-center gap-2">
           <label className="relative sm:w-56">
             <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Numero, cliente, bando…" className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D5DDEA] rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#2F6FD8]" />
+            <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Numero, cliente, bando…" className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D6DCD4] rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#B8862E]" />
           </label>
-          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as ContractStatus | '')} className="px-2.5 py-1.5 text-xs border border-[#D5DDEA] rounded-lg bg-white">
+          <select value={statusFilter} onChange={e => setStatusFilter(e.target.value as ContractStatus | '')} className="px-2.5 py-1.5 text-xs border border-[#D6DCD4] rounded-lg bg-white">
             <option value="">Tutti gli stati</option>
             {CONTRACT_STATUSES.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
-          <button type="button" onClick={() => setView({ mode: 'new' })} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer">
+          <button type="button" onClick={() => setView({ mode: 'new' })} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer">
             <Plus className="w-3.5 h-3.5" /> Nuovo contratto
           </button>
         </div>
@@ -180,10 +180,10 @@ export const ContractsPage: React.FC<ContractsPageProps> = ({ currentUser, users
 
       {currentUser.role === 'admin' && <ContractCounterBox />}
 
-      <div className="bg-white rounded-xl border border-[#D5DDEA] overflow-x-auto">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] overflow-x-auto">
         <table className="w-full text-xs min-w-[44rem]">
           <thead>
-            <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-[#D5DDEA]">
+            <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-[#D6DCD4]">
               <th className="text-left py-2 px-3">Numero</th>
               <th className="text-left py-2 px-3">Data</th>
               <th className="text-left py-2 px-3">Cliente</th>
@@ -197,8 +197,8 @@ export const ContractsPage: React.FC<ContractsPageProps> = ({ currentUser, users
               <tr><td colSpan={6} className="py-8 text-center text-slate-400">{contracts.length === 0 ? 'Nessun contratto.' : 'Nessun contratto corrisponde ai filtri.'}</td></tr>
             )}
             {list.map(c => (
-              <tr key={c.id} onClick={() => setView({ mode: 'detail', id: c.id })} className="border-t border-slate-100 hover:bg-[#F1F4F9] cursor-pointer">
-                <td className="py-2 px-3 font-mono font-bold text-[#10275A]">{c.number}</td>
+              <tr key={c.id} onClick={() => setView({ mode: 'detail', id: c.id })} className="border-t border-slate-100 hover:bg-[#F0F2EF] cursor-pointer">
+                <td className="py-2 px-3 font-mono font-bold text-[#12202F]">{c.number}</td>
                 <td className="py-2 px-3 font-mono">{itDate(c.date)}</td>
                 <td className="py-2 px-3 font-semibold text-slate-800">{c.companyName}</td>
                 <td className="py-2 px-3 text-slate-600">{c.bandoTitle}</td>
@@ -267,18 +267,18 @@ const ContractDetail: React.FC<{
 
   return (
     <div className="space-y-4">
-      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1E4A9A] cursor-pointer">
+      <button type="button" onClick={onBack} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-[#1F3A5F] cursor-pointer">
         <ArrowLeft className="w-3.5 h-3.5" /> Tutti i contratti
       </button>
 
-      <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-4">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-4">
         <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-serif font-bold text-[#10275A]">Contratto {c.number} – {c.companyName}</h2>
+            <h2 className="text-lg font-serif font-bold text-[#12202F]">Contratto {c.number} – {c.companyName}</h2>
             <p className="text-[11px] text-slate-500">{contractTypeLabel(c.type)} · {c.bandoTitle} · del {itDate(c.date)} · commerciale {c.salesName}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => downloadContractPdf(c)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+            <button type="button" onClick={() => downloadContractPdf(c)} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
               <Download className="w-3.5 h-3.5" /> PDF del contratto
             </button>
             {c.clientSignedPdf?.url && (
@@ -288,7 +288,7 @@ const ContractDetail: React.FC<{
               <a href={c.fullySignedPdf.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50"><FileText className="w-3.5 h-3.5" /> Firmato da entrambi</a>
             )}
             {canManage && isContractEditable(c) && (
-              <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+              <button type="button" onClick={onEdit} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
                 <Pencil className="w-3.5 h-3.5" /> Modifica
               </button>
             )}
@@ -309,31 +309,31 @@ const ContractDetail: React.FC<{
 
         {/* Prossimo passo: la firma di EDI e il pagamento li registra solo l'amministratore */}
         {canManage && step && !canDoStep && (
-          <p className="text-xs text-slate-500 bg-[#F1F4F9] border border-[#D5DDEA] rounded-lg p-3">
+          <p className="text-xs text-slate-500 bg-[#F0F2EF] border border-[#D6DCD4] rounded-lg p-3">
             {step === 'fully_signed' ? "Il PDF firmato anche da EDI Consulting lo carica l'amministratore." : "Il pagamento lo registra l'amministratore."}
           </p>
         )}
         {canDoStep && step && (
-          <div className="bg-[#F1F4F9] border border-[#D5DDEA] rounded-lg p-3 space-y-2 text-xs">
+          <div className="bg-[#F0F2EF] border border-[#D6DCD4] rounded-lg p-3 space-y-2 text-xs">
             <input ref={fileInput} type="file" accept="application/pdf" className="hidden" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) uploadSigned(f); }} />
             {step === 'verify' && (
               confirmStep === 'verify' ? (
                 <div className="space-y-2">
                   <p className="text-slate-700">Confermi la verifica? Il contratto diventa una <strong>Proposta</strong> e da quel momento <strong>non si può più modificare</strong>.</p>
                   <div className="flex gap-2">
-                    <button type="button" disabled={busy} onClick={doVerify} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer disabled:opacity-60">{busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Conferma verifica</button>
+                    <button type="button" disabled={busy} onClick={doVerify} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer disabled:opacity-60">{busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Conferma verifica</button>
                     <button type="button" onClick={() => setConfirmStep(null)} className="px-3 py-1.5 font-semibold text-slate-600 cursor-pointer">Annulla</button>
                   </div>
                 </div>
               ) : (
                 <label className="inline-flex items-center gap-2 font-semibold text-slate-800 cursor-pointer">
-                  <input type="checkbox" className="w-4 h-4 accent-[#1E4A9A]" checked={false} onChange={() => setConfirmStep('verify')} /> Verifica
+                  <input type="checkbox" className="w-4 h-4 accent-[#1F3A5F]" checked={false} onChange={() => setConfirmStep('verify')} /> Verifica
                   <span className="font-normal text-slate-500">— controllato il contratto, diventa una Proposta da inviare al cliente</span>
                 </label>
               )
             )}
             {(step === 'client_signed' || step === 'fully_signed') && (
-              <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer disabled:opacity-60">
+              <button type="button" disabled={busy} onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer disabled:opacity-60">
                 {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
                 {step === 'client_signed' ? 'Carica il PDF firmato dal cliente' : 'Carica il PDF firmato anche da EDI Consulting'}
               </button>
@@ -369,7 +369,7 @@ const ContractDetail: React.FC<{
         </dl>
       </div>
 
-      <div className="bg-white rounded-xl border border-[#D5DDEA] p-4">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] p-4">
         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">Cronologia</p>
         <ul className="space-y-0.5 text-[11px]">
           {[...c.events].reverse().map((e, i) => (

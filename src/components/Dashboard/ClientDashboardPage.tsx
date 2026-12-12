@@ -24,7 +24,7 @@ const itDate = (iso?: string) => (iso ? new Date(iso.length <= 10 ? `${iso}T12:0
 
 const CONTRACT_STYLE: Record<ContractRecord['status'], string> = {
   creato: 'bg-slate-100 text-slate-700 border-slate-300',
-  proposta: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
+  proposta: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
   accettato: 'bg-violet-50 text-violet-800 border-violet-300',
   firmato: 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]',
   pagato: 'bg-emerald-600 text-white border-emerald-600',
@@ -94,13 +94,13 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
     <div className="space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2">
-            <LayoutDashboard className="w-5 h-5 text-[#1E4A9A]" /> Dashboard Cliente{title ? ` – ${title}` : ''}
+          <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2">
+            <LayoutDashboard className="w-5 h-5 text-[#1F3A5F]" /> Dashboard Cliente{title ? ` – ${title}` : ''}
           </h2>
           {vat && <p className="text-xs text-slate-500 font-mono mt-0.5">P.IVA {vat}</p>}
         </div>
         {!isClient && (
-          <select value={companyId} onChange={e => setCompanyId(e.target.value)} className="px-2.5 py-1.5 text-xs border border-[#D5DDEA] rounded-lg bg-white md:w-80">
+          <select value={companyId} onChange={e => setCompanyId(e.target.value)} className="px-2.5 py-1.5 text-xs border border-[#D6DCD4] rounded-lg bg-white md:w-80">
             <option value="">Scegli l'azienda…</option>
             {sortedCompanies.map(c => <option key={c.id} value={c.id}>{c.companyName}</option>)}
           </select>
@@ -108,9 +108,9 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
       </div>
 
       {!isClient && !company ? (
-        <div className="bg-white rounded-xl border border-[#D5DDEA] p-8 text-center text-sm text-slate-500">Scegli un'azienda (o apri la dashboard dalla sua card nel portfolio).</div>
+        <div className="bg-white rounded-xl border border-[#D6DCD4] p-8 text-center text-sm text-slate-500">Scegli un'azienda (o apri la dashboard dalla sua card nel portfolio).</div>
       ) : loading ? (
-        <div className="bg-white rounded-xl border border-[#D5DDEA] p-8 text-center text-sm text-slate-500"><Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> Caricamento…</div>
+        <div className="bg-white rounded-xl border border-[#D6DCD4] p-8 text-center text-sm text-slate-500"><Loader2 className="w-4 h-4 animate-spin inline mr-1.5" /> Caricamento…</div>
       ) : error ? (
         <div className="bg-white rounded-xl border border-rose-200 p-6 text-center text-sm text-rose-700">{error}</div>
       ) : (
@@ -118,17 +118,17 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
           {/* Totali */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             {totalCard('Importi erogati', 'Erogazioni confermate.', <Banknote className="w-3.5 h-3.5" />, totals.disbursed, 'bg-[#ECF4EE] border-[#88B792] text-[#2F5637]')}
-            {totalCard('In attesa di erogazione', 'Approvato non ancora erogato (progetti aperti).', <Hourglass className="w-3.5 h-3.5" />, totals.awaitingDisbursement, 'bg-[#EAF0FA] border-[#A9BEE3] text-[#1E4A9A]')}
+            {totalCard('In attesa di erogazione', 'Approvato non ancora erogato (progetti aperti).', <Hourglass className="w-3.5 h-3.5" />, totals.awaitingDisbursement, 'bg-[#EBF1F8] border-[#A6BFDC] text-[#1F3A5F]')}
             {totalCard('In attesa di approvazione', 'Presentato, domanda in attesa di esito.', <Clock className="w-3.5 h-3.5" />, totals.awaitingApproval, 'bg-slate-50 border-slate-300 text-slate-700')}
           </div>
 
           {/* Contratti: solo admin e consulenti */}
           {seesContracts && (
-            <div className="bg-white rounded-xl border border-[#D5DDEA] overflow-x-auto">
+            <div className="bg-white rounded-xl border border-[#D6DCD4] overflow-x-auto">
               <p className="px-4 pt-3 text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><FileSignature className="w-3.5 h-3.5" /> Contratti</p>
               <table className="w-full text-xs min-w-[36rem] mt-2">
                 <thead>
-                  <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-[#D5DDEA]">
+                  <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-500 border-b border-[#D6DCD4]">
                     <th className="text-left py-2 px-4">Numero</th><th className="text-left py-2 px-3">Data</th><th className="text-left py-2 px-3">Bando</th>
                     <th className="text-left py-2 px-3">Commerciale</th><th className="text-left py-2 px-3">Stato</th>
                   </tr>
@@ -137,7 +137,7 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
                   {contracts.length === 0 && <tr><td colSpan={5} className="py-6 text-center text-slate-400">Nessun contratto.</td></tr>}
                   {contracts.map(c => (
                     <tr key={c.id} className="border-t border-slate-100">
-                      <td className="py-2 px-4 font-mono font-bold text-[#10275A]">{c.number}</td>
+                      <td className="py-2 px-4 font-mono font-bold text-[#12202F]">{c.number}</td>
                       <td className="py-2 px-3 font-mono">{itDate(c.date)}</td>
                       <td className="py-2 px-3 text-slate-700">{c.bandoTitle}</td>
                       <td className="py-2 px-3 text-slate-600">{c.salesName}</td>
@@ -153,7 +153,7 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
           <div className="space-y-2">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><FolderKanban className="w-3.5 h-3.5" /> Progetti</p>
             {rows.length === 0 ? (
-              <div className="bg-white rounded-xl border border-[#D5DDEA] p-8 text-center text-sm text-slate-400">Nessun progetto.</div>
+              <div className="bg-white rounded-xl border border-[#D6DCD4] p-8 text-center text-sm text-slate-400">Nessun progetto.</div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {rows.map(r => <ProjectCard key={r.id} row={r} />)}
@@ -170,13 +170,13 @@ export const ClientDashboardPage: React.FC<ClientDashboardPageProps> = ({ curren
 // ---------------------------------------------------------------------------------------------
 
 const STATUS_BADGE: Partial<Record<DashboardProjectRow['status'], string>> = {
-  elaborazione_domanda: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
+  elaborazione_domanda: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
   attesa_esito_domanda: 'bg-amber-50 text-amber-800 border-amber-300',
   domanda_approvata: 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]',
-  elaborazione_rendicontazione: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
+  elaborazione_rendicontazione: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
   attesa_erogazione: 'bg-amber-50 text-amber-800 border-amber-300',
   parzialmente_erogato: 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]',
-  elaborazione_rendicontazione_finale: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
+  elaborazione_rendicontazione_finale: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
   attesa_erogazione_finale: 'bg-amber-50 text-amber-800 border-amber-300',
   chiuso_positivo: 'bg-emerald-600 text-white border-emerald-600',
   chiuso_negativo: 'bg-rose-50 text-rose-700 border-rose-300',
@@ -201,14 +201,14 @@ export const ProjectCard: React.FC<{ row: DashboardProjectRow }> = ({ row: r }) 
     groups.push(disbursed);
   } else if (r.approved) {
     groups.push({
-      title: 'Approvato', tone: 'text-[#10275A]',
+      title: 'Approvato', tone: 'text-[#12202F]',
       items: [['Investimento approvato', r.approved.investment], ['Contributo approvato', r.approved.contribution],
         ['Finanziamento approvato', r.approved.financing], ['ESL approvato', r.approved.esl]],
     });
     groups.push(disbursed);
   } else if (r.submitted) {
     groups.push({
-      title: 'Proposto', tone: 'text-[#10275A]',
+      title: 'Proposto', tone: 'text-[#12202F]',
       items: [['Investimento proposto', r.submitted.investment], ['Contributo proposto', r.submitted.contribution],
         ['Finanziamento proposto', r.submitted.financing], ['ESL proposto', r.submitted.esl]],
     });
@@ -219,12 +219,12 @@ export const ProjectCard: React.FC<{ row: DashboardProjectRow }> = ({ row: r }) 
   const closed = r.status === 'chiuso_positivo' || r.status === 'chiuso_negativo';
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] hover:border-[#1E4A9A]/40 transition shadow-2xs hover:shadow-md flex flex-col overflow-hidden">
-      <div className="p-3.5 border-b border-[#F1F4F9] space-y-2">
+    <div className="bg-white rounded-xl border border-[#D6DCD4] hover:border-[#1F3A5F]/40 transition shadow-2xs hover:shadow-md flex flex-col overflow-hidden">
+      <div className="p-3.5 border-b border-[#F0F2EF] space-y-2">
         <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${STATUS_BADGE[r.status] || 'bg-slate-100 text-slate-700 border-slate-300'}`}>
           {statusLabel(r.status, r.statusNumber)}
         </span>
-        <h3 className="text-sm font-serif font-bold text-[#10275A] leading-snug">{r.title}</h3>
+        <h3 className="text-sm font-serif font-bold text-[#12202F] leading-snug">{r.title}</h3>
         <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-slate-500">
           <span>Avviato il <strong className="text-slate-700 font-mono">{itDate(r.createdAt)}</strong></span>
           {closed && r.closedAt && <span>Chiuso il <strong className="text-slate-700 font-mono">{itDate(r.closedAt)}</strong></span>}

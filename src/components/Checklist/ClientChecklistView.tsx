@@ -370,7 +370,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="p-2.5 bg-gradient-to-tr from-[#2F6FD8] to-[#265DBA] text-white rounded-xl shadow-xs shrink-0">
+            <div className="p-2.5 bg-gradient-to-tr from-[#B8862E] to-[#9E7124] text-white rounded-xl shadow-xs shrink-0">
               <ClipboardCheck className="w-6 h-6" />
             </div>
             <div>
@@ -378,7 +378,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
                 <h2 className="text-base font-bold text-slate-900">
                   Portale Raccolta Documenti Clienti
                 </h2>
-                <span className="text-[11px] font-bold px-2 py-0.5 bg-[#DDE8FB] text-[#173B7C] rounded-full border border-[#C7D9F8]">
+                <span className="text-[11px] font-bold px-2 py-0.5 bg-[#F3E6C8] text-[#162B47] rounded-full border border-[#EBD3A0]">
                   Accesso Riservato
                 </span>
                 {isClosed && (
@@ -406,7 +406,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
               <select
                 value={selectedChecklistId}
                 onChange={(e) => setSelectedChecklistId(e.target.value)}
-                className="text-xs font-bold px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-800 outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                className="text-xs font-bold px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E]"
               >
                 {clientChecklists.map(c => (
                   <option key={c.id} value={c.id}>
@@ -427,7 +427,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
                 <span className="text-slate-500 ml-2">({activeChecklist.projectName})</span>
               </div>
               <div className="text-slate-700 font-semibold">
-                Stato Avanzamento: <strong className="text-[#1E4A9A]">{stats.verified + stats.toVerify} di {stats.applicable} documenti completati/trasmessi ({stats.progressPct}%)</strong>
+                Stato Avanzamento: <strong className="text-[#1F3A5F]">{stats.verified + stats.toVerify} di {stats.applicable} documenti completati/trasmessi ({stats.progressPct}%)</strong>
               </div>
             </div>
 
@@ -469,7 +469,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
             {isClosed && (
               <div className="p-2.5 bg-slate-900 text-white rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs shadow-xs">
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 bg-slate-800 text-[#8FB4F0] rounded-lg shrink-0 border border-slate-700">
+                  <div className="p-1.5 bg-slate-800 text-[#E2B968] rounded-lg shrink-0 border border-slate-700">
                     <Lock className="w-4 h-4" />
                   </div>
                   <div className="font-bold text-white text-xs sm:text-sm flex items-center gap-2">
@@ -868,7 +868,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
                             setActiveUploadDoc(doc);
                             setActiveUploadTarget('uploaded');
                           }}
-                          className="px-3.5 py-1.5 bg-[#2F6FD8] hover:bg-[#265DBA] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                          className="px-3.5 py-1.5 bg-[#B8862E] hover:bg-[#9E7124] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                         >
                           <Upload className="w-3.5 h-3.5" />
                           <span>Carica Documento</span>

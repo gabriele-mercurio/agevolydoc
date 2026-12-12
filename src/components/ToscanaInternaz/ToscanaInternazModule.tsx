@@ -43,7 +43,7 @@ const SIZE_OPTIONS: { value: CompanySizeCategory; label: string }[] = [
 ];
 
 const itDate = (iso?: string) => (iso ? new Date(iso).toLocaleDateString('it-IT') : '—');
-const inputCls = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#2F6FD8] bg-white';
+const inputCls = 'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E] bg-white';
 const labelCls = 'block text-[11px] font-semibold text-slate-700 mb-1';
 
 type Draft = Omit<ToscanaInternazSimulation, 'eligible'>;
@@ -196,11 +196,11 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
     return (
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2"><Globe2 className="w-5 h-5 text-[#1E4A9A]" /> {TOSCANA_INTERNAZ_TITLE}</h2>
-          <button type="button" onClick={onBackToList} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E4A9A] hover:underline cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> Elenco delle simulazioni</button>
+          <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2"><Globe2 className="w-5 h-5 text-[#1F3A5F]" /> {TOSCANA_INTERNAZ_TITLE}</h2>
+          <button type="button" onClick={onBackToList} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A5F] hover:underline cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> Elenco delle simulazioni</button>
         </div>
         {message && <div className={`px-3 py-2 rounded-lg border text-xs ${message.ok ? 'bg-[#ECF4EE] border-[#88B792] text-[#2F5637]' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>{message.text}</div>}
-        <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-3">
+        <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-3">
           <label className="block">
             <span className={labelCls}>Partita IVA / codice fiscale o nome dell'azienda</span>
             <span className="relative block">
@@ -219,9 +219,9 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
             {list.map(c => {
               const count = Object.keys(c.toscanaInternazSimulations || {}).length;
               return (
-                <button key={c.id} type="button" onClick={() => openNew(c)} className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-[#F1F4F9] cursor-pointer">
+                <button key={c.id} type="button" onClick={() => openNew(c)} className="w-full flex items-center justify-between gap-3 px-3 py-2.5 text-left hover:bg-[#F0F2EF] cursor-pointer">
                   <span className="flex items-center gap-2 min-w-0">
-                    <Building2 className="w-4 h-4 text-[#1E4A9A] shrink-0" />
+                    <Building2 className="w-4 h-4 text-[#1F3A5F] shrink-0" />
                     <span className="min-w-0">
                       <span className="block text-xs font-semibold text-slate-900 truncate">{c.companyName}</span>
                       <span className="block text-[11px] text-slate-500 font-mono">{c.vatNumber}</span>
@@ -255,18 +255,18 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2"><Globe2 className="w-5 h-5 text-[#1E4A9A]" /> {TOSCANA_INTERNAZ_TITLE}</h2>
+          <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2"><Globe2 className="w-5 h-5 text-[#1F3A5F]" /> {TOSCANA_INTERNAZ_TITLE}</h2>
           <p className="text-xs text-slate-600">{company.companyName} · <span className="font-mono">{company.vatNumber}</span></p>
         </div>
         <div className="flex gap-3">
-          <button type="button" onClick={() => { setDraft(null); setCompanyId(null); setMessage(null); }} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1E4A9A] hover:underline cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> Altra azienda</button>
-          <button type="button" onClick={onBackToList} className="text-xs font-semibold text-[#1E4A9A] hover:underline cursor-pointer">Elenco delle simulazioni</button>
+          <button type="button" onClick={() => { setDraft(null); setCompanyId(null); setMessage(null); }} className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F3A5F] hover:underline cursor-pointer"><ArrowLeft className="w-3.5 h-3.5" /> Altra azienda</button>
+          <button type="button" onClick={onBackToList} className="text-xs font-semibold text-[#1F3A5F] hover:underline cursor-pointer">Elenco delle simulazioni</button>
         </div>
       </div>
 
       {message && <div className={`px-3 py-2 rounded-lg border text-xs ${message.ok ? 'bg-[#ECF4EE] border-[#88B792] text-[#2F5637]' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>{message.text}</div>}
 
-      <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-4">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-4">
         <div className="flex items-center justify-between gap-2">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Criteri di ammissibilità</p>
           <button
@@ -274,7 +274,7 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
             onClick={() => setCriteriaOpen(o => !o)}
             aria-expanded={criteriaOpen}
             title={criteriaOpen ? 'Chiudi i criteri' : 'Apri i criteri'}
-            className="p-1 rounded-lg text-[#1E4A9A] hover:bg-[#EAF0FA] cursor-pointer"
+            className="p-1 rounded-lg text-[#1F3A5F] hover:bg-[#EBF1F8] cursor-pointer"
           >
             <ChevronDown className={`w-4 h-4 transition-transform ${criteriaOpen ? 'rotate-180' : ''}`} />
           </button>
@@ -326,7 +326,7 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
                 checked={Boolean(draft.requirements[r.key])}
                 disabled={readOnly}
                 onChange={e => set({ requirements: { ...draft.requirements, [r.key]: e.target.checked } })}
-                className="mt-0.5 w-4 h-4 accent-[#1E4A9A]"
+                className="mt-0.5 w-4 h-4 accent-[#1F3A5F]"
               />
               <span className="text-slate-800">{r.label}</span>
             </label>
@@ -350,12 +350,12 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
             <span className="flex items-center gap-2 text-[#2F5637] text-sm font-semibold"><CheckCircle2 className="w-4 h-4" /> L'azienda risulta ammissibile.</span>
             <span className="flex flex-wrap gap-2">
               {(!readOnly || draft.financials) && (
-                <button type="button" onClick={() => setFinancialsModal(readOnly ? 'view' : 'edit')} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#1E4A9A] bg-white border border-[#D5DDEA] hover:bg-[#EAF0FA] cursor-pointer">
+                <button type="button" onClick={() => setFinancialsModal(readOnly ? 'view' : 'edit')} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold text-[#1F3A5F] bg-white border border-[#D6DCD4] hover:bg-[#EBF1F8] cursor-pointer">
                   <FileSpreadsheet className="w-3.5 h-3.5" /> Dati di bilancio
                 </button>
               )}
               {!readOnly && !continued && (
-                <button type="button" disabled={saving} onClick={() => save(true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-60 cursor-pointer">
+                <button type="button" disabled={saving} onClick={() => save(true)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-60 cursor-pointer">
                   {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />} Salva e continua
                 </button>
               )}
@@ -373,22 +373,22 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
       {result?.eligible && continued && (<>
       <ToscanaContributionFrame companyName={company.companyName} vatNumber={company.vatNumber} costs={draft.costs} size={draft.size} deMinimisAvailable={draft.deMinimisAvailable} financials={draft.financials} scoring={draft.scoring} />
       {/* De Minimis disponibile */}
-      <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-3">
-        <div className="flex items-center gap-2.5 pb-3 border-b border-[#D5DDEA]">
-          <div className="w-8 h-8 rounded-lg bg-[#1E4A9A] text-white flex items-center justify-center shrink-0"><Shield className="w-4 h-4" /></div>
-          <h3 className="text-sm font-bold text-[#10275A] flex flex-wrap items-center gap-2">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-3">
+        <div className="flex items-center gap-2.5 pb-3 border-b border-[#D6DCD4]">
+          <div className="w-8 h-8 rounded-lg bg-[#1F3A5F] text-white flex items-center justify-center shrink-0"><Shield className="w-4 h-4" /></div>
+          <h3 className="text-sm font-bold text-[#12202F] flex flex-wrap items-center gap-2">
             Importo De Minimis disponibile
-            <span className="text-[11px] font-semibold text-[#1E4A9A] bg-[#EAF0FA] border border-[#D5DDEA] px-2 py-0.5 rounded-full">Reg. UE 2023/2831</span>
+            <span className="text-[11px] font-semibold text-[#1F3A5F] bg-[#EBF1F8] border border-[#D6DCD4] px-2 py-0.5 rounded-full">Reg. UE 2023/2831</span>
           </h3>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 flex-wrap">
-          <label htmlFor="toscana-deminimis" className="text-xs font-bold uppercase tracking-wider text-[#10275A] flex items-center gap-1.5">
-            <Coins className="w-4 h-4 text-[#2F6FD8]" /> Importo De Minimis disponibile (€)
+          <label htmlFor="toscana-deminimis" className="text-xs font-bold uppercase tracking-wider text-[#12202F] flex items-center gap-1.5">
+            <Coins className="w-4 h-4 text-[#B8862E]" /> Importo De Minimis disponibile (€)
           </label>
           {!readOnly && (
             <div className="flex items-center gap-2.5 flex-wrap">
               {deMinimisCapacity !== undefined && (
-                <button type="button" onClick={() => set({ deMinimisAvailable: deMinimisCapacity })} title={`Capienza residua dell'ultimo calcolo De Minimis (${euro(deMinimisCapacity)})`} className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E4A9A] hover:text-[#10275A] hover:underline cursor-pointer">
+                <button type="button" onClick={() => set({ deMinimisAvailable: deMinimisCapacity })} title={`Capienza residua dell'ultimo calcolo De Minimis (${euro(deMinimisCapacity)})`} className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F3A5F] hover:text-[#12202F] hover:underline cursor-pointer">
                   <RefreshCw className="w-3.5 h-3.5" /> Aggiorna all'ultimo calcolo De Minimis
                 </button>
               )}
@@ -401,7 +401,7 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
           )}
         </div>
         {readOnly ? (
-          <p className="text-sm font-mono font-bold text-[#10275A]">{euro(draft.deMinimisAvailable)}</p>
+          <p className="text-sm font-mono font-bold text-[#12202F]">{euro(draft.deMinimisAvailable)}</p>
         ) : (
           <div className="relative">
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-mono font-bold text-sm z-10">€</span>
@@ -410,7 +410,7 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
               value={draft.deMinimisAvailable}
               onChange={val => set({ deMinimisAvailable: val })}
               placeholder=""
-              className="w-full pl-8 pr-4 py-2.5 rounded-lg bg-white border border-[#D5DDEA] focus:border-[#1E4A9A] focus:ring-2 focus:ring-[#1E4A9A]/20 text-sm font-mono font-bold text-[#10275A] outline-none"
+              className="w-full pl-8 pr-4 py-2.5 rounded-lg bg-white border border-[#D6DCD4] focus:border-[#1F3A5F] focus:ring-2 focus:ring-[#1F3A5F]/20 text-sm font-mono font-bold text-[#12202F] outline-none"
             />
           </div>
         )}
@@ -431,10 +431,10 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
               {hasFullAccess(currentUser) && company.toscanaInternazSimulations?.[draft.id] && (
                 <button type="button" onClick={remove} className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-semibold text-rose-700 hover:bg-rose-50 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /> Elimina</button>
               )}
-              <button type="button" onClick={() => setMode('edit')} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white cursor-pointer"><Pencil className="w-3.5 h-3.5" /> Modifica</button>
+              <button type="button" onClick={() => setMode('edit')} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white cursor-pointer"><Pencil className="w-3.5 h-3.5" /> Modifica</button>
             </>
           ) : (
-            <button type="button" disabled={saving || !result} onClick={() => save()} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-60 cursor-pointer">
+            <button type="button" disabled={saving || !result} onClick={() => save()} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-60 cursor-pointer">
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Salva simulazione
             </button>
           )}
@@ -453,10 +453,10 @@ export const ToscanaInternazModule: React.FC<ToscanaInternazModuleProps> = ({ cu
 
       {/* Altre simulazioni dell'azienda */}
       {simulations.length > 0 && (
-        <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-2">
+        <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-2">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Simulazioni di {company.companyName}</p>
           {simulations.map(s => (
-            <button key={s.id} type="button" onClick={() => openExisting(company, s, 'view')} className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left text-xs cursor-pointer ${s.id === draft.id ? 'border-[#1E4A9A] bg-[#EAF0FA]' : 'border-slate-200 hover:bg-[#F1F4F9]'}`}>
+            <button key={s.id} type="button" onClick={() => openExisting(company, s, 'view')} className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg border text-left text-xs cursor-pointer ${s.id === draft.id ? 'border-[#1F3A5F] bg-[#EBF1F8]' : 'border-slate-200 hover:bg-[#F0F2EF]'}`}>
               <span>{itDate(s.savedAt || s.createdAt)} · {s.savedByName || '—'}</span>
               <span className={`font-semibold ${s.eligible ? 'text-[#2F5637]' : 'text-rose-700'}`}>{s.eligible ? 'Ammissibile' : 'Non ammissibile'}</span>
             </button>

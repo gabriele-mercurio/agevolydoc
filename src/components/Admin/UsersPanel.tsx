@@ -311,14 +311,14 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
       (c.vatNumber || '').toLowerCase().includes(q));
   }, [sortedCompanies, assignSearch]);
 
-  const inputClass = 'w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A] outline-none';
+  const inputClass = 'w-full px-3 py-2 text-sm rounded-lg border border-slate-300 bg-white focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F] outline-none';
 
   return (
     <div className="space-y-5 animate-in fade-in duration-200">
       {/* Intestazione */}
-      <div className="bg-gradient-to-r from-slate-900 via-[#10275A] to-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-slate-900 via-[#12202F] to-slate-900 rounded-2xl border border-slate-800 p-5 sm:p-6 text-white shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-start gap-3.5">
-          <div className="w-12 h-12 rounded-xl bg-[#2F6FD8]/15 text-[#8FB4F0] border border-[#2F6FD8]/30 flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-xl bg-[#B8862E]/15 text-[#E2B968] border border-[#B8862E]/30 flex items-center justify-center shrink-0">
             {isAdmin ? <ShieldCheck className="w-6 h-6" /> : <Users className="w-6 h-6" />}
           </div>
           <div>
@@ -336,7 +336,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
           <button
             type="button"
             onClick={handleOpenAdd}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white shadow-md transition cursor-pointer shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white shadow-md transition cursor-pointer shrink-0"
           >
             <UserPlus className="w-4 h-4" />
             <span>Nuovo utente</span>
@@ -362,7 +362,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
             type="button"
             onClick={() => setRoleFilter(roleFilter === role ? 'all' : role)}
             className={`text-left bg-white rounded-xl border shadow-xs p-3.5 transition cursor-pointer ${
-              roleFilter === role ? 'border-[#1E4A9A] ring-1 ring-[#1E4A9A]' : 'border-slate-200 hover:border-slate-300'
+              roleFilter === role ? 'border-[#1F3A5F] ring-1 ring-[#1F3A5F]' : 'border-slate-200 hover:border-slate-300'
             }`}
           >
             <div className="text-[11px] font-semibold text-slate-500">{ROLE_LABELS[role]}</div>
@@ -380,7 +380,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
             placeholder="Cerca per nome, email o azienda"
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 focus:border-[#1E4A9A] outline-none"
+            className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 focus:border-[#1F3A5F] outline-none"
           />
         </div>
         <select
@@ -478,7 +478,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
                             type="button"
                             onClick={() => handleResendLink(user)}
                             disabled={sendingLinkUserId === user.id}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#1E4A9A] hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#1F3A5F] hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
                             title="Invia di nuovo il link per impostare la password"
                           >
                             {sendingLinkUserId === user.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
@@ -489,7 +489,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
                             type="button"
                             onClick={() => handleCopyLink(user)}
                             disabled={copyingLinkUserId === user.id}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#1E4A9A] hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#1F3A5F] hover:bg-slate-100 transition cursor-pointer disabled:opacity-50"
                             title="Copia link di accesso (senza inviare l'email)"
                             aria-label="Copia link di accesso"
                           >
@@ -500,7 +500,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => handleOpenEdit(user)}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#1E4A9A] hover:bg-slate-100 transition cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-[#1F3A5F] hover:bg-slate-100 transition cursor-pointer"
                             title="Modifica"
                           >
                             <Pencil className="w-3.5 h-3.5" />
@@ -532,7 +532,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
           <form onSubmit={handleSubmitAdd} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-[#2F6FD8]" />
+                <UserPlus className="w-4 h-4 text-[#B8862E]" />
                 Nuovo utente
               </h3>
               <button type="button" onClick={() => setIsAddOpen(false)} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="Chiudi">
@@ -569,7 +569,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
             </div>
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
               <button type="button" onClick={() => setIsAddOpen(false)} className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annulla</button>
-              <button type="submit" disabled={isCreating} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#10275A] text-white disabled:opacity-60 cursor-pointer">
+              <button type="submit" disabled={isCreating} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#12202F] text-white disabled:opacity-60 cursor-pointer">
                 {isCreating && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>Crea utente</span>
               </button>
@@ -584,7 +584,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
           <form onSubmit={handleSubmitEdit} className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-                <Pencil className="w-4 h-4 text-[#2F6FD8]" />
+                <Pencil className="w-4 h-4 text-[#B8862E]" />
                 Modifica utente
               </h3>
               <button type="button" onClick={() => setEditingUser(null)} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="Chiudi">
@@ -635,7 +635,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
             </div>
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
               <button type="button" onClick={() => setEditingUser(null)} className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annulla</button>
-              <button type="submit" className="px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#10275A] text-white cursor-pointer">Salva</button>
+              <button type="submit" className="px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#12202F] text-white cursor-pointer">Salva</button>
             </div>
           </form>
         </div>
@@ -664,7 +664,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
                   placeholder="Cerca azienda o P.IVA"
                   value={assignSearch}
                   onChange={e => setAssignSearch(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 outline-none focus:border-[#1E4A9A]"
+                  className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-slate-200 outline-none focus:border-[#1F3A5F]"
                 />
               </div>
               <div className="flex gap-2">
@@ -690,7 +690,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
                       checked={isAssigned}
                       disabled={isCreator}
                       onChange={e => setCompanyAssignment(company, assigningUser.id, e.target.checked)}
-                      className="w-4 h-4 accent-[#1E4A9A]"
+                      className="w-4 h-4 accent-[#1F3A5F]"
                     />
                     <div className="min-w-0">
                       <div className="text-sm font-semibold text-slate-900 truncate">{company.companyName}</div>
@@ -701,7 +701,7 @@ export const UsersPanel: React.FC<UsersPanelProps> = ({
               })}
             </div>
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end shrink-0">
-              <button type="button" onClick={() => setAssigningUser(null)} className="px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#10275A] text-white cursor-pointer">Fatto</button>
+              <button type="button" onClick={() => setAssigningUser(null)} className="px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#12202F] text-white cursor-pointer">Fatto</button>
             </div>
           </div>
         </div>
@@ -751,7 +751,7 @@ const EmployeeChoice: React.FC<{ name: string; value: '' | 'si' | 'no'; onChange
     <div className="flex gap-4 text-xs text-slate-700">
       {(['si', 'no'] as const).map(v => (
         <label key={v} className="inline-flex items-center gap-1.5 cursor-pointer">
-          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="accent-[#1E4A9A]" />
+          <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} className="accent-[#1F3A5F]" />
           {v === 'si' ? 'Sì' : 'No'}
         </label>
       ))}

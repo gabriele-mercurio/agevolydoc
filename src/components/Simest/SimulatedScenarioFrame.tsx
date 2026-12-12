@@ -769,18 +769,18 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
   return (
     <div id="simest-simulated-scenario-frame" className="space-y-4">
       {/* Main Header Card */}
-      <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
               <SlidersHorizontal className="w-5 h-5" />
             </div>
             <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
-              <h3 className="text-base font-serif font-bold text-[#10275A]">
+              <h3 className="text-base font-serif font-bold text-[#12202F]">
                 Scenario simulato
               </h3>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-[#F1F4F9] text-[#10275A] border border-[#D5DDEA]">
-                Plafond De Minimis: <strong className="ml-1 text-[#10275A] font-mono">{formatEuro2Decimals(deMinimisAvailable)}</strong>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-[#F0F2EF] text-[#12202F] border border-[#D6DCD4]">
+                Plafond De Minimis: <strong className="ml-1 text-[#12202F] font-mono">{formatEuro2Decimals(deMinimisAvailable)}</strong>
               </span>
             </div>
           </div>
@@ -792,14 +792,14 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
               id="btn-export-simulated-scenario-pdf"
               onClick={handleGeneratePdf}
               disabled={isGeneratingPdf}
-              className="py-1.5 px-3 rounded-lg bg-[#10275A] hover:bg-[#1E4A9A] active:bg-[#10275A] text-white font-bold text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+              className="py-1.5 px-3 rounded-lg bg-[#12202F] hover:bg-[#1F3A5F] active:bg-[#12202F] text-white font-bold text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
               title="Crea Report PDF dello scenario simulato"
               aria-label="Crea PDF Scenario Simulato"
             >
               {isGeneratingPdf ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#2F6FD8] animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 text-[#B8862E] animate-spin" />
               ) : (
-                <FileDown className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                <FileDown className="w-3.5 h-3.5 text-[#B8862E]" />
               )}
               <span>{isGeneratingPdf ? 'Generazione...' : 'Crea PDF'}</span>
             </button>
@@ -807,7 +807,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg border border-[#D5DDEA] bg-[#F1F4F9] hover:bg-[#D5DDEA] text-slate-700 hover:text-[#10275A] shadow-2xs transition cursor-pointer flex items-center justify-center"
+              className="p-2 rounded-lg border border-[#D6DCD4] bg-[#F0F2EF] hover:bg-[#D6DCD4] text-slate-700 hover:text-[#12202F] shadow-2xs transition cursor-pointer flex items-center justify-center"
               title={isOpen ? 'Chiudi visualizzazione scenario simulato' : 'Apri visualizzazione scenario simulato'}
               aria-label={isOpen ? 'Chiudi visualizzazione scenario simulato' : 'Apri visualizzazione scenario simulato'}
               aria-expanded={isOpen}
@@ -822,20 +822,20 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
         </div>
 
         {isOpen && (
-          <div className="space-y-5 pt-2 border-t border-[#D5DDEA]">
+          <div className="space-y-5 pt-2 border-t border-[#D6DCD4]">
             
             {/* SEZIONE 1: CONTROLLI FONDO PERDUTO E TASSO AGEVOLATO SIMEST */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               
               {/* Card 1: Barra di selezione Percentuale Fondo Perduto */}
-              <div className="p-4 rounded-xl border border-[#9CBDF2] bg-[#EEF4FD] shadow-2xs flex flex-col justify-between space-y-3">
+              <div className="p-4 rounded-xl border border-[#DEBA78] bg-[#F8F3EA] shadow-2xs flex flex-col justify-between space-y-3">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-1.5">
-                      <Sparkles className="w-4 h-4 text-[#2F6FD8]" />
+                      <Sparkles className="w-4 h-4 text-[#B8862E]" />
                       <label 
                         htmlFor="range-grant-percentage" 
-                        className="text-xs font-bold text-[#10275A] uppercase tracking-wide"
+                        className="text-xs font-bold text-[#12202F] uppercase tracking-wide"
                       >
                         Percentuale Fondo Perduto
                       </label>
@@ -856,10 +856,10 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                               (e.target as HTMLInputElement).blur();
                             }
                           }}
-                          className={`w-20 text-center text-xs font-mono font-black py-1 px-1.5 pr-5 rounded-md border text-[#10275A] bg-white shadow-2xs transition focus:outline-none focus:ring-2 ${
+                          className={`w-20 text-center text-xs font-mono font-black py-1 px-1.5 pr-5 rounded-md border text-[#12202F] bg-white shadow-2xs transition focus:outline-none focus:ring-2 ${
                             sliderVal > maxConcedibilePercentage 
                               ? 'border-red-500 ring-red-400 bg-red-50 text-red-900' 
-                              : 'border-[#9CBDF2] focus:border-[#2F6FD8] focus:ring-[#2F6FD8]/30'
+                              : 'border-[#DEBA78] focus:border-[#B8862E] focus:ring-[#B8862E]/30'
                           }`}
                           title="Inserisci manualmente la percentuale di fondo perduto"
                           placeholder="0,00"
@@ -891,7 +891,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                         onPointerUp={handleSliderMovementEnd}
                         onKeyUp={handleSliderMovementEnd}
                         onBlur={handleSliderMovementEnd}
-                        className="w-full h-2.5 bg-[#9CBDF2]/40 rounded-lg appearance-none cursor-pointer accent-[#2F6FD8] disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full h-2.5 bg-[#DEBA78]/40 rounded-lg appearance-none cursor-pointer accent-[#B8862E] disabled:opacity-50 disabled:cursor-not-allowed"
                       />
 
                       {/* Tacche visive e cliccabili per i valori standard: 10%, 20%, 30% */}
@@ -912,12 +912,12 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                                 title={`Imposta ${tick}% fondo perduto`}
                               >
                                 <span className={`w-0.5 h-2 rounded-full transition-colors ${
-                                  isCurrent ? 'bg-[#2F6FD8] h-2.5 w-1' : 'bg-slate-400 group-hover:bg-[#2F6FD8]'
+                                  isCurrent ? 'bg-[#B8862E] h-2.5 w-1' : 'bg-slate-400 group-hover:bg-[#B8862E]'
                                 }`} />
                                 <span className={`text-[10px] font-mono font-bold leading-tight mt-0.5 px-1 py-0.2 rounded transition-colors ${
                                   isCurrent
-                                    ? 'bg-[#2F6FD8] text-white shadow-2xs'
-                                    : 'text-slate-600 group-hover:text-[#2F6FD8] group-hover:bg-[#EEF4FD]'
+                                    ? 'bg-[#B8862E] text-white shadow-2xs'
+                                    : 'text-slate-600 group-hover:text-[#B8862E] group-hover:bg-[#F8F3EA]'
                                 }`}>
                                   {tick}%
                                 </span>
@@ -931,7 +931,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     <div className="flex justify-between items-center text-[10px] font-mono text-slate-500 font-semibold px-0.5 pt-1">
                       <span>0,00%</span>
                       {maxConcedibilePercentage < maxNormativePercent && maxConcedibilePercentage > 0 && (
-                        <span className="text-[#2F6FD8] font-bold">
+                        <span className="text-[#B8862E] font-bold">
                           {formatPercent2Decimals(maxConcedibilePercentage)} (max concedibile)
                         </span>
                       )}
@@ -958,28 +958,28 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 </div>
 
                 {/* Importo Fondo Perduto calcolato associato */}
-                <div className="pt-2 border-t border-[#9CBDF2]/70 flex items-center justify-between text-xs">
-                  <span className="text-[#10275A] font-medium">
+                <div className="pt-2 border-t border-[#DEBA78]/70 flex items-center justify-between text-xs">
+                  <span className="text-[#12202F] font-medium">
                     Importo Fondo Perduto simulato:
                   </span>
-                  <strong className="font-mono font-black text-[#2F6FD8] text-sm">
+                  <strong className="font-mono font-black text-[#B8862E] text-sm">
                     {formatEuro2Decimals(result.grantAmount)}
                   </strong>
                 </div>
               </div>
 
               {/* Card 2: Scelta delle tre opzioni di Tasso Agevolato */}
-              <div className="p-4 rounded-xl border border-[#D5DDEA] bg-[#F1F4F9]/60 shadow-2xs flex flex-col justify-between space-y-3">
+              <div className="p-4 rounded-xl border border-[#D6DCD4] bg-[#F0F2EF]/60 shadow-2xs flex flex-col justify-between space-y-3">
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <div className="flex items-center gap-1.5">
-                      <Landmark className="w-4 h-4 text-[#1E4A9A]" />
-                      <span className="text-xs font-bold text-[#10275A] uppercase tracking-wide">
+                      <Landmark className="w-4 h-4 text-[#1F3A5F]" />
+                      <span className="text-xs font-bold text-[#12202F] uppercase tracking-wide">
                         Tasso agevolato SIMEST
                       </span>
                     </div>
 
-                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-white text-[#1E4A9A] border border-[#D5DDEA]">
+                    <span className="text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-white text-[#1F3A5F] border border-[#D6DCD4]">
                       Rif. UE: {formatRate3Decimals(officialReferenceRate)}
                     </span>
                   </div>
@@ -996,8 +996,8 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                           onClick={() => handleRateTierSelect(opt.tier, opt.rateValue)}
                           className={`p-2.5 rounded-lg border text-left transition flex flex-col justify-between gap-1.5 cursor-pointer ${
                             isSelected
-                              ? 'bg-[#10275A] border-[#10275A] text-white shadow-xs ring-2 ring-[#10275A]/30'
-                              : 'bg-white border-[#D5DDEA] text-slate-800 hover:bg-[#F1F4F9] hover:border-slate-400'
+                              ? 'bg-[#12202F] border-[#12202F] text-white shadow-xs ring-2 ring-[#12202F]/30'
+                              : 'bg-white border-[#D6DCD4] text-slate-800 hover:bg-[#F0F2EF] hover:border-slate-400'
                           }`}
                         >
                           <div className="flex items-center justify-between w-full">
@@ -1005,7 +1005,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                               {opt.tier}% del tasso
                             </span>
                             {isSelected && (
-                              <CheckCircle2 className="w-3.5 h-3.5 text-[#2F6FD8] shrink-0" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-[#B8862E] shrink-0" />
                             )}
                           </div>
                           
@@ -1019,11 +1019,11 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 </div>
 
                 {/* Dettaglio tasso selezionato */}
-                <div className="pt-2 border-t border-[#D5DDEA] flex items-center justify-between text-xs">
-                  <span className="text-[#10275A] font-medium">
+                <div className="pt-2 border-t border-[#D6DCD4] flex items-center justify-between text-xs">
+                  <span className="text-[#12202F] font-medium">
                     Tasso applicato alla simulazione:
                   </span>
-                  <strong className="font-mono font-black text-[#1E4A9A] text-sm">
+                  <strong className="font-mono font-black text-[#1F3A5F] text-sm">
                     {formatRate3Decimals(result.simestRate)}
                   </strong>
                 </div>
@@ -1095,10 +1095,10 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 Export Specialist fa eccezione: pur condividendo il resto della struttura, prevede
                 comunque due categorie di spesa (contratto TM ≥ 60%, altre spese progetto ≤ 40%). */}
             {showSingleInvestmentBox ? (
-              <div className="p-4 rounded-xl border border-[#D5DDEA] bg-[#F1F4F9]/40">
+              <div className="p-4 rounded-xl border border-[#D6DCD4] bg-[#F0F2EF]/40">
                 <label
                   htmlFor="input-fiere-investment"
-                  className="text-xs font-bold text-[#10275A] flex items-center gap-1.5 mb-1.5"
+                  className="text-xs font-bold text-[#12202F] flex items-center gap-1.5 mb-1.5"
                 >
                   <Layers className="w-4 h-4 text-slate-600" />
                   <span>Importo Investimento</span>
@@ -1114,7 +1114,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     onChange={handleUpdateFiereInvestment}
                     placeholder="0,00"
                     min={measure?.minAmount}
-                    className="w-full pl-8 pr-4 py-2.5 rounded-lg border border-[#D5DDEA] bg-white font-mono font-bold text-base text-[#10275A] focus:outline-hidden focus:ring-2 focus:ring-[#1E4A9A] focus:border-[#1E4A9A] transition shadow-2xs"
+                    className="w-full pl-8 pr-4 py-2.5 rounded-lg border border-[#D6DCD4] bg-white font-mono font-bold text-base text-[#12202F] focus:outline-hidden focus:ring-2 focus:ring-[#1F3A5F] focus:border-[#1F3A5F] transition shadow-2xs"
                   />
                 </div>
               </div>
@@ -1129,7 +1129,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 <div className="flex items-center justify-between mb-1.5">
                   <label 
                     htmlFor="input-digital-eco-investments" 
-                    className="text-xs font-bold text-[#10275A] flex items-center gap-1.5"
+                    className="text-xs font-bold text-[#12202F] flex items-center gap-1.5"
                   >
                     <Leaf className="w-4 h-4 text-[#3C6E47]" />
                     <span>{digitalEcoCategoryLabel}</span>
@@ -1152,13 +1152,13 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     value={digitalEco}
                     onChange={handleUpdateDigitalEco}
                     placeholder="0,00"
-                    className="w-full pl-8 pr-4 py-2.5 rounded-lg border border-[#D5DDEA] bg-white font-mono font-bold text-base text-[#10275A] focus:outline-hidden focus:ring-2 focus:ring-[#3C6E47] focus:border-[#3C6E47] transition shadow-2xs"
+                    className="w-full pl-8 pr-4 py-2.5 rounded-lg border border-[#D6DCD4] bg-white font-mono font-bold text-base text-[#12202F] focus:outline-hidden focus:ring-2 focus:ring-[#3C6E47] focus:border-[#3C6E47] transition shadow-2xs"
                   />
                 </div>
 
                 <div className="mt-2 flex items-center justify-between text-[11px] text-slate-600">
                   <span>Quota minima richiesta:</span>
-                  <strong className="font-mono text-[#10275A]">
+                  <strong className="font-mono text-[#12202F]">
                     {formatEuro2Decimals(minRequiredDigitalEco)} ({formatPercent2Decimals(transitionRule.percent)})
                   </strong>
                 </div>
@@ -1168,24 +1168,24 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     investimenti" come per le altre misure */}
                 {isLatamStyleMeasure && (
                 <div className="pt-3 mt-3 border-t border-[#88B792]/60 pl-3 sm:pl-4 relative">
-                  <div className="absolute left-0 top-3 bottom-1 w-0.5 bg-[#1E4A9A] rounded" />
+                  <div className="absolute left-0 top-3 bottom-1 w-0.5 bg-[#1F3A5F] rounded" />
 
                   <div className="flex items-center justify-between mb-1.5">
                     <label
                       htmlFor="input-subsidiary-financing"
-                      className="text-xs font-bold text-[#1E4A9A] flex items-center gap-1.5"
+                      className="text-xs font-bold text-[#1F3A5F] flex items-center gap-1.5"
                     >
-                      <CornerDownRight className="w-3.5 h-3.5 text-[#1E4A9A]" />
-                      <Building2 className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                      <CornerDownRight className="w-3.5 h-3.5 text-[#1F3A5F]" />
+                      <Building2 className="w-3.5 h-3.5 text-[#1F3A5F]" />
                       <span>di cui: Finanziamento a controllate</span>
                     </label>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#1E4A9A] border border-[#D5DDEA] font-mono">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#1F3A5F] border border-[#D6DCD4] font-mono">
                       Cap: {formatEuro2Decimals(subsidiariesLimitRule.limit)}
                     </span>
                   </div>
 
                   <div className="relative mt-1.5">
-                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#1E4A9A] font-bold text-sm pointer-events-none">
+                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#1F3A5F] font-bold text-sm pointer-events-none">
                       €
                     </span>
                     <CurrencyInputField
@@ -1193,10 +1193,10 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                       value={subsidiary}
                       onChange={handleUpdateSubsidiary}
                       placeholder="0,00"
-                      className={`w-full pl-8 pr-4 py-2 rounded-lg border bg-white font-mono font-bold text-sm text-[#10275A] focus:outline-hidden transition shadow-2xs ${
+                      className={`w-full pl-8 pr-4 py-2 rounded-lg border bg-white font-mono font-bold text-sm text-[#12202F] focus:outline-hidden transition shadow-2xs ${
                         isSubsidiaryExceedsOther || isSubsidiaryExceedsLimit
                           ? 'border-red-400 focus:ring-2 focus:ring-red-400'
-                          : 'border-[#D5DDEA] focus:ring-2 focus:ring-[#1E4A9A]'
+                          : 'border-[#D6DCD4] focus:ring-2 focus:ring-[#1F3A5F]'
                       }`}
                     />
                   </div>
@@ -1210,14 +1210,14 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 (!isLatamStyleMeasure && (isSubsidiaryExceedsOther || isSubsidiaryExceedsLimit)) ||
                 (isLatamStyleMeasure && (isLatamInvestmentPlanBelowMin || isLatamInvestmentPlanExceedsOther))
                   ? 'border-amber-300 bg-amber-50/30 ring-1 ring-amber-400/30'
-                  : 'border-[#D5DDEA] bg-[#F1F4F9]/40'
+                  : 'border-[#D6DCD4] bg-[#F0F2EF]/40'
               }`}>
                 {/* Box 2: Altri investimenti */}
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
                     <label
                       htmlFor="input-other-investments"
-                      className="text-xs font-bold text-[#10275A] flex items-center gap-1.5"
+                      className="text-xs font-bold text-[#12202F] flex items-center gap-1.5"
                     >
                       <Layers className="w-4 h-4 text-slate-600" />
                       <span>{otherCategoryLabel}</span>
@@ -1226,7 +1226,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                       <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
                         isOtherExceedsMaxPercent
                           ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                          : 'bg-white border border-[#D5DDEA] text-slate-800'
+                          : 'bg-white border border-[#D6DCD4] text-slate-800'
                       }`}>
                         {formatPercent2Decimals(actualOtherPercent)} (max {formatPercent2Decimals(maxOtherPercent)})
                       </span>
@@ -1242,17 +1242,17 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                       value={other}
                       onChange={handleUpdateOther}
                       placeholder="0,00"
-                      className={`w-full pl-8 pr-4 py-2.5 rounded-lg border bg-white font-mono font-bold text-base text-[#10275A] focus:outline-hidden transition shadow-2xs ${
+                      className={`w-full pl-8 pr-4 py-2.5 rounded-lg border bg-white font-mono font-bold text-base text-[#12202F] focus:outline-hidden transition shadow-2xs ${
                         isOtherExceedsMaxPercent
                           ? 'border-amber-400 focus:ring-2 focus:ring-amber-500'
-                          : 'border-[#D5DDEA] focus:ring-2 focus:ring-[#1E4A9A] focus:border-[#1E4A9A]'
+                          : 'border-[#D6DCD4] focus:ring-2 focus:ring-[#1F3A5F] focus:border-[#1F3A5F]'
                       }`}
                     />
                   </div>
 
                   <div className="mt-2 flex items-center justify-between text-[11px] text-slate-600">
                     <span>Valore massimo ammissibile:</span>
-                    <strong className="font-mono text-[#10275A]">
+                    <strong className="font-mono text-[#12202F]">
                       {formatEuro2Decimals(maxOtherAmountByDigitalEco)} ({formatPercent2Decimals(maxOtherPercent)})
                     </strong>
                   </div>
@@ -1263,25 +1263,25 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     (contratto TM / altre spese progetto); per Competitività America Latina è
                     nidificato invece nel Box 1 (Investimenti in sostenibilità), vedi sopra. */}
                 {!isTemporaryManagerMeasure && !isLatamStyleMeasure && (
-                <div className="pt-3 border-t border-[#D5DDEA] pl-3 sm:pl-4 relative">
-                  <div className="absolute left-0 top-3 bottom-1 w-0.5 bg-[#1E4A9A] rounded" />
+                <div className="pt-3 border-t border-[#D6DCD4] pl-3 sm:pl-4 relative">
+                  <div className="absolute left-0 top-3 bottom-1 w-0.5 bg-[#1F3A5F] rounded" />
 
                   <div className="flex items-center justify-between mb-1.5">
                     <label
                       htmlFor="input-subsidiary-financing"
-                      className="text-xs font-bold text-[#1E4A9A] flex items-center gap-1.5"
+                      className="text-xs font-bold text-[#1F3A5F] flex items-center gap-1.5"
                     >
-                      <CornerDownRight className="w-3.5 h-3.5 text-[#1E4A9A]" />
-                      <Building2 className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                      <CornerDownRight className="w-3.5 h-3.5 text-[#1F3A5F]" />
+                      <Building2 className="w-3.5 h-3.5 text-[#1F3A5F]" />
                       <span>di cui: Finanziamento a controllate</span>
                     </label>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#1E4A9A] border border-[#D5DDEA] font-mono">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#1F3A5F] border border-[#D6DCD4] font-mono">
                       Cap: {formatEuro2Decimals(subsidiariesLimitRule.limit)}
                     </span>
                   </div>
 
                   <div className="relative mt-1.5">
-                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#1E4A9A] font-bold text-sm pointer-events-none">
+                    <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#1F3A5F] font-bold text-sm pointer-events-none">
                       €
                     </span>
                     <CurrencyInputField
@@ -1289,10 +1289,10 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                       value={subsidiary}
                       onChange={handleUpdateSubsidiary}
                       placeholder="0,00"
-                      className={`w-full pl-8 pr-4 py-2 rounded-lg border bg-white font-mono font-bold text-sm text-[#10275A] focus:outline-hidden transition shadow-2xs ${
+                      className={`w-full pl-8 pr-4 py-2 rounded-lg border bg-white font-mono font-bold text-sm text-[#12202F] focus:outline-hidden transition shadow-2xs ${
                         isSubsidiaryExceedsOther || isSubsidiaryExceedsLimit
                           ? 'border-red-400 focus:ring-2 focus:ring-red-400'
-                          : 'border-[#D5DDEA] focus:ring-2 focus:ring-[#1E4A9A]'
+                          : 'border-[#D6DCD4] focus:ring-2 focus:ring-[#1F3A5F]'
                       }`}
                     />
                   </div>
@@ -1304,24 +1304,24 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     investimenti America Latina, mostrato solo se la condizione di ammissibilità
                     corrispondente è selezionata. */}
                 {isLatamStyleMeasure && isLatamInvestmentPlanConditionActive && (
-                  <div className="pt-3 border-t border-[#D5DDEA] pl-3 sm:pl-4 relative">
-                    <div className="absolute left-0 top-3 bottom-1 w-0.5 bg-[#1E4A9A] rounded" />
+                  <div className="pt-3 border-t border-[#D6DCD4] pl-3 sm:pl-4 relative">
+                    <div className="absolute left-0 top-3 bottom-1 w-0.5 bg-[#1F3A5F] rounded" />
 
                     <div className="flex items-center justify-between mb-1.5 gap-2">
                       <label
                         htmlFor="input-latam-investment-plan"
-                        className="text-xs font-bold text-[#1E4A9A] flex items-center gap-1.5"
+                        className="text-xs font-bold text-[#1F3A5F] flex items-center gap-1.5"
                       >
-                        <CornerDownRight className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" />
+                        <CornerDownRight className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
                         <span>di cui: Piano di investimenti da rendicontare {latamRegion.locative}</span>
                       </label>
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#1E4A9A] border border-[#D5DDEA] font-mono shrink-0">
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-white text-[#1F3A5F] border border-[#D6DCD4] font-mono shrink-0">
                         min 30% tot.
                       </span>
                     </div>
 
                     <div className="relative mt-1.5">
-                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#1E4A9A] font-bold text-sm pointer-events-none">
+                      <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-[#1F3A5F] font-bold text-sm pointer-events-none">
                         €
                       </span>
                       <CurrencyInputField
@@ -1329,17 +1329,17 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                         value={latamInvestmentPlan}
                         onChange={handleUpdateLatamInvestmentPlan}
                         placeholder="0,00"
-                        className={`w-full pl-8 pr-4 py-2 rounded-lg border bg-white font-mono font-bold text-sm text-[#10275A] focus:outline-hidden transition shadow-2xs ${
+                        className={`w-full pl-8 pr-4 py-2 rounded-lg border bg-white font-mono font-bold text-sm text-[#12202F] focus:outline-hidden transition shadow-2xs ${
                           isLatamInvestmentPlanBelowMin || isLatamInvestmentPlanExceedsOther
                             ? 'border-red-400 focus:ring-2 focus:ring-red-400'
-                            : 'border-[#D5DDEA] focus:ring-2 focus:ring-[#1E4A9A]'
+                            : 'border-[#D6DCD4] focus:ring-2 focus:ring-[#1F3A5F]'
                         }`}
                       />
                     </div>
 
                     <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-600">
                       <span>Quota minima richiesta:</span>
-                      <strong className="font-mono text-[#10275A]">
+                      <strong className="font-mono text-[#12202F]">
                         {formatEuro2Decimals(minRequiredLatamInvestmentPlan)} (30%)
                       </strong>
                     </div>
@@ -1353,11 +1353,11 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                   la seconda è soggetta a un limite massimo (5% del totale). */}
               {isLatamStyleMeasure && (
                 <>
-                  <div className="p-4 rounded-xl border transition-all border-[#D5DDEA] bg-[#F1F4F9]/40">
+                  <div className="p-4 rounded-xl border transition-all border-[#D6DCD4] bg-[#F0F2EF]/40">
                     <div className="flex items-center justify-between mb-1.5">
                       <label
                         htmlFor="input-latam-environmental-consulting"
-                        className="text-xs font-bold text-[#10275A] flex items-center gap-1.5"
+                        className="text-xs font-bold text-[#12202F] flex items-center gap-1.5"
                       >
                         <Layers className="w-4 h-4 text-slate-600" />
                         <span>Consulenze per la conformità alle norme ambientali</span>
@@ -1373,7 +1373,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                         value={latamEnvironmentalConsulting}
                         onChange={handleUpdateLatamEnvironmentalConsulting}
                         placeholder="0,00"
-                        className="w-full pl-8 pr-4 py-2.5 rounded-lg border border-[#D5DDEA] bg-white font-mono font-bold text-base text-[#10275A] focus:outline-hidden focus:ring-2 focus:ring-[#1E4A9A] focus:border-[#1E4A9A] transition shadow-2xs"
+                        className="w-full pl-8 pr-4 py-2.5 rounded-lg border border-[#D6DCD4] bg-white font-mono font-bold text-base text-[#12202F] focus:outline-hidden focus:ring-2 focus:ring-[#1F3A5F] focus:border-[#1F3A5F] transition shadow-2xs"
                       />
                     </div>
                   </div>
@@ -1381,12 +1381,12 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                   <div className={`p-4 rounded-xl border transition-all ${
                     isLatamApplicationConsultingExceedsMax
                       ? 'border-amber-300 bg-amber-50/30 ring-1 ring-amber-400/30'
-                      : 'border-[#D5DDEA] bg-[#F1F4F9]/40'
+                      : 'border-[#D6DCD4] bg-[#F0F2EF]/40'
                   }`}>
                     <div className="flex items-center justify-between mb-1.5">
                       <label
                         htmlFor="input-latam-application-consulting"
-                        className="text-xs font-bold text-[#10275A] flex items-center gap-1.5"
+                        className="text-xs font-bold text-[#12202F] flex items-center gap-1.5"
                       >
                         <Layers className="w-4 h-4 text-slate-600" />
                         <span>Consulenze e asseverazioni per la presentazione della pratica</span>
@@ -1394,7 +1394,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                       <span className={`text-[11px] font-mono font-bold px-2 py-0.5 rounded ${
                         isLatamApplicationConsultingExceedsMax
                           ? 'bg-amber-100 text-amber-900 border border-amber-300'
-                          : 'bg-white border border-[#D5DDEA] text-slate-800'
+                          : 'bg-white border border-[#D6DCD4] text-slate-800'
                       }`}>
                         max 5% tot.
                       </span>
@@ -1409,17 +1409,17 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                         value={latamApplicationConsulting}
                         onChange={handleUpdateLatamApplicationConsulting}
                         placeholder="0,00"
-                        className={`w-full pl-8 pr-4 py-2.5 rounded-lg border bg-white font-mono font-bold text-base text-[#10275A] focus:outline-hidden transition shadow-2xs ${
+                        className={`w-full pl-8 pr-4 py-2.5 rounded-lg border bg-white font-mono font-bold text-base text-[#12202F] focus:outline-hidden transition shadow-2xs ${
                           isLatamApplicationConsultingExceedsMax
                             ? 'border-amber-400 focus:ring-2 focus:ring-amber-500'
-                            : 'border-[#D5DDEA] focus:ring-2 focus:ring-[#1E4A9A] focus:border-[#1E4A9A]'
+                            : 'border-[#D6DCD4] focus:ring-2 focus:ring-[#1F3A5F] focus:border-[#1F3A5F]'
                         }`}
                       />
                     </div>
 
                     <div className="mt-2 flex items-center justify-between text-[11px] text-slate-600">
                       <span>Valore massimo ammissibile:</span>
-                      <strong className="font-mono text-[#10275A]">
+                      <strong className="font-mono text-[#12202F]">
                         {formatEuro2Decimals(maxAllowedLatamApplicationConsulting)} (5%)
                       </strong>
                     </div>
@@ -1452,7 +1452,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                           • Quota inserita: <strong className="font-mono text-red-700">{formatPercent2Decimals(actualTransitionPercent)}</strong>
                         </span>
                         <span>
-                          • % minima richiesta: <strong className="font-mono text-[#10275A]">{formatPercent2Decimals(transitionRule.percent)}</strong>
+                          • % minima richiesta: <strong className="font-mono text-[#12202F]">{formatPercent2Decimals(transitionRule.percent)}</strong>
                         </span>
                         <span>
                           • Importo minimo richiesto: <strong className="font-mono text-[#3C6E47]">{formatEuro2Decimals(minRequiredDigitalEco)}</strong>
@@ -1469,7 +1469,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                   <button
                     type="button"
                     onClick={handleReintegrateDigitalEcoToMin}
-                    className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-[#2F6FD8] hover:bg-[#2256AD] text-white font-bold text-[11px] shadow-2xs transition cursor-pointer flex items-center gap-1.5"
+                    className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-[#B8862E] hover:bg-[#966C22] text-white font-bold text-[11px] shadow-2xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <span>Reintegra al minimo ({formatPercent2Decimals(transitionRule.percent)})</span>
                   </button>
@@ -1495,7 +1495,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                           • Quota inserita: <strong className="font-mono text-red-700">{formatPercent2Decimals(actualOtherPercent)}</strong>
                         </span>
                         <span>
-                          • % massima consentita: <strong className="font-mono text-[#10275A]">{formatPercent2Decimals(maxOtherPercent)}</strong>
+                          • % massima consentita: <strong className="font-mono text-[#12202F]">{formatPercent2Decimals(maxOtherPercent)}</strong>
                         </span>
                         <span>
                           • Importo massimo ammissibile: <strong className="font-mono text-[#3C6E47]">{formatEuro2Decimals(maxOtherAmountByDigitalEco)}</strong>
@@ -1512,7 +1512,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                   <button
                     type="button"
                     onClick={handleAlignOtherToMax}
-                    className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-[#2F6FD8] hover:bg-[#2256AD] text-white font-bold text-[11px] shadow-2xs transition cursor-pointer flex items-center gap-1.5"
+                    className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-[#B8862E] hover:bg-[#966C22] text-white font-bold text-[11px] shadow-2xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <span>Riallinea al max ({formatPercent2Decimals(maxOtherPercent)})</span>
                   </button>
@@ -1540,7 +1540,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                           • Quota inserita: <strong className="font-mono text-red-700">{formatPercent2Decimals(actualLatamApplicationConsultingPercent)}</strong>
                         </span>
                         <span>
-                          • % massima consentita: <strong className="font-mono text-[#10275A]">5,00%</strong>
+                          • % massima consentita: <strong className="font-mono text-[#12202F]">5,00%</strong>
                         </span>
                         <span>
                           • Importo massimo ammissibile: <strong className="font-mono text-[#3C6E47]">{formatEuro2Decimals(maxAllowedLatamApplicationConsulting)}</strong>
@@ -1557,7 +1557,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                   <button
                     type="button"
                     onClick={handleAlignLatamApplicationConsultingToMax}
-                    className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-[#2F6FD8] hover:bg-[#2256AD] text-white font-bold text-[11px] shadow-2xs transition cursor-pointer flex items-center gap-1.5"
+                    className="self-start sm:self-center shrink-0 px-3 py-1.5 rounded-lg bg-[#B8862E] hover:bg-[#966C22] text-white font-bold text-[11px] shadow-2xs transition cursor-pointer flex items-center gap-1.5"
                   >
                     <span>Riallinea al max (5%)</span>
                   </button>
@@ -1571,12 +1571,12 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 aggiungere informazione. Temporary Manager, pur condividendo il resto della
                 struttura, prevede due categorie di spesa e quindi mostra il riepilogo. */}
             {!showSingleInvestmentBox && (
-              <div className="p-3 bg-[#F1F4F9] rounded-xl border border-[#D5DDEA] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+              <div className="p-3 bg-[#F0F2EF] rounded-xl border border-[#D6DCD4] flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-[#3C6E47]" />
                     <span className="text-slate-600">{isTemporaryManagerMeasure ? 'Contratto TM:' : isLatamStyleMeasure ? 'Sostenibilità/Innovazione:' : 'Transizione Dig./Ecol.:'}</span>
-                    <strong className="font-mono text-[#10275A]">
+                    <strong className="font-mono text-[#12202F]">
                       {formatEuro2Decimals(digitalEco)} ({formatPercent2Decimals(actualTransitionPercent)})
                     </strong>
                   </div>
@@ -1584,16 +1584,16 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full bg-slate-500" />
                     <span className="text-slate-600">{otherCategoryLabel}:</span>
-                    <strong className="font-mono text-[#10275A]">
+                    <strong className="font-mono text-[#12202F]">
                       {formatEuro2Decimals(other)} ({formatPercent2Decimals(actualOtherPercent)})
                     </strong>
                   </div>
 
                   {subsidiary > 0 && (
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#1E4A9A]" />
-                      <span className="text-[#1E4A9A]">di cui Controllate:</span>
-                      <strong className="font-mono text-[#1E4A9A]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#1F3A5F]" />
+                      <span className="text-[#1F3A5F]">di cui Controllate:</span>
+                      <strong className="font-mono text-[#1F3A5F]">
                         {formatEuro2Decimals(subsidiary)}
                       </strong>
                     </div>
@@ -1601,9 +1601,9 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
 
                   {isLatamStyleMeasure && isLatamInvestmentPlanConditionActive && latamInvestmentPlan > 0 && (
                     <div className="flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#1E4A9A]" />
-                      <span className="text-[#1E4A9A]">di cui Piano {latamRegion.name}:</span>
-                      <strong className="font-mono text-[#1E4A9A]">
+                      <span className="w-2.5 h-2.5 rounded-full bg-[#1F3A5F]" />
+                      <span className="text-[#1F3A5F]">di cui Piano {latamRegion.name}:</span>
+                      <strong className="font-mono text-[#1F3A5F]">
                         {formatEuro2Decimals(latamInvestmentPlan)}
                       </strong>
                     </div>
@@ -1613,7 +1613,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
                       <span className="text-slate-600">Consulenze Ambientali:</span>
-                      <strong className="font-mono text-[#10275A]">
+                      <strong className="font-mono text-[#12202F]">
                         {formatEuro2Decimals(latamEnvironmentalConsulting)}
                       </strong>
                     </div>
@@ -1623,7 +1623,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     <div className="flex items-center gap-1.5">
                       <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
                       <span className="text-slate-600">Consulenze Pratica:</span>
-                      <strong className="font-mono text-[#10275A]">
+                      <strong className="font-mono text-[#12202F]">
                         {formatEuro2Decimals(latamApplicationConsulting)}
                       </strong>
                     </div>
@@ -1632,7 +1632,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
 
                 <div className="flex items-center gap-2 shrink-0">
                   <span className="text-slate-500 font-medium">Totale Investimento Simulato:</span>
-                  <strong className="text-sm font-mono font-black text-[#10275A] bg-white px-2.5 py-1 rounded-lg border border-[#D5DDEA] shadow-2xs">
+                  <strong className="text-sm font-mono font-black text-[#12202F] bg-white px-2.5 py-1 rounded-lg border border-[#D6DCD4] shadow-2xs">
                     {formatEuro2Decimals(totalSimulated)}
                   </strong>
                 </div>
@@ -1640,14 +1640,14 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
             )}
 
             {/* SEZIONE 3: CONFRONTO CON IL PLAFOND DE MINIMIS & VERIFICA LIVELLI RATING MCC */}
-            <div className="p-4 rounded-xl border border-[#D5DDEA] bg-white shadow-2xs space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#D5DDEA]">
+            <div className="p-4 rounded-xl border border-[#D6DCD4] bg-white shadow-2xs space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[#D6DCD4]">
                 <div className="flex items-center gap-2">
-                  <div className="w-7 h-7 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-xs shrink-0">
+                  <div className="w-7 h-7 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-xs shrink-0">
                     <Scale className="w-4 h-4" />
                   </div>
                   <div>
-                    <h4 className="text-xs font-serif font-bold uppercase tracking-wide text-[#10275A]">
+                    <h4 className="text-xs font-serif font-bold uppercase tracking-wide text-[#12202F]">
                       Confronto Plafond De Minimis & Analisi per Livello di Rating MCC
                     </h4>
                     <p className="text-[11px] text-slate-500">
@@ -1668,16 +1668,16 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
               </div>
 
               {/* Progress bar visuale capienza De Minimis */}
-              <div className="p-3 rounded-lg bg-[#F1F4F9] border border-[#D5DDEA] space-y-2">
+              <div className="p-3 rounded-lg bg-[#F0F2EF] border border-[#D6DCD4] space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-semibold text-slate-700 flex items-center gap-1.5">
-                    <Gauge className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                    <Gauge className="w-3.5 h-3.5 text-[#1F3A5F]" />
                     Utilizzo Plafond De Minimis:
                   </span>
                   <div className="flex items-center gap-2 font-mono">
                     <span className="text-slate-600 font-bold">{formatEuro2Decimals(activeTotalDeMinimis)}</span>
                     <span className="text-slate-400">/</span>
-                    <span className="text-[#10275A] font-black">{formatEuro2Decimals(deMinimisAvailable)}</span>
+                    <span className="text-[#12202F] font-black">{formatEuro2Decimals(deMinimisAvailable)}</span>
                     <span className={`text-[11px] font-bold px-1.5 py-0.2 rounded ${
                       isActiveTotalExceeded ? 'bg-red-100 text-red-800' : 'bg-[#ECF4EE] text-[#3C6E47]'
                     }`}>
@@ -1687,10 +1687,10 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 </div>
 
                 {/* Progress bar */}
-                <div className="w-full h-2.5 bg-[#D5DDEA] rounded-full overflow-hidden flex">
+                <div className="w-full h-2.5 bg-[#D6DCD4] rounded-full overflow-hidden flex">
                   <div 
                     className={`h-full transition-all duration-300 ${
-                      isActiveTotalExceeded ? 'bg-red-600' : activeUsagePercent > 80 ? 'bg-[#2F6FD8]' : 'bg-[#3C6E47]'
+                      isActiveTotalExceeded ? 'bg-red-600' : activeUsagePercent > 80 ? 'bg-[#B8862E]' : 'bg-[#3C6E47]'
                     }`}
                     style={{ width: `${Math.min(100, activeUsagePercent)}%` }}
                   />
@@ -1714,8 +1714,8 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
               {/* ANALISI PER TUTTI I LIVELLI DI RATING MCC */}
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#10275A]">
-                    <Info className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-[#12202F]">
+                    <Info className="w-3.5 h-3.5 text-[#1F3A5F]" />
                     <span>
                       {!hasSpecificRatingSelected
                         ? 'Verifica assorbimento De Minimis e rispetto plafond per ciascun livello di Rating MCC:'
@@ -1736,7 +1736,7 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                 </div>
 
                 {!hasSpecificRatingSelected && (
-                  <p className="text-[11px] text-slate-600 leading-relaxed bg-[#F1F4F9] p-2 rounded-md border border-[#D5DDEA]">
+                  <p className="text-[11px] text-slate-600 leading-relaxed bg-[#F0F2EF] p-2 rounded-md border border-[#D6DCD4]">
                     Poiché non è stata selezionata una classe specifica di scoring MCC, l'ESL del finanziamento agevolato varia in base alla fascia di merito creditizio dell'impresa. La tabella sottostante evidenzia per ogni livello se la combinazione simulata eccede o rispetta il plafond De Minimis; il fondo perduto massimo e il totale De Minimis della simulazione usano la fascia intermedia (classi 3-5).
                   </p>
                 )}
@@ -1829,20 +1829,20 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     }}
                     className={`p-3 rounded-xl border transition-all flex flex-col justify-between space-y-3 cursor-pointer hover:shadow-md ${
                       selectedRatingGroup === 'class_3_4_5'
-                        ? 'border-[#2F6FD8] bg-[#EEF4FD] ring-2 ring-[#2F6FD8]/30 shadow-xs'
+                        ? 'border-[#B8862E] bg-[#F8F3EA] ring-2 ring-[#B8862E]/30 shadow-xs'
                         : isExceeded3_4_5
                         ? 'border-red-200 bg-red-50/20 hover:border-red-300'
-                        : 'border-[#9CBDF2] bg-white hover:border-[#2F6FD8]'
+                        : 'border-[#DEBA78] bg-white hover:border-[#B8862E]'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded bg-[#EEF4FD] text-[#2F6FD8] border border-[#9CBDF2] font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded bg-[#F8F3EA] text-[#B8862E] border border-[#DEBA78] font-bold text-[10px]">
                             Classe 3 - 4 - 5
                           </span>
                           {selectedRatingGroup === 'class_3_4_5' && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#2F6FD8] text-white font-bold text-[9px] uppercase">
+                            <span className="px-1.5 py-0.5 rounded bg-[#B8862E] text-white font-bold text-[9px] uppercase">
                               Attivo
                             </span>
                           )}
@@ -1852,19 +1852,19 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                       <div className="space-y-1.5 text-xs">
                         <div className="flex justify-between text-slate-600">
                           <span>Importo Finanziamento:</span>
-                          <strong className="font-mono text-[#10275A]">{formatEuro2Decimals(subsidizedLoanAmount)}</strong>
+                          <strong className="font-mono text-[#12202F]">{formatEuro2Decimals(subsidizedLoanAmount)}</strong>
                         </div>
                         <div className="flex justify-between text-slate-600">
                           <span>Fondo Perduto:</span>
-                          <strong className="font-mono text-[#10275A]">{formatEuro2Decimals(grantAmount)}</strong>
+                          <strong className="font-mono text-[#12202F]">{formatEuro2Decimals(grantAmount)}</strong>
                         </div>
                         <div className="flex justify-between text-slate-600">
                           <span>ESL Finanziamento:</span>
-                          <strong className="font-mono text-[#1E4A9A]">{formatEuro2Decimals(loanEsl3_4_5)}</strong>
+                          <strong className="font-mono text-[#1F3A5F]">{formatEuro2Decimals(loanEsl3_4_5)}</strong>
                         </div>
-                        <div className="flex justify-between pt-1 border-t border-[#D5DDEA] font-bold">
-                          <span className="text-[#10275A]">De Minimis Totale:</span>
-                          <span className={`font-mono text-sm ${isExceeded3_4_5 ? 'text-red-700' : 'text-[#10275A]'}`}>
+                        <div className="flex justify-between pt-1 border-t border-[#D6DCD4] font-bold">
+                          <span className="text-[#12202F]">De Minimis Totale:</span>
+                          <span className={`font-mono text-sm ${isExceeded3_4_5 ? 'text-red-700' : 'text-[#12202F]'}`}>
                             {formatEuro2Decimals(totalDeMinimis3_4_5)}
                           </span>
                         </div>
@@ -1906,20 +1906,20 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                     }}
                     className={`p-3 rounded-xl border transition-all flex flex-col justify-between space-y-3 cursor-pointer hover:shadow-md ${
                       selectedRatingGroup === 'class_superior'
-                        ? 'border-[#1E4A9A] bg-[#F1F4F9] ring-2 ring-[#1E4A9A]/30 shadow-xs'
+                        ? 'border-[#1F3A5F] bg-[#F0F2EF] ring-2 ring-[#1F3A5F]/30 shadow-xs'
                         : isExceededSup
                         ? 'border-red-200 bg-red-50/20 hover:border-red-300'
-                        : 'border-[#D5DDEA] bg-white hover:border-slate-400'
+                        : 'border-[#D6DCD4] bg-white hover:border-slate-400'
                     }`}
                   >
                     <div>
                       <div className="flex items-center justify-between gap-1 mb-2">
                         <div className="flex items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded bg-[#F1F4F9] text-[#1E4A9A] border border-[#D5DDEA] font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded bg-[#F0F2EF] text-[#1F3A5F] border border-[#D6DCD4] font-bold text-[10px]">
                             Classi Superiori (6-9)
                           </span>
                           {selectedRatingGroup === 'class_superior' && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#1E4A9A] text-white font-bold text-[9px] uppercase">
+                            <span className="px-1.5 py-0.5 rounded bg-[#1F3A5F] text-white font-bold text-[9px] uppercase">
                               Attivo
                             </span>
                           )}
@@ -1929,19 +1929,19 @@ export const SimulatedScenarioFrame: React.FC<SimulatedScenarioFrameProps> = ({
                       <div className="space-y-1.5 text-xs">
                         <div className="flex justify-between text-slate-600">
                           <span>Importo Finanziamento:</span>
-                          <strong className="font-mono text-[#10275A]">{formatEuro2Decimals(subsidizedLoanAmount)}</strong>
+                          <strong className="font-mono text-[#12202F]">{formatEuro2Decimals(subsidizedLoanAmount)}</strong>
                         </div>
                         <div className="flex justify-between text-slate-600">
                           <span>Fondo Perduto:</span>
-                          <strong className="font-mono text-[#10275A]">{formatEuro2Decimals(grantAmount)}</strong>
+                          <strong className="font-mono text-[#12202F]">{formatEuro2Decimals(grantAmount)}</strong>
                         </div>
                         <div className="flex justify-between text-slate-600">
                           <span>ESL Finanziamento:</span>
-                          <strong className="font-mono text-[#1E4A9A]">{formatEuro2Decimals(loanEslSup)}</strong>
+                          <strong className="font-mono text-[#1F3A5F]">{formatEuro2Decimals(loanEslSup)}</strong>
                         </div>
-                        <div className="flex justify-between pt-1 border-t border-[#D5DDEA] font-bold">
-                          <span className="text-[#10275A]">De Minimis Totale:</span>
-                          <span className={`font-mono text-sm ${isExceededSup ? 'text-red-700' : 'text-[#10275A]'}`}>
+                        <div className="flex justify-between pt-1 border-t border-[#D6DCD4] font-bold">
+                          <span className="text-[#12202F]">De Minimis Totale:</span>
+                          <span className={`font-mono text-sm ${isExceededSup ? 'text-red-700' : 'text-[#12202F]'}`}>
                             {formatEuro2Decimals(totalDeMinimisSup)}
                           </span>
                         </div>

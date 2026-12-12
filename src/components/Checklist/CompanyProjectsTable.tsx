@@ -39,7 +39,7 @@ export const CompanyProjectsTable: React.FC<CompanyProjectsTableProps> = ({ proj
               <tr
                 key={p.id}
                 onClick={() => target && onSelectPhase(target.id)}
-                className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#EEF4FD]/70 hover:bg-[#EEF4FD]' : 'hover:bg-slate-50'}`}
+                className={`cursor-pointer transition-colors ${isSelected ? 'bg-[#F8F3EA]/70 hover:bg-[#F8F3EA]' : 'hover:bg-slate-50'}`}
               >
                 <td className="py-2.5 px-3 font-bold text-slate-900">{p.title}</td>
                 <td className="py-2.5 px-3">{statusLabel(p.status, p.statusNumber)}</td>

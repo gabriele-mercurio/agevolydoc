@@ -110,7 +110,7 @@ export const VisuraImportPanel: React.FC<VisuraImportPanelProps> = ({ companyVat
         type="checkbox"
         checked={!!chosen[key]}
         onChange={e => setChosen(prev => ({ ...prev, [key]: e.target.checked }))}
-        className="mt-0.5 cursor-pointer accent-[#2F6FD8]"
+        className="mt-0.5 cursor-pointer accent-[#B8862E]"
       />
       <span className="min-w-0">
         <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">{label}</span>
@@ -121,11 +121,11 @@ export const VisuraImportPanel: React.FC<VisuraImportPanelProps> = ({ companyVat
   );
 
   return (
-    <section className="space-y-2 p-3 rounded-xl border border-[#C7D9F8] bg-[#EEF4FD]/60">
+    <section className="space-y-2 p-3 rounded-xl border border-[#EBD3A0] bg-[#F8F3EA]/60">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="min-w-0">
           <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <FileText className="w-3.5 h-3.5 text-[#1E4A9A]" /> Visura camerale
+            <FileText className="w-3.5 h-3.5 text-[#1F3A5F]" /> Visura camerale
           </h4>
           <p className="text-[11px] text-slate-600">
             {pending
@@ -133,7 +133,7 @@ export const VisuraImportPanel: React.FC<VisuraImportPanelProps> = ({ companyVat
               : existingVisura?.file
                 ? <>Visura attuale: scade il <strong>{formatIt(existingVisura.expiryDate)}</strong>.{' '}
                     {existingVisura.file.url && (
-                      <a href={existingVisura.file.url} target="_blank" rel="noopener noreferrer" className="text-[#1E4A9A] font-semibold hover:underline inline-flex items-center gap-0.5">
+                      <a href={existingVisura.file.url} target="_blank" rel="noopener noreferrer" className="text-[#1F3A5F] font-semibold hover:underline inline-flex items-center gap-0.5">
                         Apri <ExternalLink className="w-3 h-3" />
                       </a>
                     )}
@@ -145,7 +145,7 @@ export const VisuraImportPanel: React.FC<VisuraImportPanelProps> = ({ companyVat
           type="button"
           onClick={() => inputRef.current?.click()}
           disabled={isReading}
-          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#DDE8FB] text-[#1E4A9A] border border-[#A9BEE3] transition cursor-pointer disabled:opacity-60"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#F3E6C8] text-[#1F3A5F] border border-[#A6BFDC] transition cursor-pointer disabled:opacity-60"
         >
           {isReading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
           {isReading ? 'Lettura in corso…' : existingVisura?.file || pending ? 'Carica visura aggiornata' : 'Carica visura camerale'}
@@ -198,7 +198,7 @@ export const VisuraImportPanel: React.FC<VisuraImportPanelProps> = ({ companyVat
             <button
               type="button"
               onClick={apply}
-              className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer"
+              className="px-3 py-1.5 rounded-lg text-[11px] font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer"
             >
               Usa la visura
             </button>

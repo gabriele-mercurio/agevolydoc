@@ -501,15 +501,15 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
   return (
     <div className="space-y-4">
       {/* Top Header & Quick Add CODICE FISCALE Bar */}
-      <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-xs p-4">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-xs p-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold shadow-2xs">
+              <div className="w-8 h-8 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold shadow-2xs">
                 <Building2 className="w-4 h-4" />
               </div>
               <div>
-                <h2 className="text-lg font-serif font-bold text-[#10275A] tracking-tight">
+                <h2 className="text-lg font-serif font-bold text-[#12202F] tracking-tight">
                   Portfolio Aziende Gestite
                 </h2>
               </div>
@@ -523,7 +523,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
               <div className="space-y-1">
                 <label
                   htmlFor="input-codice-fiscale-add"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A]"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F]"
                 >
                   Codice Fiscale / Partita IVA
                 </label>
@@ -555,12 +555,12 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                       className={`w-full pl-9 pr-8 py-2 text-xs font-mono font-bold rounded-lg border outline-none transition uppercase tracking-wider ${
                         !canAddCompanies
                           ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed placeholder:font-sans placeholder:font-normal'
-                          : 'bg-[#F1F4F9]/40 border-[#D5DDEA] focus:bg-white focus:border-[#1E4A9A] focus:ring-2 focus:ring-[#1E4A9A]/15 text-[#10275A] placeholder:font-sans placeholder:font-normal'
+                          : 'bg-[#F0F2EF]/40 border-[#D6DCD4] focus:bg-white focus:border-[#1F3A5F] focus:ring-2 focus:ring-[#1F3A5F]/15 text-[#12202F] placeholder:font-sans placeholder:font-normal'
                       }`}
                     />
                     {isCfSearching ? (
                       <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
-                        <Loader2 className="w-4 h-4 text-[#1E4A9A] animate-spin" />
+                        <Loader2 className="w-4 h-4 text-[#1F3A5F] animate-spin" />
                       </div>
                     ) : cfInput && canAddCompanies ? (
                       <button
@@ -590,7 +590,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                       !canAddCompanies
                         ? 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
                         : cfFoundCompany && !isAddingCompany
-                        ? 'bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white cursor-pointer'
+                        ? 'bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white cursor-pointer'
                         : 'bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed'
                     }`}
                     title={
@@ -620,10 +620,10 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
               <div className="space-y-1">
                 <label
                   htmlFor="companies-portfolio-select"
-                  className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] flex items-center justify-between"
+                  className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] flex items-center justify-between"
                 >
                   <span className="flex items-center gap-1.5">
-                    <Briefcase className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                    <Briefcase className="w-3.5 h-3.5 text-[#1F3A5F]" />
                     AZIENDE NEL TUO PORTFOLIO ({accessibleCompanies.length})
                   </span>
                 </label>
@@ -641,7 +641,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                         setSearchQuery('');
                       }
                     }}
-                    className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F1F4F9]/40 border border-[#D5DDEA] focus:border-[#1E4A9A] focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 text-xs font-semibold text-[#10275A] outline-none transition appearance-none cursor-pointer truncate"
+                    className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F0F2EF]/40 border border-[#D6DCD4] focus:border-[#1F3A5F] focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 text-xs font-semibold text-[#12202F] outline-none transition appearance-none cursor-pointer truncate"
                   >
                     <option value="">
                       {accessibleCompanies.length > 0 ? `-- Seleziona dal portfolio (${accessibleCompanies.length}) --` : 'Nessuna azienda in portfolio'}
@@ -668,7 +668,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                   <div className="flex items-center gap-1.5 overflow-hidden">
                     <CheckCircle2 className="w-3.5 h-3.5 text-[#3C6E47] shrink-0" />
                     <span className="font-semibold text-[#3C6E47]">Azienda:</span>
-                    <span className="font-bold text-[#10275A] truncate">{cfFoundCompany.companyName}</span>
+                    <span className="font-bold text-[#12202F] truncate">{cfFoundCompany.companyName}</span>
                     {cfFoundCompany.city && (
                       <span className="text-[11px] text-slate-600 shrink-0">({cfFoundCompany.city})</span>
                     )}
@@ -781,8 +781,8 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
         {currentUser.role === 'collaboratore' && (
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#F1F4F9] text-slate-700 border border-[#D5DDEA]" title="Il tecnico vede le aziende assegnate a lui (anche quelle che aggiunge) e quelle dei progetti a cui è assegnato; le elimina solo l'amministratore.">
-              <Lock className="w-3 h-3 text-[#1E4A9A]" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#F0F2EF] text-slate-700 border border-[#D6DCD4]" title="Il tecnico vede le aziende assegnate a lui (anche quelle che aggiunge) e quelle dei progetti a cui è assegnato; le elimina solo l'amministratore.">
+              <Lock className="w-3 h-3 text-[#1F3A5F]" />
               <span>Vedi le aziende assegnate a te e quelle dei tuoi progetti</span>
             </div>
           </div>
@@ -793,7 +793,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
       {filteredCompanies.length === 0 ? (
         <div className="bg-white rounded-xl border border-slate-200 p-8 text-center space-y-4">
           <div className="w-14 h-14 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
-            <Building2 className="w-7 h-7 text-[#1E4A9A]" />
+            <Building2 className="w-7 h-7 text-[#1F3A5F]" />
           </div>
           <div className="space-y-1 max-w-md mx-auto">
             <h3 className="text-sm font-bold text-slate-800">Nessuna azienda visualizzata</h3>
@@ -846,10 +846,10 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
             return (
               <div
                 key={company.id}
-                className="bg-white rounded-xl border border-[#D5DDEA] hover:border-[#1E4A9A]/40 transition shadow-2xs hover:shadow-md flex flex-col justify-between overflow-hidden"
+                className="bg-white rounded-xl border border-[#D6DCD4] hover:border-[#1F3A5F]/40 transition shadow-2xs hover:shadow-md flex flex-col justify-between overflow-hidden"
               >
                 {/* Card Header */}
-                <div className="p-3.5 border-b border-[#F1F4F9] space-y-2">
+                <div className="p-3.5 border-b border-[#F0F2EF] space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
@@ -866,25 +866,25 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                         {/* Ownership / Assignment Badges */}
                         {currentUser.role === 'collaboratore' ? (
                           company.addedByUserId === currentUser.id ? (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F1F4F9] text-[#1E4A9A] border border-[#D5DDEA]" title={`Aggiunta da te per il portfolio del consulente ${company.ownerName || ''}`}>
-                              <UserCheck className="w-3 h-3 text-[#1E4A9A]" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F0F2EF] text-[#1F3A5F] border border-[#D6DCD4]" title={`Aggiunta da te per il portfolio del consulente ${company.ownerName || ''}`}>
+                              <UserCheck className="w-3 h-3 text-[#1F3A5F]" />
                               <span>Aggiunta da me (nel Portfolio di {company.ownerName || 'Consulente'})</span>
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F1F4F9] text-[#1E4A9A] border border-[#D5DDEA]" title={`Azienda condivisa dal consulente ${company.ownerName || ''}`}>
-                              <ShieldCheck className="w-3 h-3 text-[#1E4A9A]" />
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F0F2EF] text-[#1F3A5F] border border-[#D6DCD4]" title={`Azienda condivisa dal consulente ${company.ownerName || ''}`}>
+                              <ShieldCheck className="w-3 h-3 text-[#1F3A5F]" />
                               <span>Condivisa da {company.ownerName || 'Consulente'}</span>
                             </span>
                           )
                         ) : (
                           <>
                             {isMyCompany ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#1E4A9A]/10 text-[#1E4A9A] border border-[#1E4A9A]/20">
-                                <UserCheck className="w-3 h-3 text-[#1E4A9A]" />
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#1F3A5F]/10 text-[#1F3A5F] border border-[#1F3A5F]/20">
+                                <UserCheck className="w-3 h-3 text-[#1F3A5F]" />
                                 <span>Mio Portfolio</span>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F1F4F9] text-[#10275A] border border-[#D5DDEA]" title={`Gestita da: ${company.ownerName || company.ownerEmail || 'Collaboratore'}`}>
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[#F0F2EF] text-[#12202F] border border-[#D6DCD4]" title={`Gestita da: ${company.ownerName || company.ownerEmail || 'Collaboratore'}`}>
                                 <User className="w-3 h-3 text-slate-500" />
                                 <span className="truncate max-w-[120px]">{company.ownerName || company.ownerEmail || 'Collaboratore'}</span>
                               </span>
@@ -906,7 +906,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                                 }}
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer ${
                                   (company.assignedConsultantIds || []).length > 0
-                                    ? 'bg-[#F1F4F9] text-[#1E4A9A] border-[#1E4A9A]/30 hover:bg-[#E4E9F2]'
+                                    ? 'bg-[#F0F2EF] text-[#1F3A5F] border-[#1F3A5F]/30 hover:bg-[#E5E9E4]'
                                     : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                                 }`}
                                 title="Assegna l'azienda ai consulenti (la vedono con i suoi progetti)"
@@ -931,7 +931,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                                 }}
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer ${
                                   (company.assignedTechnicianIds || []).length > 0
-                                    ? 'bg-[#F1F4F9] text-[#1E4A9A] border-[#1E4A9A]/30 hover:bg-[#E4E9F2]'
+                                    ? 'bg-[#F0F2EF] text-[#1F3A5F] border-[#1F3A5F]/30 hover:bg-[#E5E9E4]'
                                     : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                                 }`}
                                 title="Assegna l'azienda ai tecnici (la vedono anche senza progetti)"
@@ -948,7 +948,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                         )}
                       </div>
 
-                      <h3 className="text-sm font-serif font-bold text-[#10275A] mt-1.5 truncate" title={company.companyName}>
+                      <h3 className="text-sm font-serif font-bold text-[#12202F] mt-1.5 truncate" title={company.companyName}>
                         {company.companyName}
                       </h3>
                     </div>
@@ -975,11 +975,11 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
                   {/* Identification Details */}
                   <div className="flex items-center justify-between gap-2 text-xs text-slate-500 pt-1">
-                    <div className="flex items-center gap-1 font-mono font-bold text-[#10275A] text-[11px] bg-[#F1F4F9] px-1.5 py-0.5 rounded border border-[#D5DDEA]">
+                    <div className="flex items-center gap-1 font-mono font-bold text-[#12202F] text-[11px] bg-[#F0F2EF] px-1.5 py-0.5 rounded border border-[#D6DCD4]">
                       <span>{company.vatNumber}</span>
                       <button
                         onClick={() => handleCopyVat(company.vatNumber)}
-                        className="hover:text-[#1E4A9A] transition ml-0.5 cursor-pointer"
+                        className="hover:text-[#1F3A5F] transition ml-0.5 cursor-pointer"
                         title="Copia P.IVA / C.F."
                       >
                         {copiedVat === company.vatNumber ? (
@@ -992,7 +992,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
                     {company.city && (
                       <div className="flex items-center gap-1 text-[11px] text-slate-600 truncate">
-                        <MapPin className="w-3 h-3 text-[#2F6FD8] shrink-0" />
+                        <MapPin className="w-3 h-3 text-[#B8862E] shrink-0" />
                         <span className="truncate">{company.city}</span>
                       </div>
                     )}
@@ -1001,7 +1001,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                   {/* Group structure */}
                   <div className="flex items-center justify-end text-[11px] text-slate-500">
                     {relatedCount > 0 ? (
-                      <span className="text-[#1E4A9A] font-semibold bg-[#1E4A9A]/10 px-1.5 py-0.5 rounded border border-[#1E4A9A]/20">
+                      <span className="text-[#1F3A5F] font-semibold bg-[#1F3A5F]/10 px-1.5 py-0.5 rounded border border-[#1F3A5F]/20">
                         {relatedCount + 1} Imprese collegate
                       </span>
                     ) : (
@@ -1011,12 +1011,12 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                 </div>
 
                 {/* Card Body: De Minimis State & Gauges */}
-                <div className="p-3.5 bg-[#F1F4F9]/40 space-y-2.5">
+                <div className="p-3.5 bg-[#F0F2EF]/40 space-y-2.5">
                   {!isCalculated ? (
                     <div className="py-0.5 space-y-1">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-slate-600 font-medium">Capienza De Minimis:</span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E4A9A] bg-[#1E4A9A]/10 border border-[#1E4A9A]/25 px-2 py-0.5 rounded">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
                           Da Calcolare
                         </span>
                       </div>
@@ -1041,7 +1041,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
                       {/* Progress Bar */}
                       <div className="space-y-1">
-                        <div className="w-full h-1.5 bg-[#D5DDEA] rounded-full overflow-hidden flex">
+                        <div className="w-full h-1.5 bg-[#D6DCD4] rounded-full overflow-hidden flex">
                           <div
                             className={`h-full rounded-full transition-all duration-300 ${
                               isOver
@@ -1090,10 +1090,10 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                       (nowTick - new Date(company.mccRatingLock!.startedAt).getTime() > 20 * 60 * 1000)
                     );
                     return (
-                      <div className="pt-1.5 border-t border-[#D5DDEA]/60 space-y-1">
+                      <div className="pt-1.5 border-t border-[#D6DCD4]/60 space-y-1">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-700 font-medium flex items-center gap-1 text-[11px]">
-                            <Gauge className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                            <Gauge className="w-3.5 h-3.5 text-[#1F3A5F]" />
                             <span>Rating MCC:</span>
                           </span>
                           {company.mccRatingAnalysis ? (
@@ -1107,14 +1107,14 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                               Classe {company.mccRatingAnalysis.finalClass} (Fascia {company.mccRatingAnalysis.finalFascia})
                             </span>
                           ) : (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E4A9A] bg-[#1E4A9A]/10 border border-[#1E4A9A]/25 px-2 py-0.5 rounded">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
                               Da Calcolare
                             </span>
                           )}
                         </div>
                         {isDelegatedToClient ? (
                           <div className="flex items-center justify-end text-[10px]">
-                            <span className="font-semibold text-[#1E4A9A] bg-[#1E4A9A]/10 border border-[#1E4A9A]/25 px-1.5 py-0.5 rounded">
+                            <span className="font-semibold text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-1.5 py-0.5 rounded">
                               Calcolo richiesto al cliente
                             </span>
                           </div>
@@ -1127,7 +1127,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                               <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); onResumeMccRatingCalculation(company); }}
-                                className="font-bold text-[#1E4A9A] hover:text-[#10275A] underline cursor-pointer"
+                                className="font-bold text-[#1F3A5F] hover:text-[#12202F] underline cursor-pointer"
                               >
                                 Riprendi
                               </button>
@@ -1163,25 +1163,25 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                       (nowTick - new Date(company.companySizeLock!.startedAt).getTime() > 20 * 60 * 1000)
                     );
                     return (
-                      <div className="pt-1.5 border-t border-[#D5DDEA]/60 space-y-1">
+                      <div className="pt-1.5 border-t border-[#D6DCD4]/60 space-y-1">
                         <div className="flex items-center justify-between text-xs">
                           <span className="text-slate-700 font-medium flex items-center gap-1 text-[11px]">
-                            <Ruler className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                            <Ruler className="w-3.5 h-3.5 text-[#1F3A5F]" />
                             <span>Dimensione:</span>
                           </span>
                           {company.companySizeAnalysis ? (
-                            <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded border bg-[#F1F4F9] text-[#1E4A9A] border-[#D5DDEA]">
+                            <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded border bg-[#F0F2EF] text-[#1F3A5F] border-[#D6DCD4]">
                               {company.companySizeAnalysis.categoryLabel}
                             </span>
                           ) : (
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1E4A9A] bg-[#1E4A9A]/10 border border-[#1E4A9A]/25 px-2 py-0.5 rounded">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
                               Da Calcolare
                             </span>
                           )}
                         </div>
                         {isDelegatedToClient ? (
                           <div className="flex items-center justify-end text-[10px]">
-                            <span className="font-semibold text-[#1E4A9A] bg-[#1E4A9A]/10 border border-[#1E4A9A]/25 px-1.5 py-0.5 rounded">
+                            <span className="font-semibold text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-1.5 py-0.5 rounded">
                               Calcolo richiesto al cliente
                             </span>
                           </div>
@@ -1194,7 +1194,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                               <button
                                 type="button"
                                 onClick={(e) => { e.stopPropagation(); onResumeCompanySizeCalculation(company); }}
-                                className="font-bold text-[#1E4A9A] hover:text-[#10275A] underline cursor-pointer"
+                                className="font-bold text-[#1F3A5F] hover:text-[#12202F] underline cursor-pointer"
                               >
                                 Riprendi
                               </button>
@@ -1221,21 +1221,21 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                       creazione dell'azienda, che non e' un appunto scritto dall'utente ma solo la
                       data di inserimento nel portfolio - non deve comparire qui. */}
                   {company.notes && !/^Aggiunta (da|dal collaboratore)/.test(company.notes) && (
-                    <p className="text-[11px] text-slate-500 italic line-clamp-2 pt-0.5 border-t border-[#D5DDEA]/60">
+                    <p className="text-[11px] text-slate-500 italic line-clamp-2 pt-0.5 border-t border-[#D6DCD4]/60">
                       &quot;{company.notes}&quot;
                     </p>
                   )}
                 </div>
 
                 {/* Card Footer: Quick Actions */}
-                <div className="p-2.5 bg-white border-t border-[#D5DDEA] grid grid-cols-2 gap-1.5">
+                <div className="p-2.5 bg-white border-t border-[#D6DCD4] grid grid-cols-2 gap-1.5">
                   {/* Servizi: De Minimis, Rating MCC e Dimensione d'Impresa, aperti dentro la card */}
                   <button
                     id={`btn-services-${company.id}`}
                     type="button"
                     onClick={() => setServicesOpenCompanyId(prev => (prev === company.id ? null : company.id))}
                     aria-expanded={servicesOpenCompanyId === company.id}
-                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] active:bg-[#0F2556] text-white transition shadow-2xs cursor-pointer truncate"
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] active:bg-[#0F1E33] text-white transition shadow-2xs cursor-pointer truncate"
                     title="De Minimis, Rating MCC e Dimensione d'Impresa"
                   >
                     <Calculator className="w-3.5 h-3.5 shrink-0" />
@@ -1253,7 +1253,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                         onViewSimestSimulation(company);
                       }
                     }}
-                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white transition shadow-2xs cursor-pointer truncate"
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white transition shadow-2xs cursor-pointer truncate"
                     title="Visualizza e gestisci le valutazioni SIMEST Fondo 394 per questa azienda"
                   >
                     <TrendingUp className="w-3.5 h-3.5 shrink-0" />
@@ -1267,35 +1267,35 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                   </button>
 
                   {servicesOpenCompanyId === company.id && (
-                    <div className="col-span-2 grid grid-cols-1 gap-1 p-1.5 rounded-lg bg-[#EEF4FD] border border-[#C7D9F8] animate-in fade-in duration-150">
+                    <div className="col-span-2 grid grid-cols-1 gap-1 p-1.5 rounded-lg bg-[#F8F3EA] border border-[#EBD3A0] animate-in fade-in duration-150">
                       <button
                         id={`btn-deminimis-${company.id}`}
                         type="button"
                         onClick={() => { setServicesOpenCompanyId(null); onSelectCompany(company); }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#DDE8FB] text-[#10275A] border border-[#C7D9F8] transition cursor-pointer text-left"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#F3E6C8] text-[#12202F] border border-[#EBD3A0] transition cursor-pointer text-left"
                         title={isCalculated ? 'Visualizza il calcolo De Minimis precedentemente eseguito' : 'Avvia il calcolo De Minimis per questa azienda'}
                       >
-                        {isCalculated ? <Eye className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" /> : <Calculator className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" />}
+                        {isCalculated ? <Eye className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" /> : <Calculator className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />}
                         <span className="truncate">Calcolo De Minimis</span>
                       </button>
                       <button
                         id={`btn-mcc-rating-${company.id}`}
                         type="button"
                         onClick={() => { setServicesOpenCompanyId(null); onViewMccRating && onViewMccRating(company); }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#DDE8FB] text-[#10275A] border border-[#C7D9F8] transition cursor-pointer text-left"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#F3E6C8] text-[#12202F] border border-[#EBD3A0] transition cursor-pointer text-left"
                         title="Visualizza o calcola il Rating Mediocredito Centrale (MCC L. 662/96)"
                       >
-                        <Gauge className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" />
+                        <Gauge className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
                         <span className="truncate">Calcolo Rating MCC</span>
                       </button>
                       <button
                         id={`btn-company-size-${company.id}`}
                         type="button"
                         onClick={() => { setServicesOpenCompanyId(null); onViewCompanySize && onViewCompanySize(company); }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#DDE8FB] text-[#10275A] border border-[#C7D9F8] transition cursor-pointer text-left"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-semibold bg-white hover:bg-[#F3E6C8] text-[#12202F] border border-[#EBD3A0] transition cursor-pointer text-left"
                         title="Visualizza o calcola la Dimensione d'Impresa (Racc. 2003/361/CE) per questa azienda"
                       >
-                        <Ruler className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" />
+                        <Ruler className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
                         <span className="truncate">Calcolo Dimensione d'Impresa</span>
                       </button>
                     </div>
@@ -1318,7 +1318,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                     id={`btn-registry-${company.id}`}
                     type="button"
                     onClick={() => setRegistryCompany(company)}
-                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] transition shadow-2xs cursor-pointer truncate"
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate"
                     title="ATECO, PEC, codice destinatario, sedi e contatti dell'azienda"
                   >
                     <IdCard className="w-3.5 h-3.5 shrink-0" />
@@ -1330,7 +1330,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenDashboard(company)}
-                      className={`${onNewContract && (currentUser.role === 'admin' || currentUser.role === 'consulente') ? '' : 'col-span-2 '}inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] transition shadow-2xs cursor-pointer truncate`}
+                      className={`${onNewContract && (currentUser.role === 'admin' || currentUser.role === 'consulente') ? '' : 'col-span-2 '}inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate`}
                       title="Contratti, progetti e importi dell'azienda"
                     >
                       <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
@@ -1343,7 +1343,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => onNewContract(company)}
-                      className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] transition shadow-2xs cursor-pointer truncate"
+                      className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate"
                       title="Nuovo contratto con questo cliente"
                     >
                       <FileSignature className="w-3.5 h-3.5 shrink-0" />
@@ -1419,7 +1419,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#EAF0FA] text-[#1E4A9A] flex items-center justify-center">
+                <div className="w-8 h-8 rounded-lg bg-[#EBF1F8] text-[#1F3A5F] flex items-center justify-center">
                   <HardHat className="w-4 h-4" />
                 </div>
                 <div>
@@ -1449,14 +1449,14 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                           checked={assigned}
                           disabled={techSaving !== null}
                           onChange={() => toggleTechnician(techCompany, t.id)}
-                          className="w-4 h-4 accent-[#1E4A9A]"
+                          className="w-4 h-4 accent-[#1F3A5F]"
                         />
                         <span className="min-w-0">
                           <span className="block text-xs font-bold text-slate-900 truncate">{t.name || t.email}</span>
                           <span className="block text-[11px] text-slate-400 font-mono truncate">{t.email}{fromProjects ? ' · la vede già da un progetto' : ''}</span>
                         </span>
                       </span>
-                      {techSaving === t.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1E4A9A] shrink-0" />}
+                      {techSaving === t.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F3A5F] shrink-0" />}
                     </label>
                   );
                 })}
@@ -1464,7 +1464,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
               {techError && <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">{techError}</div>}
             </div>
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
-              <button type="button" onClick={() => setTechCompanyId(null)} className="px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white cursor-pointer">Fatto</button>
+              <button type="button" onClick={() => setTechCompanyId(null)} className="px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white cursor-pointer">Fatto</button>
             </div>
           </div>
         </div>

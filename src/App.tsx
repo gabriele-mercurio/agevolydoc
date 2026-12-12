@@ -1802,7 +1802,7 @@ export default function App() {
   };
 
   if (!isAuthResolved) {
-    return <div className="min-h-screen bg-[#0B1D47]" />;
+    return <div className="min-h-screen bg-[#0B1522]" />;
   }
 
   if (!currentUser) {
@@ -1811,10 +1811,10 @@ export default function App() {
 
   if (currentUser.role === 'client' && myClientCompanies.length > 1 && !currentClientCompany) {
     return (
-      <div className="min-h-screen bg-[#0B1D47] flex items-center justify-center p-4">
+      <div className="min-h-screen bg-[#0B1522] flex items-center justify-center p-4">
         <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
           <div>
-            <h1 className="text-lg font-serif font-bold text-[#10275A]">Scegli l'azienda</h1>
+            <h1 className="text-lg font-serif font-bold text-[#12202F]">Scegli l'azienda</h1>
             <p className="text-xs text-slate-500 mt-1">Il tuo account è collegato a più aziende: a quale vuoi accedere?</p>
           </div>
           <div className="space-y-2">
@@ -1823,9 +1823,9 @@ export default function App() {
                 key={c.vat}
                 type="button"
                 onClick={() => chooseClientCompany(c.vat)}
-                className="w-full text-left px-4 py-3 rounded-xl border border-[#D5DDEA] hover:border-[#2F6FD8] hover:bg-[#EEF4FD] cursor-pointer"
+                className="w-full text-left px-4 py-3 rounded-xl border border-[#D6DCD4] hover:border-[#B8862E] hover:bg-[#F8F3EA] cursor-pointer"
               >
-                <span className="block text-sm font-bold text-[#10275A]">{c.name}</span>
+                <span className="block text-sm font-bold text-[#12202F]">{c.name}</span>
                 <span className="block text-[11px] text-slate-500 font-mono">P.IVA {c.vat}</span>
               </button>
             ))}
@@ -2087,7 +2087,7 @@ export default function App() {
   const registryTexts = REGISTRY_TEXTS[activeTab];
 
   return (
-    <div className="min-h-screen bg-[#F1F4F9] text-[#10275A] flex flex-col font-sans selection:bg-[#1E4A9A]/20 selection:text-[#10275A]">
+    <div className="min-h-screen bg-[#F0F2EF] text-[#12202F] flex flex-col font-sans selection:bg-[#1F3A5F]/20 selection:text-[#12202F]">
       {/* Toast Notification */}
       {projectToDelete && (
         <div className="fixed inset-0 z-[70] bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3">
@@ -2110,7 +2110,7 @@ export default function App() {
 
       {notification && (
         <div className="fixed top-4 right-4 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-          <div className="bg-[#10275A] text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-[#2F6FD8]/50 flex items-center gap-2.5">
+          <div className="bg-[#12202F] text-white text-xs font-semibold px-4 py-2.5 rounded-lg shadow-xl border border-[#B8862E]/50 flex items-center gap-2.5">
             <div className={`w-2 h-2 rounded-full ${notification.type === 'error' ? 'bg-rose-400' : notification.type === 'info' ? 'bg-sky-400' : 'bg-[#3C6E47]'} animate-pulse`} />
             <span className="font-sans">{notification.message}</span>
           </div>
@@ -2150,10 +2150,10 @@ export default function App() {
       {/* Main Container View */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 lg:px-6 py-4">
         {currentUser.role === 'client' && myClientCompanies.length > 1 && currentClientCompany && (
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs bg-white border border-[#D5DDEA] rounded-lg px-3 py-2">
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-xs bg-white border border-[#D6DCD4] rounded-lg px-3 py-2">
             <span className="text-slate-500">Azienda:</span>
-            <strong className="text-[#10275A]">{currentClientCompany.name}</strong>
-            <button type="button" onClick={() => chooseClientCompany(undefined)} className="ml-auto font-semibold text-[#1E4A9A] hover:underline cursor-pointer">Cambia azienda</button>
+            <strong className="text-[#12202F]">{currentClientCompany.name}</strong>
+            <button type="button" onClick={() => chooseClientCompany(undefined)} className="ml-auto font-semibold text-[#1F3A5F] hover:underline cursor-pointer">Cambia azienda</button>
           </div>
         )}
         {activeTab === 'companies' && currentUser.role !== 'client' && (
@@ -2360,7 +2360,7 @@ export default function App() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-[#10275A] text-slate-300 text-[11px] border-t border-[#244690] py-3.5 mt-6 print:hidden">
+      <footer className="bg-[#12202F] text-slate-300 text-[11px] border-t border-[#253D57] py-3.5 mt-6 print:hidden">
         <div className="max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
             <span className="font-bold text-white tracking-wide">EdiGest</span>

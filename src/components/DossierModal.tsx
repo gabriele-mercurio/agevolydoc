@@ -232,8 +232,8 @@ export const DossierModal: React.FC<DossierModalProps> = ({
                 <strong className="font-mono text-xs text-blue-950">{formatEuro(simestResult.subsidizedLoanAmount)}</strong>
               </div>
               <div className="p-2 bg-slate-900 text-white rounded-md">
-                <span className="text-[#8FB4F0] text-[9px] block">ESL Totale SIMEST:</span>
-                <strong className="font-mono text-xs text-[#8FB4F0]">{formatEuro(simestResult.totalSimestEsl)}</strong>
+                <span className="text-[#E2B968] text-[9px] block">ESL Totale SIMEST:</span>
+                <strong className="font-mono text-xs text-[#E2B968]">{formatEuro(simestResult.totalSimestEsl)}</strong>
               </div>
             </div>
           </div>

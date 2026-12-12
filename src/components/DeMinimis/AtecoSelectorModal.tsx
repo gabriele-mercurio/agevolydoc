@@ -127,7 +127,7 @@ export const AtecoSelectorModal: React.FC<AtecoSelectorModalProps> = ({
           {suggestedResults.length > 0 && !searchQuery && (
             <div>
               <span className="text-[11px] font-bold text-slate-600 flex items-center gap-1 mb-1">
-                <Sparkles className="w-3 h-3 text-[#2F6FD8]" />
+                <Sparkles className="w-3 h-3 text-[#B8862E]" />
                 Suggeriti per "{companyName}":
               </span>
               <div className="flex flex-wrap gap-1.5">

@@ -41,7 +41,7 @@ const sum = (xs: number[]) => round2(xs.reduce((a, b) => a + b, 0));
 export const STATEMENT_STATUS_LABELS: Record<CompensationStatement['status'], string> = { bozza: 'Bozza', emesso: 'Emesso', pagato: 'Pagato' };
 export const STATEMENT_STATUS_STYLE: Record<CompensationStatement['status'], string> = {
   bozza: 'bg-amber-50 text-amber-800 border-amber-300',
-  emesso: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
+  emesso: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
   pagato: 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]',
 };
 
@@ -157,7 +157,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
 
   const th = 'text-left text-[10px] font-bold uppercase tracking-wider text-slate-500 py-1.5 px-2';
   const td = 'py-1.5 px-2 align-top';
-  const card = 'bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-3';
+  const card = 'bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-3';
 
   // ------------------------------------------------------------------ estratto aperto
   const openStatement = statements.find(s => s.id === openStatementId);
@@ -217,7 +217,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
                     <span className="min-w-0"><span className="font-mono text-slate-500">{itDate(c.at)}</span> · {c.contractNumber} · {c.description}</span>
                     <span className="flex items-center gap-2 shrink-0">
                       <span className="font-mono">{eur(c.amount)}</span>
-                      <button type="button" disabled={busy} onClick={() => run(() => saveStatementDraftCredits(s.id, [...s.creditIds, c.id]))} className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#1E4A9A] hover:underline cursor-pointer"><Plus className="w-3 h-3" /> Aggiungi</button>
+                      <button type="button" disabled={busy} onClick={() => run(() => saveStatementDraftCredits(s.id, [...s.creditIds, c.id]))} className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-[#1F3A5F] hover:underline cursor-pointer"><Plus className="w-3 h-3" /> Aggiungi</button>
                     </span>
                   </div>
                 ))}
@@ -234,7 +234,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
                   disabled={busy || rows.some(r => r.missing) || rows.length === 0}
                   title={rows.some(r => r.missing) ? 'Togli prima i compensi non più maturati' : undefined}
                   onClick={() => { if (window.confirm(`Emettere l'estratto conto di ${s.userName} per ${eur(total)}? Diventa visibile all'utente e non si modifica più.`)) run(() => issueStatement(s.id, rows.map(({ missing, changed, ...i }) => i))); }}
-                  className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-50 cursor-pointer"
                 >
                   {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Emetti
                 </button>
@@ -251,15 +251,15 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2">
-        <Coins className="w-5 h-5 text-[#1E4A9A]" /> Compensi
+      <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2">
+        <Coins className="w-5 h-5 text-[#1F3A5F]" /> Compensi
       </h2>
 
       {/* Piani dei compensi */}
       <div className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Piani dei compensi</p>
-          <button type="button" onClick={openPlanForm} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer">
+          <button type="button" onClick={openPlanForm} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer">
             <Plus className="w-3.5 h-3.5" /> Nuovo piano
           </button>
         </div>
@@ -303,7 +303,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
               {beneficiaries.length === 0 && <tr><td colSpan={6} className="py-4 text-center text-slate-400">Nessun compenso maturato.</td></tr>}
               {beneficiaries.map(b => (
                 <tr key={b.id} className="border-b border-slate-100 hover:bg-slate-50 cursor-pointer" onClick={() => setBeneficiary(b.id === beneficiary ? '' : b.id)}>
-                  <td className={`${td} font-semibold ${b.id === beneficiary ? 'text-[#1E4A9A]' : 'text-slate-800'}`}>{b.name}</td>
+                  <td className={`${td} font-semibold ${b.id === beneficiary ? 'text-[#1F3A5F]' : 'text-slate-800'}`}>{b.name}</td>
                   <td className={`${td} text-right font-mono`}>{eur(b.total)}</td>
                   <td className={`${td} text-right font-mono`}>{b.id === ORGANIZATION_ID ? '—' : eur(b.free)}</td>
                   <td className={`${td} text-right font-mono`}>{b.id === ORGANIZATION_ID ? '—' : eur(b.draft)}</td>
@@ -320,7 +320,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
       <div className={card}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5"><FileText className="w-3.5 h-3.5" /> Estratti conto</p>
-          <button type="button" disabled={usersWithFree.length === 0} onClick={() => { setNewFor(usersWithFree[0] || null); setPicked(freeCreditsOf(usersWithFree[0] || '').map(c => c.id)); setError(null); }} title={usersWithFree.length === 0 ? 'Nessun compenso da assegnare' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white disabled:opacity-50 cursor-pointer">
+          <button type="button" disabled={usersWithFree.length === 0} onClick={() => { setNewFor(usersWithFree[0] || null); setPicked(freeCreditsOf(usersWithFree[0] || '').map(c => c.id)); setError(null); }} title={usersWithFree.length === 0 ? 'Nessun compenso da assegnare' : undefined} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white disabled:opacity-50 cursor-pointer">
             <Plus className="w-3.5 h-3.5" /> Nuovo estratto conto
           </button>
         </div>
@@ -348,13 +348,13 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Compensi maturati</p>
           <div className="flex flex-wrap gap-2">
-            <select value={beneficiary} onChange={e => setBeneficiary(e.target.value)} className="px-2 py-1.5 text-xs border border-[#D5DDEA] rounded-lg bg-white cursor-pointer">
+            <select value={beneficiary} onChange={e => setBeneficiary(e.target.value)} className="px-2 py-1.5 text-xs border border-[#D6DCD4] rounded-lg bg-white cursor-pointer">
               <option value="">Tutti i beneficiari</option>
               {beneficiaries.map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
             </select>
             <label className="relative">
               <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca" className="pl-8 pr-2.5 py-1.5 text-xs border border-[#D5DDEA] rounded-lg bg-white w-44" />
+              <input type="search" value={search} onChange={e => setSearch(e.target.value)} placeholder="Cerca" className="pl-8 pr-2.5 py-1.5 text-xs border border-[#D6DCD4] rounded-lg bg-white w-44" />
             </label>
           </div>
         </div>
@@ -381,7 +381,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
                     <td className={`${td} text-right font-mono`}>{eur(c.amount)}</td>
                     <td className={td}>
                       {st ? (
-                        <button type="button" onClick={() => setOpenStatementId(st.id)} className="text-[#1E4A9A] hover:underline cursor-pointer">{st.number || 'Bozza'}</button>
+                        <button type="button" onClick={() => setOpenStatementId(st.id)} className="text-[#1F3A5F] hover:underline cursor-pointer">{st.number || 'Bozza'}</button>
                       ) : c.beneficiaryId === ORGANIZATION_ID ? '—' : <span className="text-slate-400">Da assegnare</span>}
                     </td>
                   </tr>
@@ -455,7 +455,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
             </div>
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end gap-2">
               <button type="button" onClick={() => setPlanForm(null)} className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annulla</button>
-              <button type="button" disabled={busy} onClick={savePlan} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-50 cursor-pointer">
+              <button type="button" disabled={busy} onClick={savePlan} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-50 cursor-pointer">
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Salva piano
               </button>
             </div>
@@ -482,7 +482,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
               {freeCreditsOf(newFor).map(c => (
                 <label key={c.id} className="flex items-center justify-between gap-2 border border-slate-200 rounded-lg px-2.5 py-1.5 cursor-pointer">
                   <span className="flex items-center gap-2 min-w-0">
-                    <input type="checkbox" checked={picked.includes(c.id)} onChange={() => setPicked(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} className="accent-[#1E4A9A]" />
+                    <input type="checkbox" checked={picked.includes(c.id)} onChange={() => setPicked(p => p.includes(c.id) ? p.filter(x => x !== c.id) : [...p, c.id])} className="accent-[#1F3A5F]" />
                     <span className="min-w-0"><span className="font-mono text-slate-500">{itDate(c.at)}</span> · {c.contractNumber} · {c.description}</span>
                   </span>
                   <span className="font-mono shrink-0">{eur(c.amount)}</span>
@@ -502,7 +502,7 @@ export const CompensationPage: React.FC<CompensationPageProps> = ({ currentUser,
                   setNewFor(null);
                   setOpenStatementId(id);
                 })}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-50 cursor-pointer"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-50 cursor-pointer"
               >
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Crea bozza
               </button>

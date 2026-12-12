@@ -16,7 +16,7 @@ export interface SalesStageInfo {
 // Colori distinti per fase, senza ambra (riservata ad avvisi e stati da verificare).
 export const SALES_STAGES: SalesStageInfo[] = [
   { id: 'prospect', label: 'Prospect', badge: 'bg-slate-100 text-slate-700 border-slate-300', column: 'border-slate-400' },
-  { id: 'lead', label: 'Lead', badge: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]', column: 'border-[#2F6FD8]' },
+  { id: 'lead', label: 'Lead', badge: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]', column: 'border-[#B8862E]' },
   { id: 'negotiation', label: 'Negotiation', badge: 'bg-violet-50 text-violet-800 border-violet-300', column: 'border-violet-500' },
   { id: 'client', label: 'Client', badge: 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]', column: 'border-[#3C6E47]' },
 ];

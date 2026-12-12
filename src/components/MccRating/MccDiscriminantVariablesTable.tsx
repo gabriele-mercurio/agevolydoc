@@ -18,22 +18,22 @@ export const MccDiscriminantVariablesTable: React.FC<MccDiscriminantVariablesTab
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="bg-white border border-[#D5DDEA] rounded-xl shadow-xs overflow-hidden">
+    <div className="bg-white border border-[#D6DCD4] rounded-xl shadow-xs overflow-hidden">
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full p-4 flex items-center justify-between bg-[#F1F4F9]/40 hover:bg-[#F1F4F9]/70 transition-colors text-left cursor-pointer"
+        className="w-full p-4 flex items-center justify-between bg-[#F0F2EF]/40 hover:bg-[#F0F2EF]/70 transition-colors text-left cursor-pointer"
       >
         <div className="flex items-center gap-3">
-          <span className="p-2 bg-[#10275A] text-[#2F6FD8] rounded-lg shadow-2xs">
+          <span className="p-2 bg-[#12202F] text-[#B8862E] rounded-lg shadow-2xs">
             <Layers className="w-4 h-4" />
           </span>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-sm font-serif font-bold text-[#10275A]">
+              <span className="text-sm font-serif font-bold text-[#12202F]">
                 Dettaglio Variabili Discriminanti & Pesi ({sector})
               </span>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1E4A9A]/10 text-[#1E4A9A] border border-[#1E4A9A]/20">
+              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#1F3A5F]/10 text-[#1F3A5F] border border-[#1F3A5F]/20">
                 {variables.length} Indicatori Calcolati
               </span>
             </div>
@@ -44,7 +44,7 @@ export const MccDiscriminantVariablesTable: React.FC<MccDiscriminantVariablesTab
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="text-xs font-mono font-bold text-[#10275A]">
+          <div className="text-xs font-mono font-bold text-[#12202F]">
             Score xb: {economicScoreXb.toFixed(4)} ({economicClass})
           </div>
           {isOpen ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
@@ -52,10 +52,10 @@ export const MccDiscriminantVariablesTable: React.FC<MccDiscriminantVariablesTab
       </button>
 
       {isOpen && (
-        <div className="p-5 border-t border-[#D5DDEA]">
+        <div className="p-5 border-t border-[#D6DCD4]">
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left border border-[#D5DDEA] rounded-lg overflow-hidden">
-              <thead className="bg-[#F1F4F9] text-[#10275A] uppercase font-bold text-[10px] tracking-wider">
+            <table className="w-full text-xs text-left border border-[#D6DCD4] rounded-lg overflow-hidden">
+              <thead className="bg-[#F0F2EF] text-[#12202F] uppercase font-bold text-[10px] tracking-wider">
                 <tr>
                   <th className="p-2.5">Codice</th>
                   <th className="p-2.5">Descrizione Variabile</th>
@@ -65,11 +65,11 @@ export const MccDiscriminantVariablesTable: React.FC<MccDiscriminantVariablesTab
                   <th className="p-2.5 text-right">Contributo Score</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#D5DDEA] bg-white">
+              <tbody className="divide-y divide-[#D6DCD4] bg-white">
                 {variables.map((v, i) => (
-                  <tr key={i} className="hover:bg-[#F1F4F9]/40 transition-colors">
-                    <td className="p-2.5 font-bold font-mono text-[#1E4A9A]">{v.code}</td>
-                    <td className="p-2.5 font-medium text-[#10275A]">
+                  <tr key={i} className="hover:bg-[#F0F2EF]/40 transition-colors">
+                    <td className="p-2.5 font-bold font-mono text-[#1F3A5F]">{v.code}</td>
+                    <td className="p-2.5 font-medium text-[#12202F]">
                       {v.name}
                       {v.preTreatment && (
                         <span className="ml-1 text-[10px] text-slate-500 font-mono">({v.preTreatment})</span>
@@ -78,7 +78,7 @@ export const MccDiscriminantVariablesTable: React.FC<MccDiscriminantVariablesTab
                     <td className="p-2.5 text-right font-mono text-slate-600">
                       {v.rawValue.toFixed(4)}
                     </td>
-                    <td className="p-2.5 text-right font-mono font-bold text-[#10275A]">
+                    <td className="p-2.5 text-right font-mono font-bold text-[#12202F]">
                       {v.treatedValue.toFixed(4)}
                       {v.cap !== undefined && v.floor !== undefined && (
                         <span className="block text-[9px] text-slate-400 font-mono">

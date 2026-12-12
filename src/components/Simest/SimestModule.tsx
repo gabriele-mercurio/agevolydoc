@@ -1087,11 +1087,11 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
           )}
 
       {/* Measure Selection Grid */}
-      <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-xs p-3.5 relative">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 mb-2.5 pb-2.5 border-b border-[#F1F4F9]">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-xs p-3.5 relative">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 mb-2.5 pb-2.5 border-b border-[#F0F2EF]">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <h3 className="text-xs sm:text-sm font-serif font-bold text-[#10275A] flex items-center gap-1.5">
-              <span className="p-1 rounded bg-[#10275A] text-[#2F6FD8]">
+            <h3 className="text-xs sm:text-sm font-serif font-bold text-[#12202F] flex items-center gap-1.5">
+              <span className="p-1 rounded bg-[#12202F] text-[#B8862E]">
                 <TrendingUp className="w-3.5 h-3.5" />
               </span>
               <span>Linea di Intervento SIMEST Fondo 394/81</span>
@@ -1102,7 +1102,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
           <div className="flex items-center gap-2 flex-wrap">
             <div 
               id="simest-official-rate-badge"
-              className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#ECF4EE] border border-[#88B792] text-[#10275A] text-xs shadow-2xs"
+              className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-[#ECF4EE] border border-[#88B792] text-[#12202F] text-xs shadow-2xs"
             >
               <div className="flex items-center gap-1.5">
                 <span className="relative flex h-2 w-2">
@@ -1149,13 +1149,13 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                   isSelected
                     ? 'border-[#3C6E47] bg-[#ECF4EE] ring-1 ring-[#3C6E47]/30 shadow-xs'
                     : isDisabled
-                      ? 'border-[#D5DDEA] bg-[#F1F4F9]/60 opacity-60 cursor-not-allowed'
-                      : 'border-[#D5DDEA] bg-white hover:border-[#1E4A9A]/40 hover:bg-[#F1F4F9]/40 cursor-pointer'
+                      ? 'border-[#D6DCD4] bg-[#F0F2EF]/60 opacity-60 cursor-not-allowed'
+                      : 'border-[#D6DCD4] bg-white hover:border-[#1F3A5F]/40 hover:bg-[#F0F2EF]/40 cursor-pointer'
                 }`}
               >
                 <div>
                   <div className="flex items-center justify-between gap-1">
-                    <span className={`text-xs font-bold ${isSelected ? 'text-[#10275A]' : 'text-slate-800'}`}>
+                    <span className={`text-xs font-bold ${isSelected ? 'text-[#12202F]' : 'text-slate-800'}`}>
                       {meas.title}
                     </span>
                     {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-[#3C6E47] shrink-0" />}
@@ -1172,11 +1172,11 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
 
       {/* When no measure is selected yet */}
       {!isMeasureSelected && (
-        <div className="bg-[#F1F4F9]/60 border border-[#D5DDEA] rounded-xl p-6 text-center space-y-2 shadow-2xs animate-in fade-in duration-200">
-          <div className="w-10 h-10 rounded-xl bg-[#10275A] text-[#2F6FD8] flex items-center justify-center mx-auto shadow-2xs">
+        <div className="bg-[#F0F2EF]/60 border border-[#D6DCD4] rounded-xl p-6 text-center space-y-2 shadow-2xs animate-in fade-in duration-200">
+          <div className="w-10 h-10 rounded-xl bg-[#12202F] text-[#B8862E] flex items-center justify-center mx-auto shadow-2xs">
             <TrendingUp className="w-5 h-5" />
           </div>
-          <h4 className="text-xs sm:text-sm font-serif font-bold text-[#10275A]">
+          <h4 className="text-xs sm:text-sm font-serif font-bold text-[#12202F]">
             Seleziona una Linea di Intervento SIMEST Fondo 394/81
           </h4>
           <p className="text-[11px] text-slate-600 max-w-lg mx-auto leading-relaxed">
@@ -1189,26 +1189,26 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
       {isMeasureSelected && (
         <>
           {/* Selected Measure Overview Details */}
-          <div className="bg-[#10275A] text-white rounded-xl p-3.5 shadow-xs border border-[#1E4A9A]">
+          <div className="bg-[#12202F] text-white rounded-xl p-3.5 shadow-xs border border-[#1F3A5F]">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-[#2F6FD8]">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#B8862E]">
                 Misura Attiva: {currentMeasure.title}
               </span>
-              <p className="text-[11px] text-[#F1F4F9]/80 mt-0.5 leading-relaxed">
+              <p className="text-[11px] text-[#F0F2EF]/80 mt-0.5 leading-relaxed">
                 {currentMeasure.description}
               </p>
             </div>
           </div>
 
       {/* Frame: Parametri di ammissibilità */}
-      <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-xs p-4 space-y-3.5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#F1F4F9]">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-xs p-4 space-y-3.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#F0F2EF]">
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+            <div className="w-7 h-7 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
               <Shield className="w-4 h-4" />
             </div>
             <div>
-              <h4 className="text-xs sm:text-sm font-serif font-bold text-[#10275A] flex items-center gap-1.5">
+              <h4 className="text-xs sm:text-sm font-serif font-bold text-[#12202F] flex items-center gap-1.5">
                 <span>Parametri di ammissibilità alla linea di intervento {currentMeasure.title}</span>
               </h4>
             </div>
@@ -1218,14 +1218,14 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
             type="button"
             id="btn-toggle-eligibility-checkboxes"
             onClick={() => setHideEligibilityCheckboxes(prev => !prev)}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-[#10275A] bg-[#F1F4F9] hover:bg-[#D5DDEA] border border-[#D5DDEA] transition cursor-pointer self-start sm:self-auto shrink-0 select-none shadow-2xs"
+            className="p-1.5 rounded-lg text-slate-600 hover:text-[#12202F] bg-[#F0F2EF] hover:bg-[#D6DCD4] border border-[#D6DCD4] transition cursor-pointer self-start sm:self-auto shrink-0 select-none shadow-2xs"
             aria-label={hideEligibilityCheckboxes ? "Mostra i check box di ammissibilità" : "Nascondi i check box"}
             title={hideEligibilityCheckboxes ? "Mostra i check box di ammissibilità" : "Nascondi i check box"}
           >
             {hideEligibilityCheckboxes ? (
-              <ChevronDown className="w-4 h-4 text-[#10275A]" />
+              <ChevronDown className="w-4 h-4 text-[#12202F]" />
             ) : (
-              <ChevronUp className="w-4 h-4 text-[#10275A]" />
+              <ChevronUp className="w-4 h-4 text-[#12202F]" />
             )}
           </button>
         </div>
@@ -1238,16 +1238,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
               <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                 input.ca1_legalActiveDurc
                   ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                  : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                  : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
               }`}>
                 <input
                   type="checkbox"
                   id="checkbox-ca1"
                   checked={Boolean(input.ca1_legalActiveDurc)}
                   onChange={e => handleFieldChange('ca1_legalActiveDurc', e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                 />
-                <div className="text-xs text-[#10275A] leading-snug">
+                <div className="text-xs text-[#12202F] leading-snug">
                   L'azienda ha sede legale e operativa in Italia, è attiva e regolarmente iscritta al Registro delle Imprese, non è soggetta a procedure fallimentari, ha il DURC regolare e non è morosa verso Simest
                 </div>
               </label>
@@ -1256,16 +1256,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
               <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                 input.ca2_financialStatements2Years
                   ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                  : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                  : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
               }`}>
                 <input
                   type="checkbox"
                   id="checkbox-ca2"
                   checked={Boolean(input.ca2_financialStatements2Years)}
                   onChange={e => handleFieldChange('ca2_financialStatements2Years', e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                 />
-                <div className="text-xs text-[#10275A] leading-snug">
+                <div className="text-xs text-[#12202F] leading-snug">
                   {isFiereEventiMeasure
                     ? "L'azienda ha depositato almeno 1 bilancio riferito ad 1 esercizio completo"
                     : "L'azienda ha depositato almeno 2 bilanci riferiti a 2 esercizi completi"}
@@ -1276,16 +1276,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
               <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                 input.ca3_catastrophePolicy
                   ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                  : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                  : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
               }`}>
                 <input
                   type="checkbox"
                   id="checkbox-ca3"
                   checked={Boolean(input.ca3_catastrophePolicy)}
                   onChange={e => handleFieldChange('ca3_catastrophePolicy', e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                 />
-                <div className="text-xs text-[#10275A] leading-snug">
+                <div className="text-xs text-[#12202F] leading-snug">
                   L'azienda ha assolto l'obbligo di stipula di una Polizza Catastrofale
                 </div>
               </label>
@@ -1294,16 +1294,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
               <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                 input.ca_mcc_scoring_lte_9
                   ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                  : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                  : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
               }`}>
                 <input
                   type="checkbox"
                   id="checkbox-ca-mcc-scoring-lte-9"
                   checked={Boolean(input.ca_mcc_scoring_lte_9)}
                   onChange={e => handleFieldChange('ca_mcc_scoring_lte_9', e.target.checked)}
-                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                  className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                 />
-                <div className="text-xs text-[#10275A] leading-snug">
+                <div className="text-xs text-[#12202F] leading-snug">
                   {usesFiereStyleRules
                     ? "L'azienda non si trova in difficoltà ai sensi del Regolamento UE 651/2014 ed ha un Rating MCC non superiore a 9"
                     : "L'azienda non rientra in una classe di scoring MCC superiore a 9"}
@@ -1316,16 +1316,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                 <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                   input.ca_ecommerce_min_revenue_threshold
                     ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                    : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                    : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                 }`}>
                   <input
                     type="checkbox"
                     id="checkbox-ca-ecommerce-min-revenue-threshold"
                     checked={Boolean(input.ca_ecommerce_min_revenue_threshold)}
                     onChange={e => handleFieldChange('ca_ecommerce_min_revenue_threshold', e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                    className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                   />
-                  <div className="text-xs text-[#10275A] leading-snug">
+                  <div className="text-xs text-[#12202F] leading-snug">
                     Il fatturato medio degli ultimi 2 esercizi consente di raggiungere l'importo minimo di spesa della misura (€ {(currentMeasure.minAmount || 10000).toLocaleString('it-IT')}), pari ad un fatturato medio di almeno € {(result.minRevenueThreshold || 50000).toLocaleString('it-IT')}
                   </div>
                 </label>
@@ -1337,16 +1337,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                   <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                     input.ca_inserimento_mercati_italian_goods
                       ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                      : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                      : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                   }`}>
                     <input
                       type="checkbox"
                       id="checkbox-ca-inserimento-mercati-italian-goods"
                       checked={Boolean(input.ca_inserimento_mercati_italian_goods)}
                       onChange={e => handleFieldChange('ca_inserimento_mercati_italian_goods', e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                     />
-                    <div className="text-xs text-[#10275A] leading-snug">
+                    <div className="text-xs text-[#12202F] leading-snug">
                       Il progetto ha ad oggetto prevalentemente beni e/o servizi dell'Impresa prodotti in Italia o distribuiti con marchio italiano registrato o in fase di registrazione
                     </div>
                   </label>
@@ -1354,16 +1354,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                   <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                     input.ca_inserimento_mercati_no_pure_trading
                       ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                      : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                      : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                   }`}>
                     <input
                       type="checkbox"
                       id="checkbox-ca-inserimento-mercati-no-pure-trading"
                       checked={Boolean(input.ca_inserimento_mercati_no_pure_trading)}
                       onChange={e => handleFieldChange('ca_inserimento_mercati_no_pure_trading', e.target.checked)}
-                      className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                      className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                     />
-                    <div className="text-xs text-[#10275A] leading-snug">
+                    <div className="text-xs text-[#12202F] leading-snug">
                       Il progetto non riguarda operazioni di mero trading commerciale, ovvero programmi che non prevedano il transito in Italia, di beni oggetto di commercializzazione nel Paese Estero, di prodotti interamente realizzati in Paesi extra UE anche se distribuiti con marchio di imprese italiane
                     </div>
                   </label>
@@ -1375,8 +1375,8 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                 dedicate per Competitività America Latina) - non applicabili alla misura Fiere ed
                 Eventi Internazionali, dove i 4 check precedenti sono gli unici richiesti (tutti in AND). */}
             {!usesFiereStyleRules && (
-              <div className="pt-2 border-t border-[#F1F4F9] space-y-2">
-                <p className="text-xs font-semibold text-[#10275A]">
+              <div className="pt-2 border-t border-[#F0F2EF] space-y-2">
+                <p className="text-xs font-semibold text-[#12202F]">
                   L'azienda deve inoltre soddisfare almeno una delle seguenti condizioni:
                 </p>
 
@@ -1387,16 +1387,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                       <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                         input.ca_latam_investment_plan_30
                           ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                          : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                          : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                       }`}>
                         <input
                           type="checkbox"
                           id="checkbox-ca-latam-investment-plan"
                           checked={Boolean(input.ca_latam_investment_plan_30)}
                           onChange={e => handleFieldChange('ca_latam_investment_plan_30', e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                         />
-                        <div className="text-xs text-[#10275A] leading-snug">
+                        <div className="text-xs text-[#12202F] leading-snug">
                           L'azienda ha un piano di Investimenti per almeno il 30% dell'importo ammissibile da rendicontare {latamRegion.locative}
                         </div>
                       </label>
@@ -1408,7 +1408,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                       <div className={`rounded-lg border p-2.5 transition ${
                         input.ca_latam_export_5_percent && isLatamExportSubConditionEligible
                           ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                          : 'border-[#D5DDEA] bg-[#F1F4F9]/40'
+                          : 'border-[#D6DCD4] bg-[#F0F2EF]/40'
                       }`}>
                         <label className="flex items-start gap-3 cursor-pointer">
                           <input
@@ -1416,14 +1416,14 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                             id="checkbox-ca-latam-export-5-percent"
                             checked={Boolean(input.ca_latam_export_5_percent)}
                             onChange={e => handleFieldChange('ca_latam_export_5_percent', e.target.checked)}
-                            className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                            className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                           />
-                          <div className="text-xs text-[#10275A] leading-snug">
+                          <div className="text-xs text-[#12202F] leading-snug">
                             L'azienda ha un Fatturato Export di almeno il 5% con riferimento all'ultimo esercizio
                           </div>
                         </label>
 
-                        <div className="text-[11px] font-semibold text-[#10275A] pl-7 py-1">e</div>
+                        <div className="text-[11px] font-semibold text-[#12202F] pl-7 py-1">e</div>
 
                         <div className="flex items-start gap-3 cursor-not-allowed">
                           <input
@@ -1431,40 +1431,40 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                             checked={isLatamExportSubConditionEligible}
                             disabled
                             readOnly
-                            className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-not-allowed opacity-80"
+                            className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-not-allowed opacity-80"
                           />
-                          <div className="text-xs font-semibold text-[#10275A] leading-snug">
+                          <div className="text-xs font-semibold text-[#12202F] leading-snug">
                             L'azienda soddisfa almeno una delle seguenti condizioni:
                           </div>
                         </div>
 
                         <div className="space-y-1.5 pt-2 pl-1">
-                          <label className="flex items-start gap-2 cursor-pointer select-none text-[11px] text-[#10275A]">
+                          <label className="flex items-start gap-2 cursor-pointer select-none text-[11px] text-[#12202F]">
                             <input
                               type="checkbox"
                               checked={Boolean(input.ca_latam_stable_presence)}
                               onChange={e => handleFieldChange('ca_latam_stable_presence', e.target.checked)}
-                              className="mt-0.5 w-3.5 h-3.5 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                              className="mt-0.5 w-3.5 h-3.5 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                             />
                             <span>L'azienda è stabilmente presente {latamRegion.locative}</span>
                           </label>
 
-                          <label className="flex items-start gap-2 cursor-pointer select-none text-[11px] text-[#10275A]">
+                          <label className="flex items-start gap-2 cursor-pointer select-none text-[11px] text-[#12202F]">
                             <input
                               type="checkbox"
                               checked={Boolean(input.ca_latam_export_2_percent)}
                               onChange={e => handleFieldChange('ca_latam_export_2_percent', e.target.checked)}
-                              className="mt-0.5 w-3.5 h-3.5 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                              className="mt-0.5 w-3.5 h-3.5 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                             />
                             <span>L'azienda ha un Fatturato Export di almeno il 2% {latamRegion.toward}</span>
                           </label>
 
-                          <label className="flex items-start gap-2 cursor-pointer select-none text-[11px] text-[#10275A]">
+                          <label className="flex items-start gap-2 cursor-pointer select-none text-[11px] text-[#12202F]">
                             <input
                               type="checkbox"
                               checked={Boolean(input.ca_latam_import_2_percent)}
                               onChange={e => handleFieldChange('ca_latam_import_2_percent', e.target.checked)}
-                              className="mt-0.5 w-3.5 h-3.5 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                              className="mt-0.5 w-3.5 h-3.5 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                             />
                             <span>L'azienda importa {latamRegion.from} per almeno il 2% del proprio fatturato</span>
                           </label>
@@ -1477,16 +1477,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                       <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                         input.ca_latam_supply_chain_10_percent
                           ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                          : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                          : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                       }`}>
                         <input
                           type="checkbox"
                           id="checkbox-ca-latam-supply-chain-10-percent"
                           checked={Boolean(input.ca_latam_supply_chain_10_percent)}
                           onChange={e => handleFieldChange('ca_latam_supply_chain_10_percent', e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                         />
-                        <div className="text-xs text-[#10275A] leading-snug">
+                        <div className="text-xs text-[#12202F] leading-snug">
                           L'azienda ha un Fatturato di almeno il 10% verso aziende che rispettano le condizioni di cui al punto precedente
                         </div>
                       </label>
@@ -1497,16 +1497,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                       <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                         input.ca4_export10Percent
                           ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                          : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                          : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                       }`}>
                         <input
                           type="checkbox"
                           id="checkbox-ca4"
                           checked={Boolean(input.ca4_export10Percent)}
                           onChange={e => handleFieldChange('ca4_export10Percent', e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                         />
-                        <div className="text-xs text-[#10275A] leading-snug">
+                        <div className="text-xs text-[#12202F] leading-snug">
                           L'azienda ha un Fatturato Export di almeno il 10% con riferimento all'ultimo esercizio
                         </div>
                       </label>
@@ -1515,16 +1515,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                       <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                         input.ca5_export3PercentEnergyAi
                           ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                          : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                          : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                       }`}>
                         <input
                           type="checkbox"
                           id="checkbox-ca5"
                           checked={Boolean(input.ca5_export3PercentEnergyAi)}
                           onChange={e => handleFieldChange('ca5_export3PercentEnergyAi', e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                         />
-                        <div className="text-xs text-[#10275A] leading-snug">
+                        <div className="text-xs text-[#12202F] leading-snug">
                           L'azienda ha un Fatturato Export di almeno il 3% con riferimento all'ultimo esercizio ed è un Impresa Energivora o ha intrapreso percorsi di efficientamento energetico o si impegna a destinare il 100% delle risorse a progetti di AI
                         </div>
                       </label>
@@ -1533,16 +1533,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                       <label className={`flex items-start gap-3 p-2.5 rounded-lg border transition cursor-pointer ${
                         input.ca6_supplyChainExport10Percent
                           ? 'border-[#88B792] bg-[#ECF4EE]/40'
-                          : 'border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] hover:border-[#1E4A9A]/40'
+                          : 'border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] hover:border-[#1F3A5F]/40'
                       }`}>
                         <input
                           type="checkbox"
                           id="checkbox-ca6"
                           checked={Boolean(input.ca6_supplyChainExport10Percent)}
                           onChange={e => handleFieldChange('ca6_supplyChainExport10Percent', e.target.checked)}
-                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                         />
-                        <div className="text-xs text-[#10275A] leading-snug">
+                        <div className="text-xs text-[#12202F] leading-snug">
                           L'azienda ha un Fatturato di almeno il 10% con riferimento all'ultimo esercizio verso una o più imprese esportatrici ciascuna delle quali abbia realizzato un Fatturato Export di almeno il 3% nell'ultimo esercizio
                         </div>
                       </label>
@@ -1555,7 +1555,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
         )}
 
         {/* Alert di Esito Ammissibilità Parametri Generali & Accesso */}
-        <div className={!hideEligibilityCheckboxes ? "pt-2 border-t border-[#F1F4F9]" : ""}>
+        <div className={!hideEligibilityCheckboxes ? "pt-2 border-t border-[#F0F2EF]" : ""}>
           {isCompanyEligible ? (
             <div className="flex items-center gap-2.5 p-3 rounded-lg bg-[#ECF4EE] border border-[#88B792] text-[#3C6E47] shadow-xs">
               <CheckCircle2 className="w-5 h-5 text-[#3C6E47] shrink-0" />
@@ -1609,15 +1609,15 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
       ) : (
         <>
           {/* FRAME "Parametri e limiti" A TUTTA PAGINA (FULL WIDTH) */}
-          <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-sm p-4 sm:p-5 space-y-5">
+          <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-sm p-4 sm:p-5 space-y-5">
             {/* Header del Frame */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#D5DDEA]">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#D6DCD4]">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+                <div className="w-8 h-8 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="text-sm sm:text-base font-serif font-bold text-[#10275A]">
+                  <h3 className="text-sm sm:text-base font-serif font-bold text-[#12202F]">
                     Parametri e limiti
                   </h3>
                 </div>
@@ -1625,10 +1625,10 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
             </div>
 
             {/* FRAME INFORMATIVO (Sintesi Indicatori e Limiti Operativi) */}
-            <div className="rounded-xl bg-[#F1F4F9]/60 border border-[#D5DDEA] p-3.5 sm:p-4 space-y-3">
+            <div className="rounded-xl bg-[#F0F2EF]/60 border border-[#D6DCD4] p-3.5 sm:p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 text-xs font-bold text-[#10275A] uppercase tracking-wider">
-                  <Info className="w-4 h-4 text-[#1E4A9A]" />
+                <div className="flex items-center gap-1.5 text-xs font-bold text-[#12202F] uppercase tracking-wider">
+                  <Info className="w-4 h-4 text-[#1F3A5F]" />
                   <span>Quadro Informativo & Limiti Operativi</span>
                 </div>
               </div>
@@ -1637,7 +1637,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                   degli altri indicatori per evitare che il suo doppio ingombro rompa
                   l'allineamento delle colonne ad alcune larghezze di schermo) */}
               <div className="p-3.5 rounded-lg bg-white border border-[#88B792] shadow-xs ring-1 ring-[#3C6E47]/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                <span className="text-[11px] font-bold text-[#10275A] uppercase tracking-wide flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-[#12202F] uppercase tracking-wide flex items-center gap-1.5">
                   <Wallet className="w-4 h-4 text-[#3C6E47]" />
                   Importo massimo finanziabile
                 </span>
@@ -1649,7 +1649,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                   }`}>
                     {maxFinanziabileIsCapped ? 'nei limiti massimi della normativa' : `${maxFinanziabilePercent}% Fatturato`}
                   </span>
-                  <span className="text-xl sm:text-2xl font-black text-[#10275A] font-mono tracking-tight">
+                  <span className="text-xl sm:text-2xl font-black text-[#12202F] font-mono tracking-tight">
                     {maxFinanziabileAmount > 0 ? formatEuro(maxFinanziabileAmount) : '€ 0'}
                   </span>
                 </div>
@@ -1660,23 +1660,23 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5">
 
                 {/* 2. % massima Fondo Perduto */}
-                <div className="p-3 rounded-lg bg-white border border-[#D5DDEA] shadow-xs flex flex-col justify-center">
+                <div className="p-3 rounded-lg bg-white border border-[#D6DCD4] shadow-xs flex flex-col justify-center">
                   <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block mb-1 flex items-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#B8862E]" />
                     % max Fondo Perduto
                   </span>
-                  <div className="text-xl font-black text-[#10275A] font-mono my-1">
+                  <div className="text-xl font-black text-[#12202F] font-mono my-1">
                     {normativeMaxGrant > 0 ? `${normativeMaxGrant}%` : '0%'}
                   </div>
                 </div>
 
                 {/* 3. Importo massimo cofinanziamento */}
-                <div className="p-3 rounded-lg bg-white border border-[#9CBDF2] shadow-xs ring-1 ring-[#2F6FD8]/20 flex flex-col justify-center">
-                  <span className="text-[11px] font-bold text-[#2F6FD8] uppercase tracking-wide block mb-1 flex items-center gap-1">
-                    <Coins className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                <div className="p-3 rounded-lg bg-white border border-[#DEBA78] shadow-xs ring-1 ring-[#B8862E]/20 flex flex-col justify-center">
+                  <span className="text-[11px] font-bold text-[#B8862E] uppercase tracking-wide block mb-1 flex items-center gap-1">
+                    <Coins className="w-3.5 h-3.5 text-[#B8862E]" />
                     Importo max cofinanziamento
                   </span>
-                  <div className="text-xl font-black text-[#10275A] font-mono my-1">
+                  <div className="text-xl font-black text-[#12202F] font-mono my-1">
                     {formatEuro(maxCofinancingAmount)}
                   </div>
                 </div>
@@ -1685,16 +1685,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                     Eventi Internazionali né a Competitività America Latina (nessuna ripartizione per
                     categoria di spesa "transizione digitale/ecologica" prevista da questa misura) */}
                 {!usesFiereStyleRules && !isLatamStyleMeasure && (
-                  <div className="p-3 rounded-lg bg-white border border-[#D5DDEA] shadow-xs flex flex-col justify-center">
+                  <div className="p-3 rounded-lg bg-white border border-[#D6DCD4] shadow-xs flex flex-col justify-center">
                     <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block mb-1 flex items-center gap-1">
                       <Leaf className="w-3.5 h-3.5 text-[#3C6E47]" />
                       % Transizione Dig./Ecol.
                     </span>
-                    <div className="text-xl font-black text-[#10275A] font-mono my-1">
+                    <div className="text-xl font-black text-[#12202F] font-mono my-1">
                       {transitionPercentage}
                     </div>
                     {transitionNote && (
-                      <span className="text-[10px] font-semibold text-[#1E4A9A] bg-[#F1F4F9] border border-[#D5DDEA] px-1.5 py-0.5 rounded self-start">
+                      <span className="text-[10px] font-semibold text-[#1F3A5F] bg-[#F0F2EF] border border-[#D6DCD4] px-1.5 py-0.5 rounded self-start">
                         {transitionNote}
                       </span>
                     )}
@@ -1703,16 +1703,16 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
 
                 {/* 5. Limite finanziamento a controllate - non applicabile a Fiere ed Eventi Internazionali */}
                 {!usesFiereStyleRules && (
-                  <div className="p-3 rounded-lg bg-white border border-[#D5DDEA] shadow-xs flex flex-col justify-center">
+                  <div className="p-3 rounded-lg bg-white border border-[#D6DCD4] shadow-xs flex flex-col justify-center">
                     <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block mb-1 flex items-center gap-1">
-                      <Building2 className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                      <Building2 className="w-3.5 h-3.5 text-[#1F3A5F]" />
                       Limite finanziamento a controllate
                     </span>
-                    <div className="text-xl font-black text-[#10275A] font-mono my-1">
+                    <div className="text-xl font-black text-[#12202F] font-mono my-1">
                       {subsidiariesLimit}
                     </div>
                     {subsidiariesLimitNote && (
-                      <span className="text-[10px] font-semibold text-[#1E4A9A] bg-[#F1F4F9] border border-[#D5DDEA] px-1.5 py-0.5 rounded self-start">
+                      <span className="text-[10px] font-semibold text-[#1F3A5F] bg-[#F0F2EF] border border-[#D6DCD4] px-1.5 py-0.5 rounded self-start">
                         {subsidiariesLimitNote}
                       </span>
                     )}
@@ -1720,12 +1720,12 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                 )}
 
                 {/* 6. Durata massima finanziamento */}
-                <div className="p-3 rounded-lg bg-white border border-[#D5DDEA] shadow-xs flex flex-col justify-center">
+                <div className="p-3 rounded-lg bg-white border border-[#D6DCD4] shadow-xs flex flex-col justify-center">
                   <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block mb-1 flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                    <Clock className="w-3.5 h-3.5 text-[#1F3A5F]" />
                     Durata massima finanziamento
                   </span>
-                  <div className="text-xl font-black text-[#10275A] font-mono my-1">
+                  <div className="text-xl font-black text-[#12202F] font-mono my-1">
                     {isInserimentoMercatiMeasure
                       ? (input.ca_fiere_usa_interests ? '8 anni' : '6 anni')
                       : usesFiereStyleRules
@@ -1737,25 +1737,25 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                 </div>
 
                 {/* 7. Esenzione garanzie */}
-                <div className="p-3 rounded-lg bg-white border border-[#D5DDEA] shadow-xs flex flex-col justify-center">
+                <div className="p-3 rounded-lg bg-white border border-[#D6DCD4] shadow-xs flex flex-col justify-center">
                   <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block mb-1 flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#1F3A5F]" />
                     Esenzione garanzie
                   </span>
                   <div className={`text-xl font-black font-mono my-1 ${
-                    effectiveGuaranteeExempt ? 'text-[#3C6E47]' : 'text-[#10275A]'
+                    effectiveGuaranteeExempt ? 'text-[#3C6E47]' : 'text-[#12202F]'
                   }`}>
                     {effectiveGuaranteeExempt ? 'SÌ' : 'NO'}
                   </div>
                 </div>
 
                 {/* 8. % anticipo */}
-                <div className="p-3 rounded-lg bg-white border border-[#D5DDEA] shadow-xs flex flex-col justify-center">
+                <div className="p-3 rounded-lg bg-white border border-[#D6DCD4] shadow-xs flex flex-col justify-center">
                   <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide block mb-1 flex items-center gap-1">
-                    <Percent className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                    <Percent className="w-3.5 h-3.5 text-[#1F3A5F]" />
                     % anticipo
                   </span>
-                  <div className="text-xl font-black text-[#10275A] font-mono my-1">
+                  <div className="text-xl font-black text-[#12202F] font-mono my-1">
                     {effectiveAdvance50Percent ? '50%' : '25%'}
                   </div>
                 </div>
@@ -1765,23 +1765,23 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
 
             {/* SEZIONE INPUT PARAMETRI AZIENDALI & FINANZIARI (A TUTTA PAGINA) */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-1.5 border-b border-[#D5DDEA]">
-                <h4 className="text-xs font-serif font-bold uppercase tracking-wider text-[#10275A] flex items-center gap-1.5">
-                  <Scale className="w-4 h-4 text-[#10275A]" />
+              <div className="flex items-center justify-between pb-1.5 border-b border-[#D6DCD4]">
+                <h4 className="text-xs font-serif font-bold uppercase tracking-wider text-[#12202F] flex items-center gap-1.5">
+                  <Scale className="w-4 h-4 text-[#12202F]" />
                   Dati Economici e Parametri di Configurazione
                 </h4>
                 <button
                   type="button"
                   id="btn-toggle-economic-data"
                   onClick={() => setHideEconomicData(prev => !prev)}
-                  className="p-1.5 rounded-lg text-slate-600 hover:text-[#10275A] bg-[#F1F4F9] hover:bg-[#D5DDEA] border border-[#D5DDEA] transition cursor-pointer shrink-0 select-none shadow-2xs"
+                  className="p-1.5 rounded-lg text-slate-600 hover:text-[#12202F] bg-[#F0F2EF] hover:bg-[#D6DCD4] border border-[#D6DCD4] transition cursor-pointer shrink-0 select-none shadow-2xs"
                   aria-label={hideEconomicData ? "Mostra dati economici e parametri di configurazione" : "Nascondi dati economici e parametri di configurazione"}
                   title={hideEconomicData ? "Mostra dati economici e parametri di configurazione" : "Nascondi dati economici e parametri di configurazione"}
                 >
                   {hideEconomicData ? (
-                    <ChevronDown className="w-4 h-4 text-[#10275A]" />
+                    <ChevronDown className="w-4 h-4 text-[#12202F]" />
                   ) : (
-                    <ChevronUp className="w-4 h-4 text-[#10275A]" />
+                    <ChevronUp className="w-4 h-4 text-[#12202F]" />
                   )}
                 </button>
               </div>
@@ -1797,7 +1797,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                     {/* 1a. Fatturato ultimo esercizio (t) */}
                     <div>
                       <div className="flex items-center justify-between mb-1 gap-1 flex-wrap">
-                        <label className="block text-[11px] font-semibold text-[#10275A]">
+                        <label className="block text-[11px] font-semibold text-[#12202F]">
                           Fatturato Ultimo Esercizio (€) *
                         </label>
                         {latestMccAnalysis !== null && (
@@ -1811,12 +1811,12 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                               }
                             }}
                             disabled={latestMccRevenueT === null}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E4A9A] hover:text-[#10275A] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1F3A5F] hover:text-[#12202F] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             title={latestMccRevenueT !== null
                               ? `Aggiorna con A.1 Ricavi vendite esercizio t calcolo MCC (${formatEuro(latestMccRevenueT)})`
                               : "Dato A.1 Ricavi vendite esercizio t non disponibile nel calcolo MCC"}
                           >
-                            <RefreshCw className="w-3 h-3 text-[#1E4A9A] shrink-0" />
+                            <RefreshCw className="w-3 h-3 text-[#1F3A5F] shrink-0" />
                             <span>Aggiorna dal calcolo MCC</span>
                           </button>
                         )}
@@ -1829,14 +1829,14 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                           onChangeInput({ ...input, revenueYearT: val !== undefined ? val : 0, annualRevenueAvg: avg });
                         }}
                         placeholder="es. 1.500.000"
-                        className="w-full px-3 py-2 rounded-lg border border-[#D5DDEA] text-xs font-mono font-medium focus:ring-2 focus:ring-[#1E4A9A]/20 focus:border-[#1E4A9A] outline-none shadow-2xs bg-white text-[#10275A]"
+                        className="w-full px-3 py-2 rounded-lg border border-[#D6DCD4] text-xs font-mono font-medium focus:ring-2 focus:ring-[#1F3A5F]/20 focus:border-[#1F3A5F] outline-none shadow-2xs bg-white text-[#12202F]"
                       />
                     </div>
 
                     {/* 1b. Fatturato penultimo esercizio (t-1) */}
                     <div>
                       <div className="flex items-center justify-between mb-1 gap-1 flex-wrap">
-                        <label className="block text-[11px] font-semibold text-[#10275A]">
+                        <label className="block text-[11px] font-semibold text-[#12202F]">
                           Fatturato Penultimo Esercizio (€)
                         </label>
                         {latestMccAnalysis !== null && !input.hasSingleYearBalance && (
@@ -1850,12 +1850,12 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                               }
                             }}
                             disabled={latestMccRevenueTMinus1 === null}
-                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E4A9A] hover:text-[#10275A] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1F3A5F] hover:text-[#12202F] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                             title={latestMccRevenueTMinus1 !== null
                               ? `Aggiorna con A.1 Ricavi vendite esercizio t-1 calcolo MCC (${formatEuro(latestMccRevenueTMinus1)})`
                               : "Dato A.1 Ricavi vendite esercizio t-1 non disponibile nel calcolo MCC"}
                           >
-                            <RefreshCw className="w-3 h-3 text-[#1E4A9A] shrink-0" />
+                            <RefreshCw className="w-3 h-3 text-[#1F3A5F] shrink-0" />
                             <span>Aggiorna dal calcolo MCC</span>
                           </button>
                         )}
@@ -1869,13 +1869,13 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                         }}
                         placeholder="es. 1.400.000"
                         disabled={Boolean(input.hasSingleYearBalance)}
-                        className="w-full px-3 py-2 rounded-lg border border-[#D5DDEA] text-xs font-mono font-medium focus:ring-2 focus:ring-[#1E4A9A]/20 focus:border-[#1E4A9A] outline-none shadow-2xs bg-white text-[#10275A] disabled:bg-[#F1F4F9] disabled:text-slate-400 disabled:cursor-not-allowed"
+                        className="w-full px-3 py-2 rounded-lg border border-[#D6DCD4] text-xs font-mono font-medium focus:ring-2 focus:ring-[#1F3A5F]/20 focus:border-[#1F3A5F] outline-none shadow-2xs bg-white text-[#12202F] disabled:bg-[#F0F2EF] disabled:text-slate-400 disabled:cursor-not-allowed"
                       />
                     </div>
 
                     {/* 1c. Fatturato medio ultimi 2 esercizi (calcolato, sola lettura) */}
                     <div>
-                      <label className="block text-[11px] font-semibold text-[#10275A] mb-1">
+                      <label className="block text-[11px] font-semibold text-[#12202F] mb-1">
                         Fatturato Medio Ultimi 2 Esercizi (€)
                       </label>
                       <FormattedNumberInput
@@ -1883,13 +1883,13 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                         value={input.annualRevenueAvg || undefined}
                         onChange={() => {}}
                         disabled
-                        className="w-full px-3 py-2 rounded-lg border border-[#D5DDEA] text-xs font-mono font-medium outline-none shadow-2xs bg-[#F1F4F9] text-[#10275A] cursor-not-allowed"
+                        className="w-full px-3 py-2 rounded-lg border border-[#D6DCD4] text-xs font-mono font-medium outline-none shadow-2xs bg-[#F0F2EF] text-[#12202F] cursor-not-allowed"
                       />
                     </div>
 
                     {/* 1d. Checkbox: azienda con un solo bilancio */}
                     <div className="sm:col-span-2 lg:col-span-3">
-                      <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[#D5DDEA] bg-[#F1F4F9]/40 hover:bg-[#F1F4F9] transition cursor-pointer">
+                      <label className="flex items-start gap-2.5 p-2.5 rounded-lg border border-[#D6DCD4] bg-[#F0F2EF]/40 hover:bg-[#F0F2EF] transition cursor-pointer">
                         <input
                           type="checkbox"
                           id="checkbox-single-year-balance"
@@ -1904,9 +1904,9 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                               onChangeInput({ ...input, hasSingleYearBalance: false, annualRevenueAvg: avg });
                             }
                           }}
-                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D5DDEA] shrink-0 cursor-pointer"
+                          className="mt-0.5 w-4 h-4 rounded text-[#3C6E47] focus:ring-[#3C6E47] border-[#D6DCD4] shrink-0 cursor-pointer"
                         />
-                        <div className="text-xs text-[#10275A] leading-snug">
+                        <div className="text-xs text-[#12202F] leading-snug">
                           L'azienda dispone di un solo bilancio riferito ad un esercizio completo
                         </div>
                       </label>
@@ -1915,7 +1915,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                 ) : (
                   <div>
                     <div className="flex items-center justify-between mb-1 gap-1 flex-wrap">
-                      <label className="block text-[11px] font-semibold text-[#10275A]">
+                      <label className="block text-[11px] font-semibold text-[#12202F]">
                         Fatturato Medio Ultimi 2 Esercizi (€) *
                       </label>
                       {latestMccAnalysis !== null && (
@@ -1928,12 +1928,12 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                             }
                           }}
                           disabled={latestMccAverageRevenue === null}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E4A9A] hover:text-[#10275A] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1F3A5F] hover:text-[#12202F] hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                           title={latestMccAverageRevenue !== null
                             ? `Aggiorna con la media A.1 Ricavi vendite calcolo MCC (${formatEuro(latestMccAverageRevenue)})`
                             : "Dati A.1 Ricavi vendite non disponibili nel calcolo MCC"}
                         >
-                          <RefreshCw className="w-3 h-3 text-[#1E4A9A] shrink-0" />
+                          <RefreshCw className="w-3 h-3 text-[#1F3A5F] shrink-0" />
                           <span>Aggiorna ai dati dell'ultimo calcolo MCC</span>
                         </button>
                       )}
@@ -1945,7 +1945,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                         onChange={val => handleFieldChange('annualRevenueAvg', val !== undefined ? val : 0)}
                         placeholder="es. 1.500.000"
                         min={hasMinRevenueThresholdValue ? (result.minRevenueThreshold || undefined) : undefined}
-                        className="w-full px-3 py-2 rounded-lg border border-[#D5DDEA] text-xs font-mono font-medium focus:ring-2 focus:ring-[#1E4A9A]/20 focus:border-[#1E4A9A] outline-none shadow-2xs bg-white text-[#10275A]"
+                        className="w-full px-3 py-2 rounded-lg border border-[#D6DCD4] text-xs font-mono font-medium focus:ring-2 focus:ring-[#1F3A5F]/20 focus:border-[#1F3A5F] outline-none shadow-2xs bg-white text-[#12202F]"
                       />
                     </div>
                   </div>
@@ -1954,7 +1954,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                 {/* 2. Dimensione d'Impresa */}
                 <div>
                   <div className="flex items-center justify-between mb-1 gap-1 flex-wrap">
-                    <label className="block text-[11px] font-semibold text-[#10275A]">
+                    <label className="block text-[11px] font-semibold text-[#12202F]">
                       Dimensione d'Impresa
                     </label>
                     <div className="flex items-center gap-2">
@@ -1965,10 +1965,10 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                           onClick={() => {
                             handleFieldChange('companyType', companySizeCategoryToSimestType(latestCompanySizeAnalysis.category));
                           }}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E4A9A] hover:text-[#10275A] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1F3A5F] hover:text-[#12202F] hover:underline cursor-pointer"
                           title={`Aggiorna con la classificazione dell'ultimo calcolo Dimensione d'Impresa (${latestCompanySizeAnalysis.categoryLabel})`}
                         >
-                          <RefreshCw className="w-3 h-3 text-[#1E4A9A] shrink-0" />
+                          <RefreshCw className="w-3 h-3 text-[#1F3A5F] shrink-0" />
                           <span>Aggiorna ai dati dell'ultimo calcolo Dimensione</span>
                         </button>
                       )}
@@ -2001,7 +2001,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                     id="select-company-type"
                     value={input.companyType === 'StartupInnovativa' ? 'PMI' : (input.companyType || 'PMI')}
                     onChange={e => handleFieldChange('companyType', e.target.value as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#D5DDEA] text-xs focus:ring-2 focus:ring-[#1E4A9A]/20 focus:border-[#1E4A9A] outline-none text-[#10275A] bg-white font-medium shadow-2xs"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D6DCD4] text-xs focus:ring-2 focus:ring-[#1F3A5F]/20 focus:border-[#1F3A5F] outline-none text-[#12202F] bg-white font-medium shadow-2xs"
                   >
                     <option value="Micro">Micro Impresa</option>
                     <option value="PMI">PMI</option>
@@ -2012,7 +2012,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                 {/* 3. Classe scoring MCC */}
                 <div>
                   <div className="flex items-center justify-between mb-1 gap-1 flex-wrap">
-                    <label className="block text-[11px] font-semibold text-[#10275A]">
+                    <label className="block text-[11px] font-semibold text-[#12202F]">
                       Classe scoring MCC
                     </label>
                     <div className="flex items-center gap-2">
@@ -2024,10 +2024,10 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                             const targetClass = latestMccClass !== null && latestMccClass <= 9 ? latestMccClass : 0;
                             handleFieldChange('mccRatingClass', targetClass);
                           }}
-                          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1E4A9A] hover:text-[#10275A] hover:underline cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1F3A5F] hover:text-[#12202F] hover:underline cursor-pointer"
                           title={`Aggiorna con la classe dell'ultimo calcolo MCC (Classe ${latestMccClass ?? 'non disp.'})`}
                         >
-                          <RefreshCw className="w-3 h-3 text-[#1E4A9A] shrink-0" />
+                          <RefreshCw className="w-3 h-3 text-[#1F3A5F] shrink-0" />
                           <span>Aggiorna ai dati dell'ultimo calcolo MCC</span>
                         </button>
                       )}
@@ -2060,7 +2060,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                     id="select-mcc-scoring-class"
                     value={input.mccRatingClass ?? 0}
                     onChange={e => handleFieldChange('mccRatingClass', parseInt(e.target.value) as any)}
-                    className="w-full px-3 py-2 rounded-lg border border-[#D5DDEA] text-xs focus:ring-2 focus:ring-[#1E4A9A]/20 focus:border-[#1E4A9A] outline-none text-[#10275A] bg-white font-medium shadow-2xs"
+                    className="w-full px-3 py-2 rounded-lg border border-[#D6DCD4] text-xs focus:ring-2 focus:ring-[#1F3A5F]/20 focus:border-[#1F3A5F] outline-none text-[#12202F] bg-white font-medium shadow-2xs"
                   >
                     <option value={0}>Scoring MCC non disponibile</option>
                     <option value={1}>Classe 1 - Nessuna garanzia</option>
@@ -2844,9 +2844,9 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 flex-wrap">
                 <label 
                   htmlFor="input-de-minimis-available"
-                  className="text-xs font-serif font-bold uppercase tracking-wider text-[#10275A] flex items-center gap-1.5"
+                  className="text-xs font-serif font-bold uppercase tracking-wider text-[#12202F] flex items-center gap-1.5"
                 >
-                  <Coins className="w-4 h-4 text-[#2F6FD8]" />
+                  <Coins className="w-4 h-4 text-[#B8862E]" />
                   Importo De Minimis Disponibile (€)
                 </label>
 
@@ -2857,10 +2857,10 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                       type="button"
                       id="btn-update-to-last-deminimis"
                       onClick={() => handleFieldChange('deMinimisAvailable', syncedDeMinimisCapacity)}
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1E4A9A] hover:text-[#10275A] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1F3A5F] hover:text-[#12202F] hover:underline cursor-pointer"
                       title={`Aggiorna alla capienza residua dell'ultimo calcolo De Minimis (${formatEuro(syncedDeMinimisCapacity)})`}
                     >
-                      <RefreshCw className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                      <RefreshCw className="w-3.5 h-3.5 text-[#1F3A5F]" />
                       <span>Aggiorna all'ultimo calcolo De Minimis</span>
                     </button>
                   )}
@@ -2907,7 +2907,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                     value={input.deMinimisAvailable !== undefined ? input.deMinimisAvailable : (effectiveDeMinimisValue !== undefined ? effectiveDeMinimisValue : undefined)}
                     onChange={val => handleFieldChange('deMinimisAvailable', val)}
                     placeholder={effectiveDeMinimisValue !== undefined ? formatIntegerItalian(effectiveDeMinimisValue) : '300.000'}
-                    className="w-full pl-8 pr-4 py-2.5 rounded-lg bg-white border border-[#D5DDEA] focus:border-[#1E4A9A] focus:ring-2 focus:ring-[#1E4A9A]/20 text-sm font-mono font-bold text-[#10275A] outline-none transition shadow-2xs"
+                    className="w-full pl-8 pr-4 py-2.5 rounded-lg bg-white border border-[#D6DCD4] focus:border-[#1F3A5F] focus:ring-2 focus:ring-[#1F3A5F]/20 text-sm font-mono font-bold text-[#12202F] outline-none transition shadow-2xs"
                   />
                 </div>
 
@@ -2916,10 +2916,10 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                     type="button"
                     id="btn-update-to-last-deminimis-pill"
                     onClick={() => handleFieldChange('deMinimisAvailable', syncedDeMinimisCapacity)}
-                    className="px-3 py-2.5 text-xs font-semibold text-[#1E4A9A] bg-[#F1F4F9] hover:bg-[#D5DDEA]/60 border border-[#D5DDEA] rounded-lg transition shrink-0 cursor-pointer flex items-center gap-1.5"
+                    className="px-3 py-2.5 text-xs font-semibold text-[#1F3A5F] bg-[#F0F2EF] hover:bg-[#D6DCD4]/60 border border-[#D6DCD4] rounded-lg transition shrink-0 cursor-pointer flex items-center gap-1.5"
                     title="Ripristina capienza dell'ultimo calcolo De Minimis"
                   >
-                    <RefreshCw className="w-3 h-3 text-[#1E4A9A]" />
+                    <RefreshCw className="w-3 h-3 text-[#1F3A5F]" />
                     <span>Aggiorna all'ultimo calcolo De Minimis ({formatEuro(syncedDeMinimisCapacity)})</span>
                   </button>
                 )}
@@ -2928,7 +2928,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
 
             {/* Pulsante "Mostra Simulazioni" per rivelare le sezioni successive (non mostra più Nascondi Simulazioni) */}
             {(!showSimulations || !canShowSimulations) && (
-              <div className="pt-3 border-t border-[#D5DDEA] flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="pt-3 border-t border-[#D6DCD4] flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="text-xs text-slate-600">
                   {!canShowSimulations ? (
                     <span className="text-amber-800 font-medium flex items-center gap-1.5">
@@ -2954,13 +2954,13 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
                   className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm shadow-xs transition ${
                     canShowSimulations
                       ? 'bg-[#3C6E47] hover:bg-[#2F5637] active:bg-[#223E28] text-white cursor-pointer'
-                      : 'bg-[#F1F4F9] text-slate-400 cursor-not-allowed border border-[#D5DDEA]'
+                      : 'bg-[#F0F2EF] text-slate-400 cursor-not-allowed border border-[#D6DCD4]'
                   }`}
                   title={!canShowSimulations ? "Compila il Fatturato Medio e l'Importo De Minimis Disponibile per abilitare le simulazioni" : undefined}
                 >
-                  <TrendingUp className={`w-4 h-4 ${canShowSimulations ? 'text-[#9CBDF2]' : 'text-slate-400'}`} />
+                  <TrendingUp className={`w-4 h-4 ${canShowSimulations ? 'text-[#DEBA78]' : 'text-slate-400'}`} />
                   <span>Mostra Simulazioni</span>
-                  <ChevronDown className={`w-4 h-4 ${canShowSimulations ? 'text-[#9CBDF2]' : 'text-slate-400'}`} />
+                  <ChevronDown className={`w-4 h-4 ${canShowSimulations ? 'text-[#DEBA78]' : 'text-slate-400'}`} />
                 </button>
               </div>
             )}

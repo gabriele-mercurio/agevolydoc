@@ -18,14 +18,14 @@ interface ToscanaCostsFrameProps {
 
 const euro = (v: number) => `${formatIntegerItalian(Math.round(v))} €`;
 const pct = (v: number | null) => (v === null ? '' : `${Math.round(v * 100)}%`);
-const amountCls = 'w-full pl-6 pr-2 py-1.5 text-xs text-right font-mono border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#2F6FD8] bg-white';
+const amountCls = 'w-full pl-6 pr-2 py-1.5 text-xs text-right font-mono border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E] bg-white';
 
 /** Importo in euro con il simbolo a sinistra. */
 const AmountInput: React.FC<{ value?: number; onChange: (v: number | undefined) => void; label: string; error?: string }> = ({ value, onChange, label, error }) => (
   <div className="w-36 shrink-0">
     <div className="relative">
       <span className="absolute left-2 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-mono z-10">€</span>
-      <FormattedNumberInput value={value} onChange={onChange} placeholder="" className={error ? amountCls.replace('border-slate-300', 'border-red-500 bg-red-50').replace('focus:ring-[#2F6FD8]', 'focus:ring-red-500') : amountCls} />
+      <FormattedNumberInput value={value} onChange={onChange} placeholder="" className={error ? amountCls.replace('border-slate-300', 'border-red-500 bg-red-50').replace('focus:ring-[#B8862E]', 'focus:ring-red-500') : amountCls} />
       <span className="sr-only">{label}</span>
     </div>
     {error && <p className="mt-0.5 text-[10px] font-semibold text-red-700 text-right">{error}</p>}
@@ -66,13 +66,13 @@ export const ToscanaCostsFrame: React.FC<ToscanaCostsFrameProps> = ({ costs, siz
         onClick={() => setClosed(c => ({ ...c, [id]: !c[id] }))}
         aria-expanded={!closed[id]}
         title={closed[id] ? "Apri l'elenco" : "Chiudi l'elenco"}
-        className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#1E4A9A] hover:text-[#10275A] cursor-pointer"
+        className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] hover:text-[#12202F] cursor-pointer"
       >
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${closed[id] ? '-rotate-90' : ''}`} />
         {title}
         {closed[id] && count > 0 && <span className="normal-case tracking-normal font-semibold text-slate-500">({count} {count === 1 ? 'voce' : 'voci'})</span>}
       </button>
-      <span className="text-xs font-mono font-semibold text-[#10275A]">{euro(total)}</span>
+      <span className="text-xs font-mono font-semibold text-[#12202F]">{euro(total)}</span>
     </div>
   );
 
@@ -83,10 +83,10 @@ export const ToscanaCostsFrame: React.FC<ToscanaCostsFrameProps> = ({ costs, siz
   ];
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-3">
-      <div className="flex items-center gap-2.5 pb-3 border-b border-[#D5DDEA]">
-        <div className="w-8 h-8 rounded-lg bg-[#1E4A9A] text-white flex items-center justify-center shrink-0"><Wallet className="w-4 h-4" /></div>
-        <h3 className="text-sm font-bold text-[#10275A]">Costi del progetto</h3>
+    <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-3">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-[#D6DCD4]">
+        <div className="w-8 h-8 rounded-lg bg-[#1F3A5F] text-white flex items-center justify-center shrink-0"><Wallet className="w-4 h-4" /></div>
+        <h3 className="text-sm font-bold text-[#12202F]">Costi del progetto</h3>
       </div>
 
       {TOSCANA_COST_SECTIONS.map(section => {
@@ -104,10 +104,10 @@ export const ToscanaCostsFrame: React.FC<ToscanaCostsFrameProps> = ({ costs, siz
                   <div key={item.id} className="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 py-1.5">
                     <label className={`flex items-start gap-2 text-xs flex-1 min-w-0 ${readOnly ? '' : 'cursor-pointer'}`}>
                       {!readOnly && (
-                        <input type="checkbox" checked={checked} onChange={e => toggle(item.id, e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#1E4A9A] shrink-0" />
+                        <input type="checkbox" checked={checked} onChange={e => toggle(item.id, e.target.checked)} className="mt-0.5 w-4 h-4 accent-[#1F3A5F] shrink-0" />
                       )}
                       <span className="min-w-0">
-                        <span className="text-slate-800"><span className="font-semibold text-[#10275A]">{item.code}</span> {item.label}</span>
+                        <span className="text-slate-800"><span className="font-semibold text-[#12202F]">{item.code}</span> {item.label}</span>
                         <span className="block text-[10px] text-slate-500">
                           Max {euro(rule.max)}{intensity !== null && ` · aiuto ${pct(intensity)}`}{rule.noDeMinimis && ' · non ammessa in de minimis'}
                         </span>
@@ -129,10 +129,10 @@ export const ToscanaCostsFrame: React.FC<ToscanaCostsFrameProps> = ({ costs, siz
       {flatRows.map(({ key, title, hint }) => (
         <div key={key} className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-3 pt-1">
           <div className="min-w-0">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-[#1E4A9A]">{title}</p>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F]">{title}</p>
             <p className="text-[10px] text-slate-500">{hint}{flatIntensity !== null && ` · aiuto ${pct(flatIntensity)}`} · solo in de minimis</p>
           </div>
-          <span className="text-xs font-mono font-semibold text-[#10275A]">{euro(calc.deMinimis[key]?.admitted || 0)}</span>
+          <span className="text-xs font-mono font-semibold text-[#12202F]">{euro(calc.deMinimis[key]?.admitted || 0)}</span>
         </div>
       ))}
 
@@ -173,7 +173,7 @@ export const ToscanaContributionFrame: React.FC<ToscanaContributionFrameProps> =
       value: r => (r.contribution === null ? '—' : (
         <span>
           {euro(r.contribution)}
-          {r.cappedByDeMinimis && <span className="block text-[10px] font-normal text-[#1E4A9A]">fermato al De Minimis disponibile</span>}
+          {r.cappedByDeMinimis && <span className="block text-[10px] font-normal text-[#1F3A5F]">fermato al De Minimis disponibile</span>}
           {r.totalAdmitted > 0 && <span className="block text-[10px] font-normal text-slate-500">{pct(r.contribution / r.totalAdmitted)} delle spese ammesse</span>}
         </span>
       )),
@@ -222,7 +222,7 @@ export const ToscanaContributionFrame: React.FC<ToscanaContributionFrameProps> =
       resultRows.push({
         label: 'Finanziamento da deliberare a copertura del progetto',
         strong: true,
-        value: r => (r.financialReliability?.status === 'finanziamento' ? <span className="text-[#1E4A9A]">{euro(r.financialReliability.financing!)}</span> : '—'),
+        value: r => (r.financialReliability?.status === 'finanziamento' ? <span className="text-[#1F3A5F]">{euro(r.financialReliability.financing!)}</span> : '—'),
       });
     }
   }
@@ -234,7 +234,7 @@ export const ToscanaContributionFrame: React.FC<ToscanaContributionFrameProps> =
     gber: toscanaScore({ costs, scoring, financials }, calc.gber),
   };
 
-  const sectionTitle = (text: string) => <p className="text-xs font-bold uppercase tracking-wider text-[#10275A] pt-1">{text}</p>;
+  const sectionTitle = (text: string) => <p className="text-xs font-bold uppercase tracking-wider text-[#12202F] pt-1">{text}</p>;
   const table = (rows: typeof resultRows) => (
     <div className="overflow-x-auto">
       <table className="w-full text-xs">
@@ -246,7 +246,7 @@ export const ToscanaContributionFrame: React.FC<ToscanaContributionFrameProps> =
         </thead>
         <tbody className="divide-y divide-slate-100">
           {rows.map(row => (
-            <tr key={row.label} className={row.strong ? 'font-bold text-[#10275A]' : 'text-slate-700'}>
+            <tr key={row.label} className={row.strong ? 'font-bold text-[#12202F]' : 'text-slate-700'}>
               <td className="py-1.5">{row.label}</td>
               {REGIMES.map(r => <td key={r.key} className="py-1.5 pl-3 text-right font-mono align-top">{row.value(calc[r.key])}</td>)}
             </tr>
@@ -257,14 +257,14 @@ export const ToscanaContributionFrame: React.FC<ToscanaContributionFrameProps> =
   );
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 space-y-3">
+    <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 space-y-3">
       {/* Intestazione con il nome dell'azienda, come i riquadri della simulazione SIMEST */}
-      <div className="flex items-center gap-2.5 pb-3 border-b border-[#D5DDEA]">
-        <div className="w-8 h-8 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
+      <div className="flex items-center gap-2.5 pb-3 border-b border-[#D6DCD4]">
+        <div className="w-8 h-8 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-sm shadow-xs shrink-0">
           <Building2 className="w-4 h-4" />
         </div>
         <div className="min-w-0">
-          <h3 className="text-sm sm:text-base font-serif font-bold text-[#10275A] truncate">{companyName}</h3>
+          <h3 className="text-sm sm:text-base font-serif font-bold text-[#12202F] truncate">{companyName}</h3>
           {vatNumber && <p className="text-[11px] text-slate-500 font-mono">{vatNumber}</p>}
         </div>
       </div>

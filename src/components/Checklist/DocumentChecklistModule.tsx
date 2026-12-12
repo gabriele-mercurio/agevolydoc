@@ -2927,15 +2927,15 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   return (
     <div className="space-y-4">
       {/* Top: Codice Fiscale & Portfolio Verification Frame */}
-      <div id="document-checklist-vat-lookup-card" className="bg-white border border-[#D5DDEA] rounded-xl p-5 shadow-xs transition-all">
+      <div id="document-checklist-vat-lookup-card" className="bg-white border border-[#D6DCD4] rounded-xl p-5 shadow-xs transition-all">
         {/* Header */}
-        <div className="pb-4 border-b border-[#F1F4F9] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="pb-4 border-b border-[#F0F2EF] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2.5">
-              <span className="p-1.5 bg-[#10275A] text-[#2F6FD8] rounded-lg shadow-2xs">
+              <span className="p-1.5 bg-[#12202F] text-[#B8862E] rounded-lg shadow-2xs">
                 <ClipboardCheck className="w-5 h-5" />
               </span>
-              <h3 className="text-base font-serif font-bold text-[#10275A]">
+              <h3 className="text-base font-serif font-bold text-[#12202F]">
                 Progetti
               </h3>
             </div>
@@ -2971,11 +2971,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
             {/* Dropdown Popover */}
             {isOverviewDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-80 sm:w-[420px] max-w-[92vw] bg-white border border-[#D5DDEA] rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+              <div className="absolute right-0 top-full mt-2 w-80 sm:w-[420px] max-w-[92vw] bg-white border border-[#D6DCD4] rounded-2xl shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
                 {/* Popover Header */}
-                <div className="p-3.5 bg-[#10275A] text-white border-b border-[#1E4A9A] flex items-center justify-between">
+                <div className="p-3.5 bg-[#12202F] text-white border-b border-[#1F3A5F] flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <FolderKanban className="w-4 h-4 text-[#2F6FD8]" />
+                    <FolderKanban className="w-4 h-4 text-[#B8862E]" />
                     <div>
                       <h4 className="text-xs font-serif font-bold text-white">Elenco progetti</h4>
                       <p className="text-[10px] text-slate-300 font-mono">
@@ -2995,7 +2995,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
                 {/* Filter Search Input (if > 3 items) */}
                 {consultantChecklistsOverview.length > 3 && (
-                  <div className="p-2.5 bg-[#F1F4F9]/50 border-b border-[#D5DDEA]">
+                  <div className="p-2.5 bg-[#F0F2EF]/50 border-b border-[#D6DCD4]">
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
                       <input
@@ -3003,7 +3003,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                         value={overviewSearchQuery}
                         onChange={(e) => setOverviewSearchQuery(e.target.value)}
                         placeholder="Cerca cliente, progetto o P.IVA..."
-                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#D5DDEA] rounded-lg outline-hidden focus:ring-2 focus:ring-[#1E4A9A]/20 focus:border-[#1E4A9A]"
+                        className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#D6DCD4] rounded-lg outline-hidden focus:ring-2 focus:ring-[#1F3A5F]/20 focus:border-[#1F3A5F]"
                         autoFocus
                       />
                       {overviewSearchQuery && (
@@ -3049,13 +3049,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           onClick={() => handleSelectChecklistFromOverview(item)}
                           className={`w-full text-left p-3 transition flex flex-col gap-1.5 cursor-pointer ${
                             isCurrent
-                              ? 'bg-[#F1F4F9] border-l-4 border-[#1E4A9A] pl-2.5'
-                              : 'hover:bg-[#F1F4F9]/40'
+                              ? 'bg-[#F0F2EF] border-l-4 border-[#1F3A5F] pl-2.5'
+                              : 'hover:bg-[#F0F2EF]/40'
                           }`}
                         >
                           {/* Row 1: Client Name + Status Badge */}
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-xs text-[#10275A] truncate flex items-center gap-1.5" title={item.companyName}>
+                            <span className="font-bold text-xs text-[#12202F] truncate flex items-center gap-1.5" title={item.companyName}>
                               <Building2 className="w-3.5 h-3.5 text-slate-500 shrink-0" />
                               <span className="truncate">{item.companyName}</span>
                             </span>
@@ -3081,18 +3081,18 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           </div>
 
                           {/* Row 2: Checklist Name */}
-                          <div className="text-[11px] font-medium text-[#1E4A9A] truncate flex items-center gap-1.5" title={item.checklist.name}>
-                            <FileSpreadsheet className="w-3 h-3 text-[#2F6FD8] shrink-0" />
+                          <div className="text-[11px] font-medium text-[#1F3A5F] truncate flex items-center gap-1.5" title={item.checklist.name}>
+                            <FileSpreadsheet className="w-3 h-3 text-[#B8862E] shrink-0" />
                             <span className="truncate font-mono font-bold">{item.checklist.name}</span>
                           </div>
 
                           {/* Row 3: Meta (CF/P.IVA, Data di apertura) */}
                           <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-500 pt-0.5 border-t border-slate-100/60">
                             <span className="font-mono">
-                              CF/P.IVA: <strong className="text-[#10275A]">{item.companyVat || '—'}</strong>
+                              CF/P.IVA: <strong className="text-[#12202F]">{item.companyVat || '—'}</strong>
                             </span>
                             <span className="flex items-center gap-1 font-mono">
-                              <Calendar className="w-3 h-3 text-[#1E4A9A]" />
+                              <Calendar className="w-3 h-3 text-[#1F3A5F]" />
                               <span>Apertura: {item.createdAtStr}</span>
                             </span>
                           </div>
@@ -3104,7 +3104,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
                 {/* Popover Footer */}
                 {consultantChecklistsOverview.length > 0 && (
-                  <div className="p-2 bg-[#F1F4F9]/60 border-t border-[#D5DDEA] text-center text-[10px] text-slate-500">
+                  <div className="p-2 bg-[#F0F2EF]/60 border-t border-[#D6DCD4] text-center text-[10px] text-slate-500">
                     Seleziona una voce per accedere direttamente e compilare i dati del cliente
                   </div>
                 )}
@@ -3117,7 +3117,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
           {/* Col 1: Box CF / Partita IVA */}
           <div className="space-y-1">
-            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] mb-1">
+            <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] mb-1">
               Codice Fiscale / Partita IVA Impresa
             </label>
             <div className="relative">
@@ -3133,12 +3133,12 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 className={`w-full text-xs font-mono font-bold uppercase pl-3 pr-10 py-2 border rounded-lg outline-hidden transition-all ${
                   !canAddCompanies
                     ? 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed placeholder:font-sans placeholder:font-normal'
-                    : 'border-[#D5DDEA] bg-[#F1F4F9]/40 focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 focus:border-[#1E4A9A] text-[#10275A] placeholder:font-sans placeholder:font-normal'
+                    : 'border-[#D6DCD4] bg-[#F0F2EF]/40 focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 focus:border-[#1F3A5F] text-[#12202F] placeholder:font-sans placeholder:font-normal'
                 }`}
               />
               <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
                 {isLookingUp ? (
-                  <Loader2 className="w-4 h-4 text-[#1E4A9A] animate-spin" />
+                  <Loader2 className="w-4 h-4 text-[#1F3A5F] animate-spin" />
                 ) : vatInput.length > 0 ? (
                   <button
                     type="button"
@@ -3172,10 +3172,10 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           <div className="space-y-1">
             <label
               htmlFor="checklist-portfolio-select"
-              className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] mb-1 flex items-center justify-between"
+              className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] mb-1 flex items-center justify-between"
             >
               <span className="flex items-center gap-1.5">
-                <Briefcase className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                <Briefcase className="w-3.5 h-3.5 text-[#1F3A5F]" />
                 Aziende nel tuo portfolio ({companies.length})
               </span>
             </label>
@@ -3184,7 +3184,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 id="checklist-portfolio-select"
                 value={selectedDropdownVat}
                 onChange={handleSelectCompanyFromDropdown}
-                className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F1F4F9]/40 border border-[#D5DDEA] focus:border-[#1E4A9A] focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 text-xs font-semibold text-[#10275A] outline-none transition appearance-none cursor-pointer truncate"
+                className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F0F2EF]/40 border border-[#D6DCD4] focus:border-[#1F3A5F] focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 text-xs font-semibold text-[#12202F] outline-none transition appearance-none cursor-pointer truncate"
               >
                 <option value="">
                   {companies.length > 0 ? `-- Seleziona dal portfolio (${companies.length}) --` : 'Nessuna azienda in portfolio'}
@@ -3225,7 +3225,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             {/* Anagrafica Impresa e Pulsante Aggiungi a Portfolio */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200/80">
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-[#DDE8FB] text-[#1E4A9A] rounded-lg mt-0.5 shrink-0">
+                <div className="p-2 bg-[#F3E6C8] text-[#1F3A5F] rounded-lg mt-0.5 shrink-0">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div>
@@ -3280,7 +3280,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#1E4A9A]" />
+                  <Layers className="w-4 h-4 text-[#1F3A5F]" />
                   <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
                     Elenco progetti
                   </span>
@@ -3301,7 +3301,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors shadow-2xs ${
                     !canCreateChecklists
                       ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
-                      : 'bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white cursor-pointer'
+                      : 'bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white cursor-pointer'
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
@@ -3363,7 +3363,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           onClick={() => setSelectedChecklistId(chk.id)}
                           className={`cursor-pointer transition-colors ${
                             isSelected
-                              ? 'bg-[#EEF4FD]/70 hover:bg-[#EEF4FD]'
+                              ? 'bg-[#F8F3EA]/70 hover:bg-[#F8F3EA]'
                               : 'hover:bg-slate-50'
                           }`}
                         >
@@ -3371,7 +3371,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-2">
                               {isSelected ? (
-                                <FolderOpen className="w-4 h-4 text-[#2F6FD8] shrink-0" />
+                                <FolderOpen className="w-4 h-4 text-[#B8862E] shrink-0" />
                               ) : (
                                 <FolderCheck className="w-4 h-4 text-slate-400 shrink-0" />
                               )}
@@ -3379,7 +3379,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                 <div className="font-bold text-slate-900 flex items-center gap-1.5">
                                   <span className="truncate">{chk.name}</span>
                                   {isSelected && (
-                                    <span className="text-[10px] font-bold text-[#1E4A9A] bg-[#DDE8FB] px-1.5 py-0.2 rounded shrink-0">
+                                    <span className="text-[10px] font-bold text-[#1F3A5F] bg-[#F3E6C8] px-1.5 py-0.2 rounded shrink-0">
                                       Selezionato
                                     </span>
                                   )}
@@ -3688,7 +3688,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       {/* Main Checklist Items Section */}
       {!activeChecklist ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-8 text-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-[#EEF4FD] text-[#2F6FD8] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-full bg-[#F8F3EA] text-[#B8862E] flex items-center justify-center mx-auto">
             <ClipboardCheck className="w-6 h-6" />
           </div>
           <h4 className="text-sm font-bold text-slate-800">
@@ -3714,7 +3714,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg shadow-xs transition ${
                   !canCreateChecklists
                     ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
-                    : 'bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer'
+                    : 'bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer'
                 }`}
               >
                 <Plus className="w-4 h-4" />
@@ -3730,7 +3730,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck className="w-4 h-4 text-[#2F6FD8]" />
+                <FileCheck className="w-4 h-4 text-[#B8862E]" />
                 <span>Fascicolo Documentale: {activeChecklist?.name || 'Progetto'}</span>
               </h4>
               {activeChecklist && (
@@ -3758,7 +3758,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             {activeChecklist && (
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 <span className="text-xs text-slate-600 font-medium flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                  <Mail className="w-3.5 h-3.5 text-[#1F3A5F]" />
                   <span>Clienti invitati:</span>
                 </span>
                 {(activeChecklist.clientEmails || []).length > 0 ? (
@@ -3772,7 +3772,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   <button
                     type="button"
                     onClick={(e) => handleOpenEditModal(activeChecklist, e)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md border border-[#A9BEE3] text-[#1E4A9A] bg-white hover:bg-[#EEF4FD] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md border border-[#A6BFDC] text-[#1F3A5F] bg-white hover:bg-[#F8F3EA] cursor-pointer"
                     title="Invita clienti a questa fase o togli l'accesso"
                   >
                     <UserPlus className="w-3 h-3" />
@@ -3794,7 +3794,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 href={`https://drive.google.com/drive/folders/${activeChecklist.driveFolderId}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1E4A9A] hover:underline"
+                className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1F3A5F] hover:underline"
                 title="Cartella della fase sul Google Drive della società (sola lettura)"
               >
                 <ExternalLink className="w-3 h-3" /> Cartella su Google Drive
@@ -3856,7 +3856,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs disabled:opacity-60"
                 title="Invia al bando le differenze tra questa check-list e il modello della fase, come modifiche proposte da accettare nella pagina del bando"
               >
-                {isProposingToBando ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1E4A9A]" /> : <BookmarkPlus className="w-3.5 h-3.5 text-[#1E4A9A]" />}
+                {isProposingToBando ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F3A5F]" /> : <BookmarkPlus className="w-3.5 h-3.5 text-[#1F3A5F]" />}
                 <span>Proponi al modello del bando</span>
               </button>
             )}
@@ -3867,7 +3867,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
                 title="Tutte le azioni svolte su questo progetto, con data, ora e utente"
               >
-                <History className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                <History className="w-3.5 h-3.5 text-[#1F3A5F]" />
                 <span>Registro attività</span>
               </button>
             )}
@@ -3875,10 +3875,10 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <button
               type="button"
               onClick={() => setIsClientPreviewMode(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#EEF4FD] hover:bg-[#DDE8FB] text-[#173B7C] border border-[#A9C6F5] rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8F3EA] hover:bg-[#F3E6C8] text-[#162B47] border border-[#E7C581] rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
               title="Visualizza l'interfaccia esattamente come la vede il cliente"
             >
-              <Eye className="w-3.5 h-3.5 text-[#1E4A9A]" />
+              <Eye className="w-3.5 h-3.5 text-[#1F3A5F]" />
               <span>Anteprima portale cliente</span>
             </button>
 
@@ -3955,7 +3955,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   onClick={() => setSelectedCategoryFilter(catKey)}
                   className={`px-3 py-1 rounded-full font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                     selectedCategoryFilter === catKey
-                      ? 'bg-[#2F6FD8] text-white'
+                      ? 'bg-[#B8862E] text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -3975,14 +3975,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 value={searchDocTerm}
                 onChange={(e) => setSearchDocTerm(e.target.value)}
                 placeholder="Cerca documento..."
-                className="w-full pl-8 pr-2.5 py-1 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-1.5 focus:ring-[#2F6FD8]"
+                className="w-full pl-8 pr-2.5 py-1 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-1.5 focus:ring-[#B8862E]"
               />
             </div>
 
             <select
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
-              className="text-xs px-2.5 py-1 border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-1.5 focus:ring-[#2F6FD8]"
+              className="text-xs px-2.5 py-1 border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-1.5 focus:ring-[#B8862E]"
             >
               <option value="ALL">Tutti gli stati</option>
               <option value="da_compilare">Da compilare</option>
@@ -3995,9 +3995,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         </div>
 
         {/* Legend / Workflow Guide Banner */}
-        <div className="p-3 bg-[#EEF4FD]/70 border border-[#C7D9F8]/70 rounded-xl text-xs text-[#173B7C] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div className="p-3 bg-[#F8F3EA]/70 border border-[#EBD3A0]/70 rounded-xl text-xs text-[#162B47] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Info className="w-4 h-4 text-[#1E4A9A] shrink-0" />
+            <Info className="w-4 h-4 text-[#1F3A5F] shrink-0" />
             <span className="leading-tight">
               <strong>Workflow Documentale:</strong> Inizialmente i documenti sono <em>Da compilare</em>. Al caricamento diventano <em>Da verificare</em>. Spuntando <strong>"Verificato"</strong> il documento diventa <em>Verificato</em> (oppure <em>Da firmare</em> se richiede firma). Se il cliente carica un file <strong>.p7m</strong>, torna in <em>Da verificare</em>.
             </span>
@@ -4044,7 +4044,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           : 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 cursor-pointer'
                       }`}
                     >
-                      <Plus className={`w-3.5 h-3.5 ${!canManageChecklistDocuments ? 'text-slate-400' : 'text-[#2F6FD8]'}`} />
+                      <Plus className={`w-3.5 h-3.5 ${!canManageChecklistDocuments ? 'text-slate-400' : 'text-[#B8862E]'}`} />
                       <span>Aggiungi documento</span>
                     </button>
                   </div>
@@ -4074,7 +4074,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       className={`mt-3 px-3.5 py-1.5 font-semibold text-xs rounded-lg transition inline-flex items-center gap-1.5 shadow-xs ${
                         !canManageChecklistDocuments
                           ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
-                          : 'bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer'
+                          : 'bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer'
                       }`}
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -4399,7 +4399,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                 onChange={(e) => handleItemNotesChange(item.id, e.target.value)}
                                 readOnly={isChecklistFrozen}
                                 placeholder={isChecklistFrozen ? '' : 'Note / Riferimenti consulente (es. scadenza, protocollo...)'}
-                                className={`w-full sm:max-w-md text-[11px] px-2.5 py-1 border border-slate-200 rounded-md outline-hidden ${isChecklistFrozen ? 'bg-slate-50 text-slate-500' : 'bg-white focus:ring-1 focus:ring-[#2F6FD8]'}`}
+                                className={`w-full sm:max-w-md text-[11px] px-2.5 py-1 border border-slate-200 rounded-md outline-hidden ${isChecklistFrozen ? 'bg-slate-50 text-slate-500' : 'bg-white focus:ring-1 focus:ring-[#B8862E]'}`}
                               />
                             </div>
                           </div>
@@ -4482,7 +4482,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   setSelectedStatusFilter('ALL');
                   setSearchDocTerm('');
                 }}
-                className="mt-2 text-xs text-[#2F6FD8] font-bold hover:underline cursor-pointer"
+                className="mt-2 text-xs text-[#B8862E] font-bold hover:underline cursor-pointer"
               >
                 Reimposta tutti i filtri
               </button>
@@ -4499,7 +4499,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             {/* Header compatto */}
             <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
               <div className="flex items-center gap-2">
-                <span className="p-1.5 bg-[#DDE8FB] text-[#173B7C] rounded-lg">
+                <span className="p-1.5 bg-[#F3E6C8] text-[#162B47] rounded-lg">
                   <ClipboardCheck className="w-4 h-4" />
                 </span>
                 <div>
@@ -4521,9 +4521,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <form onSubmit={handleSaveModalChecklist} className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
               {/* Bando del progetto (solo creando un nuovo progetto): le fasi partono dal suo modello */}
               {!editingChecklistId && !modalPhase && (
-                <div className="p-3 bg-gradient-to-r from-[#EEF4FD] to-[#DDE8FB]/50 border border-[#C7D9F8] rounded-xl space-y-2">
-                  <label className="font-bold text-[#10275A] flex items-center gap-1.5 text-xs">
-                    <Bookmark className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                <div className="p-3 bg-gradient-to-r from-[#F8F3EA] to-[#F3E6C8]/50 border border-[#EBD3A0] rounded-xl space-y-2">
+                  <label className="font-bold text-[#12202F] flex items-center gap-1.5 text-xs">
+                    <Bookmark className="w-3.5 h-3.5 text-[#B8862E]" />
                     <span>Bando</span>
                   </label>
                   <select
@@ -4538,7 +4538,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                         setModalChecklistName(generateChecklistName(bando.title, modalCreatedAt || getTodayFormattedIt(), effPhase));
                       }
                     }}
-                    className="w-full px-3 py-1.5 bg-white border border-[#A9C6F5] rounded-lg text-xs font-semibold text-slate-800 outline-hidden focus:ring-2 focus:ring-[#2F6FD8] shadow-2xs cursor-pointer"
+                    className="w-full px-3 py-1.5 bg-white border border-[#E7C581] rounded-lg text-xs font-semibold text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] shadow-2xs cursor-pointer"
                   >
                     <option value="">Nessun bando (check-list di default)</option>
                     {[...bandi].sort((a, b) => a.title.localeCompare(b.title, 'it')).map(b => (
@@ -4566,7 +4566,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     <select
                       value={selectedContractId}
                       onChange={(e) => setSelectedContractId(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white border border-[#D5DDEA] rounded-lg text-xs text-slate-800 outline-hidden focus:ring-2 focus:ring-[#2F6FD8] cursor-pointer"
+                      className="w-full px-3 py-1.5 bg-white border border-[#D6DCD4] rounded-lg text-xs text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] cursor-pointer"
                     >
                       <option value="">Nessun contratto</option>
                       {options.map(c => <option key={c.id} value={c.id}>{c.number} · {c.bandoTitle}</option>)}
@@ -4583,7 +4583,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 const phase = bandoPhaseFor(modalPhase.type);
                 if (!bando) return null;
                 return (
-                  <div className="p-2.5 bg-[#EEF4FD] border border-[#C7D9F8] rounded-xl text-[11px] text-[#10275A]">
+                  <div className="p-2.5 bg-[#F8F3EA] border border-[#EBD3A0] rounded-xl text-[11px] text-[#12202F]">
                     Bando <strong>{bando.title}</strong>: {phase && (bando.templatePhases || []).includes(phase)
                       ? `la fase parte dal modello "${bandoPhaseLabel(phase)}" del bando.`
                       : 'nessun modello del bando per questa fase, si parte dalla check-list di default.'}
@@ -4635,7 +4635,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   className={`w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden ${
                     editingChecklistId || modalPhase
                       ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed select-none'
-                      : 'border-slate-300 focus:ring-2 focus:ring-[#2F6FD8]'
+                      : 'border-slate-300 focus:ring-2 focus:ring-[#B8862E]'
                   }`}
                 />
               </div>
@@ -4651,7 +4651,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       value={modalCustomPhase}
                       onChange={e => setModalCustomPhase(e.target.value)}
                       placeholder="Nome della fase (es. Integrazioni)"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden bg-white border-[#A9C6F5] focus:ring-2 focus:ring-[#2F6FD8]"
+                      className="w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden bg-white border-[#E7C581] focus:ring-2 focus:ring-[#B8862E]"
                       autoFocus
                     />
                   ) : (
@@ -4697,7 +4697,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           isSelected
                             ? editingChecklistId
                               ? 'bg-slate-200 border-slate-300 text-slate-800 font-bold cursor-not-allowed'
-                              : 'bg-[#EEF4FD] border-[#2F6FD8] text-[#10275A] font-bold ring-1 ring-[#7FA6E8]/50 cursor-pointer'
+                              : 'bg-[#F8F3EA] border-[#B8862E] text-[#12202F] font-bold ring-1 ring-[#D8AA57]/50 cursor-pointer'
                             : editingChecklistId
                               ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
                               : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer'
@@ -4729,7 +4729,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       className={`w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden ${
                         editingChecklistId
                           ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed select-none'
-                          : 'bg-white border-[#A9C6F5] focus:ring-2 focus:ring-[#2F6FD8]'
+                          : 'bg-white border-[#E7C581] focus:ring-2 focus:ring-[#B8862E]'
                       }`}
                       autoFocus={!editingChecklistId}
                     />
@@ -4754,10 +4754,10 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
               </div>
 
               {/* Indirizzi Email Clienti (Creazione automatica account & password temporanea) */}
-              <div className="p-2.5 bg-[#EEF4FD]/60 border border-[#C7D9F8] rounded-xl space-y-1.5">
+              <div className="p-2.5 bg-[#F8F3EA]/60 border border-[#EBD3A0] rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 font-bold text-[#173B7C] text-xs">
-                    <UserPlus className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                  <div className="flex items-center gap-1.5 font-bold text-[#162B47] text-xs">
+                    <UserPlus className="w-3.5 h-3.5 text-[#1F3A5F]" />
                     <span>Invito & Accesso Clienti (Email)</span>
                   </div>
                   {getExistingClientEmailsForCompany(cleanVat || detectedCompany?.vatNumber).length > 0 && (
@@ -4771,7 +4771,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={modalClientEmails}
                   onChange={(e) => setModalClientEmails(e.target.value)}
                   placeholder="Es. amministrazione@azienda.it, legale@azienda.it"
-                  className="w-full px-2.5 py-1.5 bg-white border border-[#A9C6F5] rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                  className="w-full px-2.5 py-1.5 bg-white border border-[#E7C581] rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                 />
 
                 {getExistingClientEmailsForCompany(cleanVat || detectedCompany?.vatNumber).length > 0 && (
@@ -4790,7 +4790,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           }}
                           className={`text-[10px] px-1.5 py-0.5 rounded border font-medium transition cursor-pointer flex items-center gap-1 ${
                             isIncluded
-                              ? 'bg-[#DDE8FB]/80 border-[#A9C6F5] text-[#173B7C] font-semibold'
+                              ? 'bg-[#F3E6C8]/80 border-[#E7C581] text-[#162B47] font-semibold'
                               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                           title={isIncluded ? 'Già inserito' : 'Clicca per aggiungere'}
@@ -4826,7 +4826,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                             }}
                             className={`text-[10px] px-1.5 py-0.5 rounded border font-medium transition cursor-pointer flex items-center gap-1 ${
                               isIncluded
-                                ? 'bg-[#DDE8FB]/80 border-[#A9C6F5] text-[#173B7C] font-semibold'
+                                ? 'bg-[#F3E6C8]/80 border-[#E7C581] text-[#162B47] font-semibold'
                                 : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                             }`}
                             title={isIncluded ? `${email} — già inserito` : `${email} — clicca per aggiungere`}
@@ -4897,7 +4897,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       setModalChecklistName(generateChecklistName(modalProjectName, newDate, effPhase));
                     }}
                     placeholder="GG/MM/AAAA"
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                   />
                 </div>
 
@@ -4912,7 +4912,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     onChange={(e) => setModalClosedAt(e.target.value)}
                     placeholder={modalStatus === 'chiusa' ? 'GG/MM/AAAA' : 'Non valorizzata'}
                     disabled={modalStatus === 'aperta'}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#2F6FD8] disabled:bg-slate-100 disabled:text-slate-400"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#B8862E] disabled:bg-slate-100 disabled:text-slate-400"
                   />
                 </div>
               </div>
@@ -4929,7 +4929,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     id="modal-assignee"
                     value={modalAssignedCollaboratorIds[0] || ''}
                     onChange={(e) => setModalAssignedCollaboratorIds(e.target.value ? [e.target.value] : [])}
-                    className="w-full px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs text-slate-800 outline-hidden focus:ring-2 focus:ring-[#2F6FD8] cursor-pointer"
+                    className="w-full px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] cursor-pointer"
                   >
                     <option value="">Da assegnare</option>
                     {availableCollaborators.map(u => (
@@ -4962,7 +4962,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   <button
                     type="submit"
                     disabled={isSavingChecklist}
-                    className="px-3.5 py-1.5 bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white font-semibold rounded-lg shadow-xs transition cursor-pointer text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="px-3.5 py-1.5 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white font-semibold rounded-lg shadow-xs transition cursor-pointer text-xs disabled:opacity-60 disabled:cursor-not-allowed"
                   >
                     {isSavingChecklist ? 'Salvataggio...' : (editingChecklistId ? 'Salva Modifiche' : 'Crea progetto')}
                   </button>
@@ -5050,7 +5050,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 bg-[#DDE8FB] text-[#173B7C] rounded-xl">
+                <span className="p-2 bg-[#F3E6C8] text-[#162B47] rounded-xl">
                   <Plus className="w-5 h-5" />
                 </span>
                 <div>
@@ -5095,7 +5095,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Briefcase className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                  <Briefcase className="w-3.5 h-3.5 text-[#B8862E]" />
                   <span>Specifico Progetto</span>
                 </button>
               </div>
@@ -5111,7 +5111,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={newDocTitle}
                   onChange={(e) => setNewDocTitle(e.target.value)}
                   placeholder={addDocCategory === 'SOCIETARI' ? 'Es. Certificato Iscrizione Albo, Polizza RC...' : 'Es. Relazione Tecnica Descrittiva, Piano Finanziario, DSAN 5.0...'}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                   autoFocus
                 />
               </div>
@@ -5126,7 +5126,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={newDocDescription}
                   onChange={(e) => setNewDocDescription(e.target.value)}
                   placeholder="Istruzioni per la redazione o dettagli sui contenuti attesi..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                 />
               </div>
 
@@ -5140,7 +5140,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={newDocNotes}
                   onChange={(e) => setNewDocNotes(e.target.value)}
                   placeholder="Es. Rif. Art. 4 dell'Avviso, Allegato 2..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                 />
               </div>
 
@@ -5151,7 +5151,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     type="checkbox"
                     checked={newDocRequired}
                     onChange={(e) => setNewDocRequired(e.target.checked)}
-                    className="w-4 h-4 text-[#2F6FD8] rounded focus:ring-[#2F6FD8] cursor-pointer"
+                    className="w-4 h-4 text-[#B8862E] rounded focus:ring-[#B8862E] cursor-pointer"
                   />
                   <div>
                     <span className="font-semibold text-slate-800">Obbligatorio</span>
@@ -5183,7 +5183,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     type="date"
                     value={newDocExpiryDate}
                     onChange={(e) => setNewDocExpiryDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                   />
                 </div>
               )}
@@ -5304,7 +5304,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 <button
                   type="submit"
                   disabled={!newDocTitle.trim()}
-                  className="px-4 py-2 bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1"
+                  className="px-4 py-2 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1"
                 >
                   <Check className="w-4 h-4" />
                   <span>Aggiungi Documento</span>

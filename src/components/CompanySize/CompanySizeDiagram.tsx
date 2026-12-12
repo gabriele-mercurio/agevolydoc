@@ -14,8 +14,8 @@ const TOP_PADDING = 46;
 const SIDE_PADDING = 50;
 
 const COLORS: Record<'richiedente' | 'collegata' | 'associata' | 'esclusa', { fill: string; stroke: string; text: string }> = {
-  richiedente: { fill: '#1E4A9A', stroke: '#10275A', text: '#FFFFFF' },
-  collegata: { fill: '#2F6FD8', stroke: '#1F4FA3', text: '#FFFFFF' },
+  richiedente: { fill: '#1F3A5F', stroke: '#12202F', text: '#FFFFFF' },
+  collegata: { fill: '#B8862E', stroke: '#855D1A', text: '#FFFFFF' },
   associata: { fill: '#3C6E47', stroke: '#2A4E32', text: '#FFFFFF' },
   esclusa: { fill: '#E2E8F0', stroke: '#94A3B8', text: '#64748B' },
 };
@@ -198,14 +198,14 @@ export const CompanySizeDiagram: React.FC<CompanySizeDiagramProps> = ({ result, 
   }, [result.breakdown]);
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-2xs overflow-hidden">
-      <div className="px-4 py-3 border-b border-[#D5DDEA] flex items-center gap-2">
-        <GitBranch className="w-4 h-4 text-[#1E4A9A]" />
-        <h3 className="text-sm font-bold text-[#10275A]">Diagramma delle partecipazioni</h3>
+    <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-2xs overflow-hidden">
+      <div className="px-4 py-3 border-b border-[#D6DCD4] flex items-center gap-2">
+        <GitBranch className="w-4 h-4 text-[#1F3A5F]" />
+        <h3 className="text-sm font-bold text-[#12202F]">Diagramma delle partecipazioni</h3>
       </div>
 
       {/* Legenda */}
-      <div className="px-4 py-2.5 border-b border-[#D5DDEA] bg-[#F1F4F9]/40 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] text-slate-600">
+      <div className="px-4 py-2.5 border-b border-[#D6DCD4] bg-[#F0F2EF]/40 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[10px] text-slate-600">
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS.richiedente.fill }} /> Richiedente</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS.collegata.fill }} /> Collegata</span>
         <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ background: COLORS.associata.fill }} /> Associata</span>
@@ -215,9 +215,9 @@ export const CompanySizeDiagram: React.FC<CompanySizeDiagramProps> = ({ result, 
 
       <div className="flex flex-col lg:flex-row">
         {/* Pannello "Il mio totale" */}
-        <div className="lg:w-56 shrink-0 border-b lg:border-b-0 lg:border-r border-[#D5DDEA] p-4">
+        <div className="lg:w-56 shrink-0 border-b lg:border-b-0 lg:border-r border-[#D6DCD4] p-4">
           <h4 className="text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-2">Il mio totale</h4>
-          <div className="border-l-2 border-dashed border-[#2F6FD8]/50 pl-3 space-y-1.5">
+          <div className="border-l-2 border-dashed border-[#B8862E]/50 pl-3 space-y-1.5">
             {totalsList.map((row, idx) => {
               const prevDepth = idx > 0 ? totalsList[idx - 1].depth : null;
               const showDivider = prevDepth !== null && prevDepth !== row.depth;
@@ -225,7 +225,7 @@ export const CompanySizeDiagram: React.FC<CompanySizeDiagramProps> = ({ result, 
                 <React.Fragment key={row.id + idx}>
                   {showDivider && <div className="h-px bg-slate-200 my-1.5" />}
                   <div className="text-xs text-slate-700">
-                    <span className="font-mono font-bold text-[#10275A]">{Math.round(row.weight * 10000) / 100}%</span>
+                    <span className="font-mono font-bold text-[#12202F]">{Math.round(row.weight * 10000) / 100}%</span>
                     {' '}di <span className="font-semibold">{row.source}</span>
                   </div>
                 </React.Fragment>
@@ -235,7 +235,7 @@ export const CompanySizeDiagram: React.FC<CompanySizeDiagramProps> = ({ result, 
         </div>
 
         {/* Diagramma SVG */}
-        <div className="flex-1 overflow-x-auto p-4 bg-[#FAFBFD]">
+        <div className="flex-1 overflow-x-auto p-4 bg-[#FAFBFA]">
           <svg width={svgWidth} height={svgHeight} style={{ minWidth: svgWidth }}>
             {/* Legami reciproci tra soci (dietro tutto) */}
             {validPeerLinks.map(({ link, from, to }) => {
@@ -279,7 +279,7 @@ export const CompanySizeDiagram: React.FC<CompanySizeDiagramProps> = ({ result, 
                     strokeWidth={1.5}
                     strokeDasharray="5,4"
                   />
-                  <rect x={midX - label.length * 3} y={midY - 8} width={label.length * 6} height={14} rx={3} fill="#FAFBFD" />
+                  <rect x={midX - label.length * 3} y={midY - 8} width={label.length * 6} height={14} rx={3} fill="#FAFBFA" />
                   <text x={midX} y={midY + 3} textAnchor="middle" fontSize={9} fontWeight={700} fill={color}>
                     {label}
                   </text>
@@ -310,7 +310,7 @@ export const CompanySizeDiagram: React.FC<CompanySizeDiagramProps> = ({ result, 
                       </text>
                     </>
                   )}
-                  <text x={node.x} y={node.y + NODE_R + 14} textAnchor="middle" fontSize={10} fontWeight={700} fill="#10275A">
+                  <text x={node.x} y={node.y + NODE_R + 14} textAnchor="middle" fontSize={10} fontWeight={700} fill="#12202F">
                     {truncateName(node.name)}
                   </text>
                   <title>{node.kind === 'esclusa' ? `${node.name}: ${node.reason}` : `${node.name} — ${pct}% del totale`}</title>

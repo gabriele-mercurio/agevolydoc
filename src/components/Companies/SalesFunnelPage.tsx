@@ -47,9 +47,9 @@ export const SalesFunnelPage: React.FC<SalesFunnelPageProps> = ({ companies, onC
         draggable={Boolean(onChangeStage)}
         onDragStart={e => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.id); setDraggingId(c.id); }}
         onDragEnd={() => { setDraggingId(null); setOverStage(null); }}
-        className={`bg-white rounded-lg border border-[#D5DDEA] p-2.5 space-y-1 shadow-2xs ${onChangeStage ? 'cursor-grab active:cursor-grabbing' : ''} ${draggingId === c.id ? 'opacity-40' : ''}`}
+        className={`bg-white rounded-lg border border-[#D6DCD4] p-2.5 space-y-1 shadow-2xs ${onChangeStage ? 'cursor-grab active:cursor-grabbing' : ''} ${draggingId === c.id ? 'opacity-40' : ''}`}
       >
-        <p className="text-xs font-serif font-bold text-[#10275A] leading-snug break-words">{c.companyName}</p>
+        <p className="text-xs font-serif font-bold text-[#12202F] leading-snug break-words">{c.companyName}</p>
         <p className="text-[10px] font-mono text-slate-600">{c.vatNumber}</p>
         {place && (
           <p className="text-[10px] text-slate-500 flex items-center gap-1"><MapPin className="w-3 h-3 shrink-0" /> {place}</p>
@@ -71,7 +71,7 @@ export const SalesFunnelPage: React.FC<SalesFunnelPageProps> = ({ companies, onC
       onDragOver={stage && draggingId ? e => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; if (overStage !== stage) setOverStage(stage); } : undefined}
       onDragLeave={stage ? e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOverStage(null); } : undefined}
       onDrop={stage ? e => { e.preventDefault(); dropOn(stage); } : undefined}
-      className={`rounded-xl border flex flex-col min-w-0 transition ${stage && overStage === stage ? 'bg-[#EAF0FA] border-[#2F6FD8] ring-2 ring-[#2F6FD8]/40' : 'bg-[#F1F4F9] border-[#D5DDEA]'}`}
+      className={`rounded-xl border flex flex-col min-w-0 transition ${stage && overStage === stage ? 'bg-[#EBF1F8] border-[#B8862E] ring-2 ring-[#B8862E]/40' : 'bg-[#F0F2EF] border-[#D6DCD4]'}`}
     >
       <header className={`px-3 py-2 border-t-4 rounded-t-xl ${headClass} flex items-center justify-between gap-2`}>
         <span className={`px-2 py-0.5 rounded text-[11px] font-bold border ${badgeClass}`}>{title}</span>
@@ -87,8 +87,8 @@ export const SalesFunnelPage: React.FC<SalesFunnelPageProps> = ({ companies, onC
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2">
-            <Filter className="w-5 h-5 text-[#1E4A9A]" /> Funnel di vendita
+          <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2">
+            <Filter className="w-5 h-5 text-[#1F3A5F]" /> Funnel di vendita
           </h2>
           <p className="text-xs text-slate-500 mt-0.5">
             Le aziende del portfolio per fase. {onChangeStage ? "Trascina una card su un'altra colonna per cambiarne la fase." : ''}
@@ -101,7 +101,7 @@ export const SalesFunnelPage: React.FC<SalesFunnelPageProps> = ({ companies, onC
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Cerca azienda o P.IVA"
-            className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D5DDEA] rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+            className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D6DCD4] rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#B8862E]"
           />
         </label>
       </div>

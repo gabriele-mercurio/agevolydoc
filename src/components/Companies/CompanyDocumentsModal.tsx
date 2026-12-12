@@ -126,7 +126,7 @@ export const CompanyDocumentsModal: React.FC<CompanyDocumentsModalProps> = ({ co
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden" onClick={e => e.stopPropagation()}>
         <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="p-1.5 bg-[#EAF0FA] text-[#1E4A9A] rounded-lg shrink-0"><FolderOpen className="w-4 h-4" /></span>
+            <span className="p-1.5 bg-[#EBF1F8] text-[#1F3A5F] rounded-lg shrink-0"><FolderOpen className="w-4 h-4" /></span>
             <div className="min-w-0">
               <h3 className="text-sm font-bold text-slate-900">Documenti societari</h3>
               <p className="text-[11px] text-slate-500 truncate">{company.companyName} · <span className="font-mono">{company.vatNumber}</span></p>
@@ -145,7 +145,7 @@ export const CompanyDocumentsModal: React.FC<CompanyDocumentsModalProps> = ({ co
             const lost = !f || isLostFile(f);
             const editing = editingId === d.id;
             return (
-              <div key={d.id} className={`border rounded-lg p-3 space-y-2 ${lost ? 'border-rose-200 bg-rose-50/40' : 'border-[#D5DDEA] bg-white'}`}>
+              <div key={d.id} className={`border rounded-lg p-3 space-y-2 ${lost ? 'border-rose-200 bg-rose-50/40' : 'border-[#D6DCD4] bg-white'}`}>
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-bold text-slate-900">{d.title}</p>
@@ -163,11 +163,11 @@ export const CompanyDocumentsModal: React.FC<CompanyDocumentsModalProps> = ({ co
                   {!editing && deletingId !== d.id && (
                     <div className="flex gap-1.5 shrink-0">
                       {!lost && (
-                        <button type="button" onClick={() => download(d)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+                        <button type="button" onClick={() => download(d)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
                           <Download className="w-3.5 h-3.5" /> Scarica
                         </button>
                       )}
-                      <button type="button" onClick={() => startEdit(d)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+                      <button type="button" onClick={() => startEdit(d)} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
                         <RefreshCw className="w-3.5 h-3.5" /> {lost ? 'Carica' : 'Sostituisci'}
                       </button>
                       {canDelete && (
@@ -195,9 +195,9 @@ export const CompanyDocumentsModal: React.FC<CompanyDocumentsModalProps> = ({ co
                 )}
 
                 {editing && (
-                  <div className="bg-[#F1F4F9] border border-[#D5DDEA] rounded-lg p-2.5 space-y-2">
+                  <div className="bg-[#F0F2EF] border border-[#D6DCD4] rounded-lg p-2.5 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+                      <button type="button" onClick={() => fileInput.current?.click()} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
                         Scegli il file
                       </button>
                       <span className="text-slate-600 truncate">{newFile ? newFile.name : lost ? 'nessun file scelto' : 'nessun file nuovo: si cambia solo la scadenza'}</span>
@@ -208,7 +208,7 @@ export const CompanyDocumentsModal: React.FC<CompanyDocumentsModalProps> = ({ co
                       {expiry && <button type="button" onClick={() => setExpiry('')} className="text-[11px] text-slate-500 hover:underline cursor-pointer">nessuna</button>}
                     </label>
                     <div className="flex gap-2">
-                      <button type="button" disabled={busy} onClick={() => save(d)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer disabled:opacity-60">
+                      <button type="button" disabled={busy} onClick={() => save(d)} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer disabled:opacity-60">
                         {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Salva
                       </button>
                       <button type="button" disabled={busy} onClick={() => setEditingId(null)} className="px-3 py-1.5 font-semibold text-slate-600 cursor-pointer">Annulla</button>

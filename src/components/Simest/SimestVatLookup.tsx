@@ -443,14 +443,14 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-xs p-4 space-y-3">
+    <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-xs p-4 space-y-3">
       {/* Header */}
-      <div className="pb-3 border-b border-[#F1F4F9]">
+      <div className="pb-3 border-b border-[#F0F2EF]">
         <div className="flex items-center gap-2.5">
-          <span className="p-1.5 bg-[#10275A] text-[#2F6FD8] rounded-lg shadow-2xs">
+          <span className="p-1.5 bg-[#12202F] text-[#B8862E] rounded-lg shadow-2xs">
             <TrendingUp className="w-5 h-5" />
           </span>
-          <h3 className="text-base font-serif font-bold text-[#10275A]">
+          <h3 className="text-base font-serif font-bold text-[#12202F]">
             Simulazione SIMEST
           </h3>
         </div>
@@ -462,10 +462,10 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
         <div className="space-y-1">
           <label
             htmlFor="simest-vat-input"
-            className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] flex items-center justify-between"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] flex items-center justify-between"
           >
             <span className="flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-[#1E4A9A]" />
+              <Building2 className="w-3.5 h-3.5 text-[#1F3A5F]" />
               CODICE FISCALE / PARTITA IVA
             </span>
           </label>
@@ -485,10 +485,10 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
               className={`w-full pl-9 pr-8 py-2 rounded-lg border text-xs font-mono font-bold tracking-wider outline-none transition ${
                 !canAddCompanies
                   ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed placeholder:font-sans placeholder:font-normal'
-                  : 'bg-[#F1F4F9]/40 border-[#D5DDEA] focus:border-[#1E4A9A] focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 text-[#10275A] placeholder:font-sans placeholder:font-normal placeholder:text-slate-400'
+                  : 'bg-[#F0F2EF]/40 border-[#D6DCD4] focus:border-[#1F3A5F] focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 text-[#12202F] placeholder:font-sans placeholder:font-normal placeholder:text-slate-400'
               }`}
             />
-            <Building2 className="w-4 h-4 text-[#1E4A9A] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Building2 className="w-4 h-4 text-[#1F3A5F] absolute left-3 top-1/2 -translate-y-1/2" />
             {vatInput && canAddCompanies && (
               <button
                 type="button"
@@ -506,10 +506,10 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
         <div className="space-y-1">
           <label
             htmlFor="simest-portfolio-select"
-            className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] flex items-center justify-between"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] flex items-center justify-between"
           >
             <span className="flex items-center gap-1.5">
-              <Briefcase className="w-3.5 h-3.5 text-[#1E4A9A]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#1F3A5F]" />
               AZIENDE NEL TUO PORTFOLIO ({companies.length})
             </span>
           </label>
@@ -518,7 +518,7 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
               id="simest-portfolio-select"
               value={selectedDropdownVat}
               onChange={handleSelectCompanyFromDropdown}
-              className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F1F4F9]/40 border border-[#D5DDEA] focus:border-[#1E4A9A] focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 text-xs font-semibold text-[#10275A] outline-none transition appearance-none cursor-pointer truncate"
+              className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F0F2EF]/40 border border-[#D6DCD4] focus:border-[#1F3A5F] focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 text-xs font-semibold text-[#12202F] outline-none transition appearance-none cursor-pointer truncate"
             >
               <option value="">
                 {companies.length > 0 ? `-- Seleziona dal portfolio (${companies.length}) --` : 'Nessuna azienda in portfolio'}
@@ -540,24 +540,24 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
 
       {/* Loading state indicator */}
       {isLookingUp && (
-        <div className="flex items-center gap-2 text-xs text-[#1E4A9A] bg-[#1E4A9A]/10 px-3 py-2 rounded-lg border border-[#1E4A9A]/20 animate-in fade-in duration-150">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1E4A9A] shrink-0" />
+        <div className="flex items-center gap-2 text-xs text-[#1F3A5F] bg-[#1F3A5F]/10 px-3 py-2 rounded-lg border border-[#1F3A5F]/20 animate-in fade-in duration-150">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F3A5F] shrink-0" />
           <span>Ricerca in corso sul Registro Imprese / RNA...</span>
         </div>
       )}
 
       {/* Detected Company Card & Portfolio Actions */}
       {detectedCompany && !isLookingUp && (
-        <div className="p-3.5 rounded-xl bg-[#F1F4F9]/40 border border-[#D5DDEA] text-xs space-y-3 animate-in fade-in duration-200 shadow-2xs">
+        <div className="p-3.5 rounded-xl bg-[#F0F2EF]/40 border border-[#D6DCD4] text-xs space-y-3 animate-in fade-in duration-200 shadow-2xs">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-8 h-8 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
+              <div className="w-8 h-8 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs">
                 <Building className="w-4 h-4" />
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-slate-500 text-[11px] font-medium">Azienda:</span>
-                  <strong className="text-[#10275A] font-bold text-xs sm:text-sm truncate">
+                  <strong className="text-[#12202F] font-bold text-xs sm:text-sm truncate">
                     {detectedCompany.companyName}
                   </strong>
                   {detectedCompany.city && (
@@ -566,7 +566,7 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
                 </div>
 
                 <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-                  <span className="text-[#10275A] font-mono text-[11px] bg-white border border-[#D5DDEA] px-1.5 py-0.5 rounded font-bold">
+                  <span className="text-[#12202F] font-mono text-[11px] bg-white border border-[#D6DCD4] px-1.5 py-0.5 rounded font-bold">
                     CF/P.IVA: {detectedCompany.vatNumber}
                   </span>
 
@@ -597,7 +597,7 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
                     type="button"
                     id="btn-add-company-to-portfolio-simest"
                     onClick={handleAddCompany}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white shadow-2xs transition cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white shadow-2xs transition cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Aggiungi a portfolio</span>
@@ -612,10 +612,10 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
 
           {/* Se l'azienda non ha ancora effettuato alcuna simulazione SIMEST: Mostra il pulsante "Nuova Simulazione SIMEST" */}
           {isCompanyInPortfolio && historicalAnalyses.length === 0 && (
-            <div className="mt-3 pt-3 border-t border-[#D5DDEA] flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-white rounded-lg border border-[#D5DDEA] shadow-2xs">
+            <div className="mt-3 pt-3 border-t border-[#D6DCD4] flex flex-col sm:flex-row items-center justify-between gap-3 p-3.5 bg-white rounded-lg border border-[#D6DCD4] shadow-2xs">
               <div className="space-y-0.5 text-center sm:text-left">
-                <h5 className="font-serif font-bold text-xs text-[#10275A] flex items-center justify-center sm:justify-start gap-1.5">
-                  <TrendingUp className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                <h5 className="font-serif font-bold text-xs text-[#12202F] flex items-center justify-center sm:justify-start gap-1.5">
+                  <TrendingUp className="w-3.5 h-3.5 text-[#B8862E]" />
                   <span>
                     {evaluationMode === 'new' ? 'Nuova Simulazione SIMEST avviata' : 'Nessuna simulazione SIMEST effettuata'}
                   </span>
@@ -648,10 +648,10 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
 
           {/* Se l'azienda ha già effettuato valutazioni SIMEST: Mostra l'elenco delle card con Visualizza, Modifica e pulsante Nuova Simulazione SIMEST */}
           {isCompanyInPortfolio && historicalAnalyses.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-[#D5DDEA] space-y-2.5">
+            <div className="mt-3 pt-3 border-t border-[#D6DCD4] space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#10275A] flex items-center gap-1.5">
-                  <History className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#12202F] flex items-center gap-1.5">
+                  <History className="w-3.5 h-3.5 text-[#1F3A5F]" />
                   Valutazioni SIMEST registrate ({historicalAnalyses.length})
                 </span>
 
@@ -684,7 +684,7 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
                       className={`relative p-3 rounded-lg border text-xs transition flex flex-col justify-between gap-2.5 ${
                         isCurrentlyActive
                           ? 'bg-[#ECF4EE] border-[#88B792] ring-1 ring-[#88B792]/50 shadow-xs'
-                          : 'bg-white border-[#D5DDEA] hover:border-[#1E4A9A]/40 shadow-2xs'
+                          : 'bg-white border-[#D6DCD4] hover:border-[#1F3A5F]/40 shadow-2xs'
                       }`}
                     >
                       {canDeleteSimestSimulation && (
@@ -701,8 +701,8 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
 
                       <div className="space-y-1.5">
                         <div className="flex items-center justify-between gap-1 pr-6">
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#10275A] bg-[#F1F4F9] px-1.5 py-0.5 rounded font-mono">
-                            <Calendar className="w-3 h-3 text-[#1E4A9A]" />
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#12202F] bg-[#F0F2EF] px-1.5 py-0.5 rounded font-mono">
+                            <Calendar className="w-3 h-3 text-[#1F3A5F]" />
                             {analysis.date}
                           </span>
                           {isCurrentlyActive && (
@@ -712,12 +712,12 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
                           )}
                         </div>
 
-                        <h5 className="font-bold text-[#10275A] text-xs leading-snug line-clamp-1" title={analysis.measureTitle || measure.title}>
+                        <h5 className="font-bold text-[#12202F] text-xs leading-snug line-clamp-1" title={analysis.measureTitle || measure.title}>
                           {analysis.measureTitle || measure.title}
                         </h5>
 
                         <div className="flex items-center justify-between text-[11px] text-slate-600 font-mono">
-                          <span>Investimento: <strong className="text-[#10275A] font-bold">{formatEuro(analysis.requestedAmount)}</strong></span>
+                          <span>Investimento: <strong className="text-[#12202F] font-bold">{formatEuro(analysis.requestedAmount)}</strong></span>
                           {analysis.grantAmount ? (
                             <span className="text-[#3C6E47] font-bold">F.do Perduto: {formatEuro(analysis.grantAmount)}</span>
                           ) : (
@@ -732,10 +732,10 @@ export const SimestVatLookup: React.FC<SimestVatLookupProps> = ({
                           type="button"
                           id={`btn-view-analysis-${analysis.id}`}
                           onClick={() => onViewHistoricalAnalysis(analysis)}
-                          className="py-1 px-2 rounded text-[11px] font-bold flex items-center justify-center gap-1 bg-white hover:bg-[#F1F4F9] text-[#10275A] transition cursor-pointer border border-[#D5DDEA]"
+                          className="py-1 px-2 rounded text-[11px] font-bold flex items-center justify-center gap-1 bg-white hover:bg-[#F0F2EF] text-[#12202F] transition cursor-pointer border border-[#D6DCD4]"
                           title="Visualizza in sola lettura ed esporta PDF"
                         >
-                          <Eye className="w-3 h-3 text-[#1E4A9A]" />
+                          <Eye className="w-3 h-3 text-[#1F3A5F]" />
                           <span>Visualizza</span>
                         </button>
 

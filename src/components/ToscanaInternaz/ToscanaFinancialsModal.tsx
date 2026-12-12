@@ -15,7 +15,7 @@ interface ToscanaFinancialsModalProps {
 }
 
 const SECTIONS = ['Attivo', 'Passivo', 'Conto economico'] as const;
-const inputCls = 'w-full px-2 py-1.5 text-xs text-right border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#2F6FD8] bg-white';
+const inputCls = 'w-full px-2 py-1.5 text-xs text-right border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E] bg-white';
 
 /** Toglie le voci vuote (nessun dato inventato o azzerato). */
 const clean = (b: ToscanaInternazBalance): ToscanaInternazBalance =>
@@ -72,9 +72,9 @@ export const ToscanaFinancialsModal: React.FC<ToscanaFinancialsModalProps> = ({ 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={onClose}>
       <div className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[90vh] flex flex-col" onClick={e => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#D5DDEA]">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#D6DCD4]">
           <div className="min-w-0">
-            <h3 className="text-base font-serif font-bold text-[#10275A]">Dati di bilancio</h3>
+            <h3 className="text-base font-serif font-bold text-[#12202F]">Dati di bilancio</h3>
             <p className="text-xs text-slate-600 truncate">{companyName}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Chiudi" className="p-1 rounded hover:bg-slate-100 cursor-pointer"><X className="w-4 h-4 text-slate-500" /></button>
@@ -103,7 +103,7 @@ export const ToscanaFinancialsModal: React.FC<ToscanaFinancialsModalProps> = ({ 
             <tbody>
               {SECTIONS.map(section => (
                 <React.Fragment key={section}>
-                  <tr><td colSpan={3} className="pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#1E4A9A]">{section}</td></tr>
+                  <tr><td colSpan={3} className="pt-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F]">{section}</td></tr>
                   {TOSCANA_BALANCE_FIELDS.filter(f => f.section === section).map(f => (
                     <tr key={f.key} className="border-t border-slate-100">
                       <td className="py-1.5 pr-2 text-slate-800">{f.label}</td>
@@ -134,12 +134,12 @@ export const ToscanaFinancialsModal: React.FC<ToscanaFinancialsModalProps> = ({ 
           {error && <p className="px-3 py-2 rounded-lg border bg-rose-50 border-rose-200 text-rose-800 text-xs">{error}</p>}
         </div>
 
-        <div className="flex justify-end gap-2 px-5 py-3 border-t border-[#D5DDEA]">
+        <div className="flex justify-end gap-2 px-5 py-3 border-t border-[#D6DCD4]">
           <button type="button" onClick={onClose} className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer">
             {readOnly ? 'Chiudi' : 'Annulla'}
           </button>
           {!readOnly && (
-            <button type="button" disabled={saving} onClick={save} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-60 cursor-pointer">
+            <button type="button" disabled={saving} onClick={save} className="inline-flex items-center gap-1 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-60 cursor-pointer">
               {saving && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Salva dati di bilancio
             </button>
           )}

@@ -102,13 +102,13 @@ export const PdfBrandingModal: React.FC<PdfBrandingModalProps> = ({
     >
       <div
         id="pdf-branding-modal-container"
-        className="bg-[#0B1D47] border border-[#244690] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden text-slate-100 flex flex-col max-h-[92vh] my-auto animate-in zoom-in-95 duration-150"
+        className="bg-[#0B1522] border border-[#253D57] rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden text-slate-100 flex flex-col max-h-[92vh] my-auto animate-in zoom-in-95 duration-150"
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-[#122B5E] via-[#0D214D] to-[#0B1D47] border-b border-[#1C3C7E] flex items-center justify-between shrink-0">
+        <div className="p-4 sm:p-5 bg-gradient-to-r from-[#122437] via-[#0E1A29] to-[#0B1522] border-b border-[#1F3349] flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#2F6FD8]/15 border border-[#2F6FD8]/30 text-[#2F6FD8] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#B8862E]/15 border border-[#B8862E]/30 text-[#B8862E] flex items-center justify-center shrink-0">
               <FileText className="w-5 h-5" />
             </div>
             <div>
@@ -159,7 +159,7 @@ export const PdfBrandingModal: React.FC<PdfBrandingModalProps> = ({
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isProcessingLogo}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#193776] hover:bg-[#204284] text-[#8CB8DE] border border-[#27499A] transition cursor-pointer disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#1B2F44] hover:bg-[#22384F] text-[#8CB8DE] border border-[#264361] transition cursor-pointer disabled:opacity-60"
                   >
                     <Upload className="w-3.5 h-3.5" />
                     <span>{logo ? 'Cambia' : 'Carica'} immagine</span>
@@ -200,7 +200,7 @@ export const PdfBrandingModal: React.FC<PdfBrandingModalProps> = ({
                 required
                 value={name}
                 onChange={e => setName(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#2F6FD8] focus:ring-1 focus:ring-[#2F6FD8] outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition"
                 placeholder="Ragione sociale o nome e cognome"
               />
             </div>
@@ -215,7 +215,7 @@ export const PdfBrandingModal: React.FC<PdfBrandingModalProps> = ({
                 type="text"
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#2F6FD8] focus:ring-1 focus:ring-[#2F6FD8] outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition"
                 placeholder="Es. 02 1234567"
               />
             </div>
@@ -230,7 +230,7 @@ export const PdfBrandingModal: React.FC<PdfBrandingModalProps> = ({
                 type="email"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
-                className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#2F6FD8] focus:ring-1 focus:ring-[#2F6FD8] outline-none transition"
+                className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition"
                 placeholder="Es. info@studio.it"
               />
             </div>
@@ -267,7 +267,7 @@ export const PdfBrandingModal: React.FC<PdfBrandingModalProps> = ({
             <button
               type="submit"
               disabled={isProcessingLogo}
-              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-slate-950 flex items-center gap-2 transition cursor-pointer shadow-md disabled:opacity-60"
+              className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-slate-950 flex items-center gap-2 transition cursor-pointer shadow-md disabled:opacity-60"
             >
               <Save className="w-4 h-4" />
               <span>Salva Personalizzazione</span>

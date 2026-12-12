@@ -101,7 +101,7 @@ export const RequestCompanySizeClientModal: React.FC<RequestCompanySizeClientMod
       <div className="bg-white rounded-xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150">
         <div className="px-4 py-3 border-b border-slate-200/90 flex items-center justify-between bg-slate-50/90">
           <div className="flex items-center gap-2">
-            <div className="p-1.5 bg-[#10275A] text-[#2F6FD8] rounded-lg">
+            <div className="p-1.5 bg-[#12202F] text-[#B8862E] rounded-lg">
               <Send className="w-4 h-4" />
             </div>
             <h3 className="text-sm font-bold text-slate-900">
@@ -132,7 +132,7 @@ export const RequestCompanySizeClientModal: React.FC<RequestCompanySizeClientMod
             <select
               value={selectedValue}
               onChange={e => { setSelectedValue(e.target.value); setError(null); }}
-              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition cursor-pointer bg-white"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition cursor-pointer bg-white"
             >
               <option value="">-- Seleziona un cliente --</option>
               {existingClients.length > 0 && (
@@ -163,7 +163,7 @@ export const RequestCompanySizeClientModal: React.FC<RequestCompanySizeClientMod
                 value={newEmail}
                 onChange={e => { setNewEmail(e.target.value); setError(null); }}
                 placeholder="cliente@esempio.it"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1E4A9A] focus:ring-1 focus:ring-[#1E4A9A]/30 outline-none transition"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-slate-300 focus:border-[#1F3A5F] focus:ring-1 focus:ring-[#1F3A5F]/30 outline-none transition"
               />
             </div>
           )}

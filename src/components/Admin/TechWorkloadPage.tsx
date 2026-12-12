@@ -64,7 +64,7 @@ export const TechWorkloadPage: React.FC<TechWorkloadPageProps> = ({ currentUser,
     const target = current || p.phases[p.phases.length - 1];
     const statusClass = p.status === 'chiuso_negativo'
       ? 'text-rose-700'
-      : p.status === 'chiuso_positivo' ? 'text-[#2F5637]' : 'text-[#1E4A9A]';
+      : p.status === 'chiuso_positivo' ? 'text-[#2F5637]' : 'text-[#1F3A5F]';
     return (
       <div
         key={p.id}
@@ -73,10 +73,10 @@ export const TechWorkloadPage: React.FC<TechWorkloadPageProps> = ({ currentUser,
         onClick={() => target && onOpenPhase(p.companyVat, target.id)}
         onKeyDown={e => { if (e.key === 'Enter' && target) onOpenPhase(p.companyVat, target.id); }}
         title="Apri il progetto"
-        className={`rounded-lg border p-2.5 space-y-1 shadow-2xs cursor-pointer transition hover:border-[#2F6FD8] ${isClosed(p) ? 'bg-slate-50 border-slate-200' : 'bg-white border-[#D5DDEA]'}`}
+        className={`rounded-lg border p-2.5 space-y-1 shadow-2xs cursor-pointer transition hover:border-[#B8862E] ${isClosed(p) ? 'bg-slate-50 border-slate-200' : 'bg-white border-[#D6DCD4]'}`}
       >
         <p className="text-[11px] font-semibold text-slate-600 break-words">{p.companyName}</p>
-        <p className="text-xs font-serif font-bold text-[#10275A] leading-snug break-words">{p.title}</p>
+        <p className="text-xs font-serif font-bold text-[#12202F] leading-snug break-words">{p.title}</p>
         <p className={`text-[11px] font-bold ${statusClass}`}>{statusLabel(p.status, p.statusNumber)}</p>
         {current ? (
           <div className="space-y-0.5">
@@ -85,7 +85,7 @@ export const TechWorkloadPage: React.FC<TechWorkloadPageProps> = ({ currentUser,
               <span className="font-mono font-bold">{pct}%</span>
             </div>
             <div className="h-1.5 rounded-full bg-slate-200 overflow-hidden">
-              <div className="h-full bg-[#2F6FD8]" style={{ width: `${pct}%` }} />
+              <div className="h-full bg-[#B8862E]" style={{ width: `${pct}%` }} />
             </div>
           </div>
         ) : (
@@ -103,8 +103,8 @@ export const TechWorkloadPage: React.FC<TechWorkloadPageProps> = ({ currentUser,
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2">
-            <HardHat className="w-5 h-5 text-[#1E4A9A]" /> Carico di lavoro del team
+          <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2">
+            <HardHat className="w-5 h-5 text-[#1F3A5F]" /> Carico di lavoro del team
           </h2>
         </div>
         <label className="relative sm:w-64">
@@ -114,13 +114,13 @@ export const TechWorkloadPage: React.FC<TechWorkloadPageProps> = ({ currentUser,
             value={search}
             onChange={e => setSearch(e.target.value)}
             placeholder="Cerca azienda o progetto"
-            className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D5DDEA] rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+            className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-[#D6DCD4] rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#B8862E]"
           />
         </label>
       </div>
 
       {technicians.length === 0 ? (
-        <div className="bg-white rounded-xl border border-[#D5DDEA] p-8 text-center text-sm text-slate-500">
+        <div className="bg-white rounded-xl border border-[#D6DCD4] p-8 text-center text-sm text-slate-500">
           Nessun utente del team. Si creano dal pannello Utenti.
         </div>
       ) : (
@@ -130,12 +130,12 @@ export const TechWorkloadPage: React.FC<TechWorkloadPageProps> = ({ currentUser,
             const withOpenPhase = list.filter(p => groupOf(p) === 0).length;
             const waiting = list.filter(p => groupOf(p) === 1).length;
             return (
-              <section key={t.id} className="w-72 shrink-0 bg-[#F1F4F9] rounded-xl border border-[#D5DDEA] flex flex-col">
-                <header className="px-3 py-2 border-t-4 border-[#1E4A9A] rounded-t-xl space-y-0.5">
-                  <p className="text-sm font-bold text-[#10275A] truncate">
+              <section key={t.id} className="w-72 shrink-0 bg-[#F0F2EF] rounded-xl border border-[#D6DCD4] flex flex-col">
+                <header className="px-3 py-2 border-t-4 border-[#1F3A5F] rounded-t-xl space-y-0.5">
+                  <p className="text-sm font-bold text-[#12202F] truncate">
                     {t.name || t.email}{t.status === 'sospeso' && <span className="text-[10px] font-semibold text-slate-500"> · sospeso</span>}
                   </p>
-                  <p className="text-[10px] font-semibold text-[#1E4A9A]">{ROLE_LABELS[t.role]}</p>
+                  <p className="text-[10px] font-semibold text-[#1F3A5F]">{ROLE_LABELS[t.role]}</p>
                   <p className="text-[10px] text-slate-600">
                     <strong>{withOpenPhase}</strong> con fase aperta · <strong>{waiting}</strong> in attesa · <strong>{list.length - withOpenPhase - waiting}</strong> chiusi
                   </p>

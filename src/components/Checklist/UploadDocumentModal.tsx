@@ -397,8 +397,8 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               fileError
                 ? 'border-rose-400 bg-rose-50/40'
                 : isDragOver
-                ? 'border-[#2F6FD8] bg-[#EEF4FD]/50'
-                : 'border-slate-300 hover:border-[#7FA6E8] bg-slate-50/50'
+                ? 'border-[#B8862E] bg-[#F8F3EA]/50'
+                : 'border-slate-300 hover:border-[#D8AA57] bg-slate-50/50'
             }`}
           >
             <input
@@ -414,7 +414,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               onChange={handleFileChange}
               className="hidden"
             />
-            <Upload className={`w-8 h-8 mx-auto mb-2 ${uploadMode === 'signed' ? 'text-indigo-600' : uploadMode === 'draft' ? 'text-amber-600' : 'text-[#2F6FD8]'}`} />
+            <Upload className={`w-8 h-8 mx-auto mb-2 ${uploadMode === 'signed' ? 'text-indigo-600' : uploadMode === 'draft' ? 'text-amber-600' : 'text-[#B8862E]'}`} />
             <div className="font-bold text-slate-800">
               {uploadMode === 'signed'
                 ? 'Trascina qui il file .p7m oppure clicca per selezionarlo'
@@ -448,7 +448,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               className={`w-full px-3 py-2 border rounded-lg text-xs font-mono outline-hidden focus:ring-2 ${
                 fileError
                   ? 'border-rose-400 focus:ring-rose-500 bg-rose-50/20'
-                  : 'border-slate-300 focus:ring-[#2F6FD8]'
+                  : 'border-slate-300 focus:ring-[#B8862E]'
               }`}
             />
           </div>
@@ -501,7 +501,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
           {!isConsultant ? (
             <div>
               <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                <MessageSquare className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                <MessageSquare className="w-3.5 h-3.5 text-[#B8862E]" />
                 <span>Nota o Messaggio per il Consulente (Facoltativo)</span>
               </label>
               <textarea
@@ -509,7 +509,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                 value={clientNotesInput}
                 onChange={(e) => setClientNotesInput(e.target.value)}
                 placeholder="Es. Documento rinnovato in data odierna, vedi nota a pagina 2..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
               />
             </div>
           ) : (
@@ -524,7 +524,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                   value={notesInput}
                   onChange={(e) => setNotesInput(e.target.value)}
                   placeholder="Es. Verificare data rilascio, accertarsi della presenza del timbro..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                 />
               </div>
 
@@ -538,7 +538,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                   value={feedbackInput}
                   onChange={(e) => setFeedbackInput(e.target.value)}
                   placeholder="Es. Documento conforme e archiviato, oppure: manca la firma a pagina 3..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                 />
               </div>
             </>
@@ -572,7 +572,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               <button
                 type="submit"
                 disabled={!fileNameInput.trim() || isUploading}
-                className="px-4 py-2 bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5 text-xs"
+                className="px-4 py-2 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5 text-xs"
               >
                 {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 <span>{isUploading ? 'Caricamento…' : 'Conferma Caricamento'}</span>

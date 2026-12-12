@@ -43,8 +43,8 @@ export const ContractCounterBox: React.FC = () => {
   };
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] p-3 flex flex-wrap items-center gap-3 text-xs">
-      <span className="inline-flex items-center gap-1.5 font-bold text-[#10275A]"><Hash className="w-3.5 h-3.5 text-[#1E4A9A]" /> Numerazione</span>
+    <div className="bg-white rounded-xl border border-[#D6DCD4] p-3 flex flex-wrap items-center gap-3 text-xs">
+      <span className="inline-flex items-center gap-1.5 font-bold text-[#12202F]"><Hash className="w-3.5 h-3.5 text-[#1F3A5F]" /> Numerazione</span>
       {editing ? (
         <>
           <label className="inline-flex items-center gap-1.5">
@@ -54,7 +54,7 @@ export const ContractCounterBox: React.FC = () => {
           <span className="text-slate-500">
             Il prossimo contratto sarà <strong className="font-mono text-slate-800">{typedValid ? formatContractNumber(typed, year) : '—'}</strong>
           </span>
-          <button type="button" disabled={busy || !typedValid} onClick={save} className="inline-flex items-center gap-1 px-3 py-1 rounded-md font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer disabled:opacity-60">
+          <button type="button" disabled={busy || !typedValid} onClick={save} className="inline-flex items-center gap-1 px-3 py-1 rounded-md font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer disabled:opacity-60">
             {busy && <Loader2 className="w-3 h-3 animate-spin" />} Salva
           </button>
           <button type="button" onClick={() => setEditing(false)} className="px-2 py-1 font-semibold text-slate-600 cursor-pointer">Annulla</button>
@@ -62,9 +62,9 @@ export const ContractCounterBox: React.FC = () => {
       ) : (
         <>
           <span className="text-slate-600">
-            Prossimo contratto: <strong className="font-mono text-[#10275A]">{formatContractNumber(nextProgressive, year)}</strong>
+            Prossimo contratto: <strong className="font-mono text-[#12202F]">{formatContractNumber(nextProgressive, year)}</strong>
           </span>
-          <button type="button" onClick={startEdit} className="inline-flex items-center gap-1 px-2 py-1 rounded-md font-semibold border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer">
+          <button type="button" onClick={startEdit} className="inline-flex items-center gap-1 px-2 py-1 rounded-md font-semibold border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
             <Pencil className="w-3 h-3" /> Modifica numero
           </button>
         </>

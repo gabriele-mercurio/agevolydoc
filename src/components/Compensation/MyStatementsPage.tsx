@@ -16,18 +16,18 @@ export const MyStatementsPage: React.FC<{ currentUser: AppUser }> = ({ currentUs
 
   return (
     <div className="space-y-4">
-      <h2 className="text-lg font-serif font-bold text-[#10275A] flex items-center gap-2">
-        <FileText className="w-5 h-5 text-[#1E4A9A]" /> I miei estratti conto
+      <h2 className="text-lg font-serif font-bold text-[#12202F] flex items-center gap-2">
+        <FileText className="w-5 h-5 text-[#1F3A5F]" /> I miei estratti conto
       </h2>
       {statements.length === 0 ? (
-        <div className="bg-white rounded-xl border border-[#D5DDEA] p-8 text-center text-sm text-slate-500">Nessun estratto conto.</div>
+        <div className="bg-white rounded-xl border border-[#D6DCD4] p-8 text-center text-sm text-slate-500">Nessun estratto conto.</div>
       ) : (
         <div className="space-y-2">
           {statements.map(s => (
-            <div key={s.id} className="bg-white rounded-xl border border-[#D5DDEA]">
+            <div key={s.id} className="bg-white rounded-xl border border-[#D6DCD4]">
               <button type="button" onClick={() => setOpen(open === s.id ? null : s.id)} className="w-full flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-left cursor-pointer">
                 <span className="flex items-center gap-2">
-                  <span className="font-mono font-bold text-[#10275A]">{s.number}</span>
+                  <span className="font-mono font-bold text-[#12202F]">{s.number}</span>
                   <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold border ${STATEMENT_STATUS_STYLE[s.status]}`}>{STATEMENT_STATUS_LABELS[s.status]}</span>
                   <span className="text-[11px] text-slate-500">emesso il {itDate(s.issuedAt)}{s.paidAt ? ` · pagato il ${itDate(s.paidAt)}` : ''}</span>
                 </span>

@@ -173,13 +173,13 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
       >
         <div 
           id="personal-data-modal-container"
-          className="bg-[#0B1D47] border border-[#244690] rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden text-slate-100 flex flex-col max-h-[92vh] my-auto animate-in zoom-in-95 duration-150"
+          className="bg-[#0B1522] border border-[#253D57] rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden text-slate-100 flex flex-col max-h-[92vh] my-auto animate-in zoom-in-95 duration-150"
           onClick={e => e.stopPropagation()}
         >
           {/* Header */}
-          <div className="p-4 sm:p-5 bg-gradient-to-r from-[#122B5E] via-[#0D214D] to-[#0B1D47] border-b border-[#1C3C7E] flex items-center justify-between shrink-0">
+          <div className="p-4 sm:p-5 bg-gradient-to-r from-[#122437] via-[#0E1A29] to-[#0B1522] border-b border-[#1F3349] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-[#2F6FD8]/15 border border-[#2F6FD8]/30 text-[#2F6FD8] flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-[#B8862E]/15 border border-[#B8862E]/30 text-[#B8862E] flex items-center justify-center shrink-0">
                 <User className="w-5 h-5" />
               </div>
               <div>
@@ -187,7 +187,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                   <h3 className="text-base sm:text-lg font-bold text-white">
                     Modifica Dati Personali
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#193776] text-[#8CB8DE] border border-[#27499A]">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#1B2F44] text-[#8CB8DE] border border-[#264361]">
                     {getRoleLabel(user.role)}
                   </span>
                 </div>
@@ -212,13 +212,13 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
               Per collaboratori e clienti l'unica funzione disponibile è la modifica password,
               quindi la barra delle schede (superflua con una sola voce) non viene mostrata. */}
           {!isRestrictedRole && (
-          <div className="flex flex-wrap border-b border-[#1B3B7C] bg-[#091A3E] px-2 sm:px-4 shrink-0">
+          <div className="flex flex-wrap border-b border-[#1E3347] bg-[#09131E] px-2 sm:px-4 shrink-0">
             <button
               type="button"
               onClick={() => setActiveTab('dati')}
               className={`flex items-center gap-2 py-3 px-3 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer ${
                 activeTab === 'dati'
-                  ? 'border-[#2F6FD8] text-[#A9C6F5]'
+                  ? 'border-[#B8862E] text-[#E7C581]'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -231,7 +231,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
               onClick={() => setActiveTab('password')}
               className={`flex items-center gap-2 py-3 px-3 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer ${
                 activeTab === 'password'
-                  ? 'border-[#2F6FD8] text-[#A9C6F5]'
+                  ? 'border-[#B8862E] text-[#E7C581]'
                   : 'border-transparent text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -275,7 +275,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                         required
                         value={name}
                         onChange={e => setName(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#2F6FD8] focus:ring-1 focus:ring-[#2F6FD8] outline-none transition"
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition"
                       />
                     </div>
                   </div>
@@ -292,7 +292,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                         readOnly
                         disabled
                         value={user.email}
-                        className="w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border border-slate-800 bg-[#071431] text-slate-400 cursor-not-allowed outline-none"
+                        className="w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border border-slate-800 bg-[#070D14] text-slate-400 cursor-not-allowed outline-none"
                       />
                       <Lock className="w-4 h-4 text-slate-600 absolute right-3.5 top-1/2 -translate-y-1/2" />
                     </div>
@@ -302,7 +302,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                   </div>
 
                   {/* Profile Metadata Details */}
-                  <div className="p-3 rounded-xl bg-[#091A3E] border border-[#1B3B7C] space-y-2 text-xs">
+                  <div className="p-3 rounded-xl bg-[#09131E] border border-[#1E3347] space-y-2 text-xs">
                     <div>
                       <span className="text-slate-400 text-[11px] block">Data Creazione Profilo:</span>
                       <span className="font-mono text-slate-200">
@@ -315,7 +315,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                 <div className="pt-2 flex justify-end">
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-slate-950 flex items-center gap-2 transition cursor-pointer shadow-md"
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-slate-950 flex items-center gap-2 transition cursor-pointer shadow-md"
                   >
                     <Save className="w-4 h-4" />
                     <span>Salva Dati Personali</span>
@@ -366,7 +366,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                       value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
                       placeholder="Inserisci la nuova password"
-                      className="w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#2F6FD8] focus:ring-1 focus:ring-[#2F6FD8] outline-none transition"
+                      className="w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition"
                     />
                     <button
                       type="button"
@@ -395,7 +395,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                 </div>
 
                 {/* Security Criteria Live Checklist */}
-                <div className="p-3 rounded-xl bg-[#08173A] border border-[#1B3B7C] space-y-2">
+                <div className="p-3 rounded-xl bg-[#08111B] border border-[#1E3347] space-y-2">
                   <span className="text-[11px] font-bold text-slate-300 block">
                     Requisiti Obbligatori di Sicurezza:
                   </span>
@@ -443,7 +443,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                       className={`w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border bg-slate-950 text-white placeholder:text-slate-500 outline-none transition ${
                         confirmPassword.length > 0 
                           ? (passwordsMatch ? 'border-emerald-500/80 focus:ring-emerald-500' : 'border-rose-500/80 focus:ring-rose-500') 
-                          : 'border-slate-700 focus:border-[#2F6FD8] focus:ring-[#2F6FD8]'
+                          : 'border-slate-700 focus:border-[#B8862E] focus:ring-[#B8862E]'
                       }`}
                     />
                   </div>
@@ -460,7 +460,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                     disabled={!isPasswordReady}
                     className={`px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                       isPasswordReady
-                        ? 'bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer shadow-md'
+                        ? 'bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer shadow-md'
                         : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                     }`}
                   >
@@ -474,7 +474,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
           </div>
 
           {/* Footer */}
-          <div className="p-3 sm:p-4 bg-[#081636] border-t border-[#1B3B7C] flex items-center justify-between text-xs text-slate-400 shrink-0">
+          <div className="p-3 sm:p-4 bg-[#081018] border-t border-[#1E3347] flex items-center justify-between text-xs text-slate-400 shrink-0">
             <span className="text-[11px]">
               ID Utenza: <span className="font-mono text-slate-300">{user.id}</span>
             </span>

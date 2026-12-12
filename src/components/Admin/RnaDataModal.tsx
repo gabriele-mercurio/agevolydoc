@@ -66,7 +66,7 @@ export const RnaDataModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] overflow-hidden flex flex-col">
         <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2"><Database className="w-4 h-4 text-[#1E4A9A]" /> Dati RNA (De Minimis)</h3>
+          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2"><Database className="w-4 h-4 text-[#1F3A5F]" /> Dati RNA (De Minimis)</h3>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="Chiudi"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-5 space-y-4 text-xs text-slate-700 overflow-y-auto">
@@ -98,7 +98,7 @@ export const RnaDataModal: React.FC<{ onClose: () => void }> = ({ onClose }) => 
               )}
               {job?.running ? (
                 <div className="space-y-1.5">
-                  <p className="flex items-center gap-2 font-semibold text-[#1E4A9A]"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Aggiornamento in corso (avviato alle {job.startedAt ? new Date(job.startedAt).toLocaleTimeString('it-IT') : ''})…</p>
+                  <p className="flex items-center gap-2 font-semibold text-[#1F3A5F]"><Loader2 className="w-3.5 h-3.5 animate-spin" /> Aggiornamento in corso (avviato alle {job.startedAt ? new Date(job.startedAt).toLocaleTimeString('it-IT') : ''})…</p>
                 </div>
               ) : job?.finishedAt ? (
                 <p className="text-slate-500">Ultimo aggiornamento manuale o automatico terminato alle {new Date(job.finishedAt).toLocaleString('it-IT')}{job.error ? ` con errore: ${job.error}` : '.'}</p>

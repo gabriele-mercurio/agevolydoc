@@ -35,7 +35,7 @@ export const DriveSettingsModal: React.FC<{ onClose: () => void }> = ({ onClose 
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3">
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2"><HardDrive className="w-4 h-4 text-[#1E4A9A]" /> Archivio Google Drive</h3>
+          <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2"><HardDrive className="w-4 h-4 text-[#1F3A5F]" /> Archivio Google Drive</h3>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="Chiudi"><X className="w-4 h-4" /></button>
         </div>
         <div className="p-5 space-y-4 text-xs text-slate-700">
@@ -78,7 +78,7 @@ export const DriveSettingsModal: React.FC<{ onClose: () => void }> = ({ onClose 
             </>
           )}
           {status?.configured && !status.connected && (
-            <button type="button" disabled={busy} onClick={connect} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white cursor-pointer disabled:opacity-60">
+            <button type="button" disabled={busy} onClick={connect} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white cursor-pointer disabled:opacity-60">
               {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} {status.revoked ? 'Ricollega Google Drive' : 'Collega Google Drive'}
             </button>
           )}

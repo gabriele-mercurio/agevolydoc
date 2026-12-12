@@ -21,7 +21,7 @@ export interface CompanySizePdfReportOptions {
 }
 
 const CATEGORY_BANNER_COLOR: Record<CompanySizeResult['category'], [number, number, number]> = {
-  micro: [30, 74, 154], // #1E4A9A
+  micro: [30, 74, 154], // #1F3A5F
   piccola: [60, 110, 71], // #3C6E47
   media: [180, 83, 9], // amber-700, come la categoria "media" nell'app
   grande: [159, 18, 57], // rose-800

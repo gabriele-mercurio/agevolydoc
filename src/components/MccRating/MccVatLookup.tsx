@@ -366,14 +366,14 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
   };
 
   return (
-    <div id="mcc-vat-lookup-card" className="bg-white border border-[#D5DDEA] rounded-xl p-5 shadow-xs transition-all">
+    <div id="mcc-vat-lookup-card" className="bg-white border border-[#D6DCD4] rounded-xl p-5 shadow-xs transition-all">
       {/* Header */}
-      <div className="pb-4 border-b border-[#F1F4F9]">
+      <div className="pb-4 border-b border-[#F0F2EF]">
         <div className="flex items-center gap-2.5">
-          <span className="p-1.5 bg-[#10275A] text-[#2F6FD8] rounded-lg shadow-2xs">
+          <span className="p-1.5 bg-[#12202F] text-[#B8862E] rounded-lg shadow-2xs">
             <Gauge className="w-5 h-5" />
           </span>
-          <h3 className="text-base font-serif font-bold text-[#10275A]">
+          <h3 className="text-base font-serif font-bold text-[#12202F]">
             Calcolo Rating MCC
           </h3>
         </div>
@@ -386,7 +386,7 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
       <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 items-end">
         {/* Col 1: Box CF / Partita IVA */}
         <div className="space-y-1">
-          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] mb-1">
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] mb-1">
             Codice Fiscale / Partita IVA Impresa
           </label>
           <div className="relative">
@@ -400,12 +400,12 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
               className={`w-full text-xs font-mono font-bold uppercase pl-3 pr-10 py-2 border rounded-lg outline-hidden transition-all ${
                 !canAddCompanies
                   ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed placeholder:font-sans placeholder:font-normal'
-                  : 'border-[#D5DDEA] bg-[#F1F4F9]/40 focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 focus:border-[#1E4A9A] text-[#10275A]'
+                  : 'border-[#D6DCD4] bg-[#F0F2EF]/40 focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 focus:border-[#1F3A5F] text-[#12202F]'
               }`}
             />
             <div className="absolute right-2.5 top-1/2 -translate-y-1/2">
               {isLookingUp ? (
-                <Loader2 className="w-4 h-4 text-[#1E4A9A] animate-spin" />
+                <Loader2 className="w-4 h-4 text-[#1F3A5F] animate-spin" />
               ) : (vatInput.length > 0 && canAddCompanies) ? (
                 <button
                   type="button"
@@ -437,10 +437,10 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
         <div className="space-y-1">
           <label
             htmlFor="mcc-portfolio-select"
-            className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] mb-1 flex items-center justify-between"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] mb-1 flex items-center justify-between"
           >
             <span className="flex items-center gap-1.5">
-              <Briefcase className="w-3.5 h-3.5 text-[#1E4A9A]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#1F3A5F]" />
               Aziende nel tuo portfolio ({companies.length})
             </span>
           </label>
@@ -449,7 +449,7 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
               id="mcc-portfolio-select"
               value={selectedDropdownVat}
               onChange={handleSelectCompanyFromDropdown}
-              className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F1F4F9]/40 border border-[#D5DDEA] focus:border-[#1E4A9A] focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 text-xs font-semibold text-[#10275A] outline-none transition appearance-none cursor-pointer truncate"
+              className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F0F2EF]/40 border border-[#D6DCD4] focus:border-[#1F3A5F] focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 text-xs font-semibold text-[#12202F] outline-none transition appearance-none cursor-pointer truncate"
             >
               <option value="">
                 {companies.length > 0 ? `-- Seleziona dal portfolio (${companies.length}) --` : 'Nessuna azienda in portfolio'}
@@ -471,14 +471,14 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
 
       {/* Box Impresa Trovata */}
       {detectedCompany && (
-        <div className="mt-4 p-4 bg-[#F1F4F9]/40 border border-[#D5DDEA] rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="mt-4 p-4 bg-[#F0F2EF]/40 border border-[#D6DCD4] rounded-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="p-2 bg-[#10275A] text-[#2F6FD8] rounded-lg mt-0.5 shrink-0 shadow-2xs">
+            <div className="p-2 bg-[#12202F] text-[#B8862E] rounded-lg mt-0.5 shrink-0 shadow-2xs">
               <Building2 className="w-4 h-4" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-serif font-bold text-[#10275A]">{detectedCompany.companyName}</span>
+                <span className="text-sm font-serif font-bold text-[#12202F]">{detectedCompany.companyName}</span>
                 {isCompanyInPortfolio && (
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#ECF4EE] text-[#3C6E47] border border-[#88B792] flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" />
@@ -488,12 +488,12 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
               </div>
 
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 mt-1">
-                <span>P.IVA/CF: <strong className="text-[#10275A] font-mono">{detectedCompany.vatNumber}</strong></span>
+                <span>P.IVA/CF: <strong className="text-[#12202F] font-mono">{detectedCompany.vatNumber}</strong></span>
                 {liveAtecoCode && (
-                  <span>ATECO: <strong className="text-[#10275A] font-mono">{liveAtecoCode}</strong> ({getMccSectorFromAteco(liveAtecoCode)})</span>
+                  <span>ATECO: <strong className="text-[#12202F] font-mono">{liveAtecoCode}</strong> ({getMccSectorFromAteco(liveAtecoCode)})</span>
                 )}
                 {detectedCompany.city && (
-                  <span>Sede: <strong className="text-[#10275A]">{detectedCompany.city}</strong></span>
+                  <span>Sede: <strong className="text-[#12202F]">{detectedCompany.city}</strong></span>
                 )}
               </div>
 
@@ -501,11 +501,11 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
               {hasExistingRating && existingRatingDate && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2 text-xs">
                   <span className="font-semibold text-slate-700">Ultimo rating MCC calcolato:</span>
-                  <span className="font-bold font-mono text-[#10275A] bg-white px-2 py-0.5 rounded border border-[#D5DDEA] shadow-2xs">
+                  <span className="font-bold font-mono text-[#12202F] bg-white px-2 py-0.5 rounded border border-[#D6DCD4] shadow-2xs">
                     {existingRatingDate}
                   </span>
                   {existingRatingClass !== null && (
-                    <span className="text-[11px] font-bold font-mono text-[#1E4A9A] bg-[#1E4A9A]/10 px-2 py-0.5 rounded-full border border-[#1E4A9A]/20">
+                    <span className="text-[11px] font-bold font-mono text-[#1F3A5F] bg-[#1F3A5F]/10 px-2 py-0.5 rounded-full border border-[#1F3A5F]/20">
                       Classe {existingRatingClass} {existingRatingFascia ? `(Fascia ${existingRatingFascia})` : ''}
                     </span>
                   )}
@@ -520,7 +520,7 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
               <button
                 type="button"
                 onClick={handleAddToPortfolio}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white text-xs font-bold rounded-lg shadow-2xs transition-colors cursor-pointer"
               >
                 {isActionFeedback === 'added' ? (
                   <>
@@ -550,7 +550,7 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
                     ? 'Richiesta al cliente in corso o compilazione sospesa: apri la scheda sottostante'
                     : undefined
                 }
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#1E4A9A] hover:bg-[#10275A] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#1F3A5F] hover:bg-[#12202F] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 {isActionFeedback === 'updated' ? (
                   <>
@@ -595,9 +595,9 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
                     ? 'Non hai il permesso di invitare i clienti a compilare il Rating MCC'
                     : (hasActiveClientRequest ? 'Richiesta già in corso o bozza non ancora confermata' : undefined)
                 }
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F1F4F9] border border-[#D5DDEA] disabled:opacity-50 disabled:cursor-not-allowed text-[#10275A] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F0F2EF] border border-[#D6DCD4] disabled:opacity-50 disabled:cursor-not-allowed text-[#12202F] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
-                <Send className="w-3.5 h-3.5 text-[#1E4A9A]" />
+                <Send className="w-3.5 h-3.5 text-[#1F3A5F]" />
                 Richiedi Calcolo al Cliente
               </button>
             )}

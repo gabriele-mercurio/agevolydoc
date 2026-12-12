@@ -145,32 +145,32 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
           badgeBg: 'bg-[#3C6E47] text-white',
           guaranteeBadge: 'bg-[#ECF4EE] text-[#3C6E47] border-[#88B792]',
           ratePill: 'bg-[#ECF4EE] text-[#3C6E47] border-[#88B792]',
-          accentText: 'text-[#10275A]',
-          tabActive: 'bg-[#10275A] text-white border-[#10275A] shadow-xs font-bold',
-          tabInactive: 'bg-white text-slate-700 border-[#D5DDEA] hover:bg-[#F1F4F9]',
+          accentText: 'text-[#12202F]',
+          tabActive: 'bg-[#12202F] text-white border-[#12202F] shadow-xs font-bold',
+          tabInactive: 'bg-white text-slate-700 border-[#D6DCD4] hover:bg-[#F0F2EF]',
         };
       case 'class_3_4_5':
         return {
-          cardBorder: 'border-[#9CBDF2] bg-white shadow-xs',
-          headerBg: 'bg-[#EEF4FD] border-b border-[#9CBDF2]',
-          badgeBg: 'bg-[#2F6FD8] text-white',
-          guaranteeBadge: 'bg-[#EEF4FD] text-[#2F6FD8] border-[#9CBDF2]',
-          ratePill: 'bg-[#EEF4FD] text-[#2F6FD8] border-[#9CBDF2]',
-          accentText: 'text-[#10275A]',
-          tabActive: 'bg-[#10275A] text-white border-[#10275A] shadow-xs font-bold',
-          tabInactive: 'bg-white text-slate-700 border-[#D5DDEA] hover:bg-[#F1F4F9]',
+          cardBorder: 'border-[#DEBA78] bg-white shadow-xs',
+          headerBg: 'bg-[#F8F3EA] border-b border-[#DEBA78]',
+          badgeBg: 'bg-[#B8862E] text-white',
+          guaranteeBadge: 'bg-[#F8F3EA] text-[#B8862E] border-[#DEBA78]',
+          ratePill: 'bg-[#F8F3EA] text-[#B8862E] border-[#DEBA78]',
+          accentText: 'text-[#12202F]',
+          tabActive: 'bg-[#12202F] text-white border-[#12202F] shadow-xs font-bold',
+          tabInactive: 'bg-white text-slate-700 border-[#D6DCD4] hover:bg-[#F0F2EF]',
         };
       case 'class_superior':
       default:
         return {
-          cardBorder: 'border-[#D5DDEA] bg-white shadow-xs',
-          headerBg: 'bg-[#F1F4F9] border-b border-[#D5DDEA]',
-          badgeBg: 'bg-[#1E4A9A] text-white',
-          guaranteeBadge: 'bg-[#F1F4F9] text-[#1E4A9A] border-[#D5DDEA]',
-          ratePill: 'bg-[#F1F4F9] text-[#1E4A9A] border-[#D5DDEA]',
-          accentText: 'text-[#10275A]',
-          tabActive: 'bg-[#10275A] text-white border-[#10275A] shadow-xs font-bold',
-          tabInactive: 'bg-white text-slate-700 border-[#D5DDEA] hover:bg-[#F1F4F9]',
+          cardBorder: 'border-[#D6DCD4] bg-white shadow-xs',
+          headerBg: 'bg-[#F0F2EF] border-b border-[#D6DCD4]',
+          badgeBg: 'bg-[#1F3A5F] text-white',
+          guaranteeBadge: 'bg-[#F0F2EF] text-[#1F3A5F] border-[#D6DCD4]',
+          ratePill: 'bg-[#F0F2EF] text-[#1F3A5F] border-[#D6DCD4]',
+          accentText: 'text-[#12202F]',
+          tabActive: 'bg-[#12202F] text-white border-[#12202F] shadow-xs font-bold',
+          tabInactive: 'bg-white text-slate-700 border-[#D6DCD4] hover:bg-[#F0F2EF]',
         };
     }
   };
@@ -180,19 +180,19 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
   return (
     <div id="simest-optimal-scenarios-frame" className="space-y-4">
       {/* Top Main Header Card */}
-      <div className="bg-white rounded-xl border border-[#D5DDEA] p-4 sm:p-5 shadow-xs space-y-4">
+      <div className="bg-white rounded-xl border border-[#D6DCD4] p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-sm shadow-2xs shrink-0">
               <Table className="w-5 h-5" />
             </div>
             
             <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2.5">
-              <h3 className="text-base font-serif font-bold text-[#10275A]">
+              <h3 className="text-base font-serif font-bold text-[#12202F]">
                 Scenari ottimali
               </h3>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-[#F1F4F9] text-[#10275A] border border-[#D5DDEA]">
-                Plafond De Minimis: <strong className="ml-1 text-[#10275A] font-mono">{formatEuro(deMinimisAvailable)}</strong>
+              <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-[#F0F2EF] text-[#12202F] border border-[#D6DCD4]">
+                Plafond De Minimis: <strong className="ml-1 text-[#12202F] font-mono">{formatEuro(deMinimisAvailable)}</strong>
               </span>
             </div>
           </div>
@@ -204,14 +204,14 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
               id="btn-export-optimal-scenarios-pdf"
               onClick={handleGeneratePdf}
               disabled={isGeneratingPdf}
-              className="py-1.5 px-3 rounded-lg bg-[#10275A] hover:bg-[#1E4A9A] active:bg-[#10275A] text-white font-bold text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
+              className="py-1.5 px-3 rounded-lg bg-[#12202F] hover:bg-[#1F3A5F] active:bg-[#12202F] text-white font-bold text-xs transition flex items-center gap-1.5 shadow-2xs cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0"
               title="Crea Report PDF con dati azienda, parametri di misura e scenari ottimali"
               aria-label="Crea PDF Scenari Ottimali"
             >
               {isGeneratingPdf ? (
-                <Loader2 className="w-3.5 h-3.5 text-[#2F6FD8] animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 text-[#B8862E] animate-spin" />
               ) : (
-                <FileDown className="w-3.5 h-3.5 text-[#2F6FD8]" />
+                <FileDown className="w-3.5 h-3.5 text-[#B8862E]" />
               )}
               <span>{isGeneratingPdf ? 'Generazione...' : 'Crea PDF'}</span>
             </button>
@@ -219,7 +219,7 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
             <button
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className="p-2 rounded-lg border border-[#D5DDEA] bg-[#F1F4F9] hover:bg-[#D5DDEA] text-slate-700 hover:text-[#10275A] shadow-2xs transition cursor-pointer flex items-center justify-center"
+              className="p-2 rounded-lg border border-[#D6DCD4] bg-[#F0F2EF] hover:bg-[#D6DCD4] text-slate-700 hover:text-[#12202F] shadow-2xs transition cursor-pointer flex items-center justify-center"
               title={isOpen ? 'Chiudi visualizzazione scenari' : 'Apri visualizzazione scenari'}
               aria-label={isOpen ? 'Chiudi visualizzazione scenari' : 'Apri visualizzazione scenari'}
               aria-expanded={isOpen}
@@ -254,7 +254,7 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
             )}
 
             {/* TAB CONTROL FOR MCC RATING CLASSES */}
-            <div className="pt-2 border-t border-[#D5DDEA]">
+            <div className="pt-2 border-t border-[#D6DCD4]">
               <div className={`grid gap-2 ${visibleMccGroups.length === 1 ? 'grid-cols-1 sm:w-64' : 'grid-cols-1 sm:grid-cols-3'}`}>
                 {visibleMccGroups.map((group) => {
                   const isSelected = effectiveActiveCategory === group.mccCategory;
@@ -266,8 +266,8 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
                       onClick={() => setActiveMccCategory(group.mccCategory)}
                       className={`py-2.5 px-4 rounded-lg font-bold text-xs sm:text-sm text-center transition-all cursor-pointer border ${
                         isSelected 
-                          ? 'bg-[#10275A] text-white border-[#10275A] shadow-xs' 
-                          : 'bg-white text-slate-700 border-[#D5DDEA] hover:bg-[#F1F4F9]'
+                          ? 'bg-[#12202F] text-white border-[#12202F] shadow-xs' 
+                          : 'bg-white text-slate-700 border-[#D6DCD4] hover:bg-[#F0F2EF]'
                       }`}
                     >
                       {group.mccGroupName}
@@ -302,53 +302,53 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F1F4F9] text-[#10275A] font-bold border-b border-[#D5DDEA] text-[11px] uppercase tracking-wider">
-                <th className="py-3 px-3 sm:px-4 font-bold border-r border-[#D5DDEA]">Obiettivo Scenario</th>
-                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D5DDEA]">Importo Investimento</th>
-                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D5DDEA]">Fondo Perduto</th>
-                <th className="py-3 px-3 sm:px-4 font-bold text-center border-r border-[#D5DDEA]">% Fondo Perduto</th>
-                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D5DDEA]">Finanziamento Agevolato</th>
-                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D5DDEA]">ESL Finanziamento</th>
-                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D5DDEA]">De Minimis Assorbito</th>
+              <tr className="bg-[#F0F2EF] text-[#12202F] font-bold border-b border-[#D6DCD4] text-[11px] uppercase tracking-wider">
+                <th className="py-3 px-3 sm:px-4 font-bold border-r border-[#D6DCD4]">Obiettivo Scenario</th>
+                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D6DCD4]">Importo Investimento</th>
+                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D6DCD4]">Fondo Perduto</th>
+                <th className="py-3 px-3 sm:px-4 font-bold text-center border-r border-[#D6DCD4]">% Fondo Perduto</th>
+                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D6DCD4]">Finanziamento Agevolato</th>
+                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D6DCD4]">ESL Finanziamento</th>
+                <th className="py-3 px-3 sm:px-4 font-bold text-right border-r border-[#D6DCD4]">De Minimis Assorbito</th>
                 {onApplyScenario && (
                   <th className="py-3 px-3 font-bold text-center">Azione</th>
                 )}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#D5DDEA] bg-white">
+            <tbody className="divide-y divide-[#D6DCD4] bg-white">
               {activeGroup.rateTiers.map((tier, tierIdx) => {
                 const scenarios = [
                   {
                     type: 'grant' as const,
                     name: 'Massimizza Fondo Perduto',
                     data: tier.maxGrantScenario,
-                    icon: <Sparkles className="w-3.5 h-3.5 text-[#2F6FD8] inline mr-1" />,
-                    rowBg: 'hover:bg-[#EEF4FD]',
-                    buttonStyle: 'bg-[#2F6FD8] hover:bg-[#2256AD] text-white',
+                    icon: <Sparkles className="w-3.5 h-3.5 text-[#B8862E] inline mr-1" />,
+                    rowBg: 'hover:bg-[#F8F3EA]',
+                    buttonStyle: 'bg-[#B8862E] hover:bg-[#966C22] text-white',
                   },
                   {
                     type: 'investment' as const,
                     name: 'Massimizza Investimento',
                     data: tier.maxInvestmentScenario,
-                    icon: <TrendingUp className="w-3.5 h-3.5 text-[#1E4A9A] inline mr-1" />,
-                    rowBg: 'hover:bg-[#F1F4F9]/60',
-                    buttonStyle: 'bg-[#1E4A9A] hover:bg-[#10275A] text-white',
+                    icon: <TrendingUp className="w-3.5 h-3.5 text-[#1F3A5F] inline mr-1" />,
+                    rowBg: 'hover:bg-[#F0F2EF]/60',
+                    buttonStyle: 'bg-[#1F3A5F] hover:bg-[#12202F] text-white',
                   }
                 ];
 
                 return (
                   <React.Fragment key={`tier-group-${tier.tierPercentage}`}>
                     {/* Header row for the Rate Tier */}
-                    <tr className="bg-[#F1F4F9]/80 border-t border-b border-[#D5DDEA]">
+                    <tr className="bg-[#F0F2EF]/80 border-t border-b border-[#D6DCD4]">
                       <td 
                         colSpan={onApplyScenario ? 8 : 7} 
-                        className="py-2 px-3 sm:px-4 font-bold text-[#10275A]"
+                        className="py-2 px-3 sm:px-4 font-bold text-[#12202F]"
                       >
                         <div className="flex items-center gap-2">
-                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded bg-[#10275A] text-white font-bold text-[11px] font-mono">
+                          <span className="inline-flex items-center justify-center px-2 py-0.5 rounded bg-[#12202F] text-white font-bold text-[11px] font-mono">
                             {tier.tierPercentage}%
                           </span>
-                          <span className="text-xs font-bold text-[#10275A]">
+                          <span className="text-xs font-bold text-[#12202F]">
                             {tier.tierName}
                           </span>
                           <span className="text-xs font-mono text-[#3C6E47] font-bold">
@@ -365,10 +365,10 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
                       return (
                         <tr 
                           key={`${tier.tierPercentage}-${sc.type}`}
-                          className={`transition-colors ${sc.rowBg} ${isLastRowOfTier && tierIdx < activeGroup.rateTiers.length - 1 ? 'border-b border-[#D5DDEA]' : ''}`}
+                          className={`transition-colors ${sc.rowBg} ${isLastRowOfTier && tierIdx < activeGroup.rateTiers.length - 1 ? 'border-b border-[#D6DCD4]' : ''}`}
                         >
                           {/* Col 1: Obiettivo Scenario */}
-                          <td className="py-3 px-3 sm:px-4 font-semibold text-[#10275A] border-r border-[#D5DDEA] whitespace-nowrap">
+                          <td className="py-3 px-3 sm:px-4 font-semibold text-[#12202F] border-r border-[#D6DCD4] whitespace-nowrap">
                             <div className="flex items-center gap-1.5 pl-2">
                               {sc.icon}
                               <span>{sc.name}</span>
@@ -376,7 +376,7 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
                           </td>
 
                           {sc.data.isBelowMinInvestment ? (
-                            <td colSpan={6} className="py-3 px-3 sm:px-4 text-center border-r border-[#D5DDEA]">
+                            <td colSpan={6} className="py-3 px-3 sm:px-4 text-center border-r border-[#D6DCD4]">
                               <div className="inline-flex items-center gap-1.5 text-rose-700 font-semibold text-[11px]">
                                 <Ban className="w-3.5 h-3.5 shrink-0" />
                                 <span>
@@ -387,7 +387,7 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
                           ) : (
                             <>
                               {/* Col 2: Importo dell'investimento */}
-                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-bold text-[#10275A] border-r border-[#D5DDEA] whitespace-nowrap">
+                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-bold text-[#12202F] border-r border-[#D6DCD4] whitespace-nowrap">
                                 {formatEuro(sc.data.investmentAmount)}
                                 {sc.data.isCappedByRevenue && sc.data.investmentAmount > 0 && (
                                   <div className="text-[9px] font-sans text-[#3C6E47] font-bold">
@@ -397,30 +397,30 @@ export const OptimalScenariosFrame: React.FC<OptimalScenariosFrameProps> = ({
                               </td>
 
                               {/* Col 3: Importo del fondo perduto */}
-                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-bold text-[#2F6FD8] border-r border-[#D5DDEA] whitespace-nowrap">
+                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-bold text-[#B8862E] border-r border-[#D6DCD4] whitespace-nowrap">
                                 {formatEuro(sc.data.grantAmount)}
                               </td>
 
                               {/* Col 4: Percentuale di fondo perduto */}
-                              <td className="py-3 px-3 sm:px-4 text-center border-r border-[#D5DDEA] whitespace-nowrap">
-                                <span className="inline-block px-2 py-0.5 rounded font-mono font-bold text-[11px] bg-[#EEF4FD] text-[#2F6FD8] border border-[#9CBDF2]">
+                              <td className="py-3 px-3 sm:px-4 text-center border-r border-[#D6DCD4] whitespace-nowrap">
+                                <span className="inline-block px-2 py-0.5 rounded font-mono font-bold text-[11px] bg-[#F8F3EA] text-[#B8862E] border border-[#DEBA78]">
                                   {sc.data.grantPercentage.toLocaleString('it-IT', { maximumFractionDigits: 2 })}%
                                 </span>
                               </td>
 
                               {/* Col 5: Importo del finanziamento */}
-                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-medium text-[#10275A] border-r border-[#D5DDEA] whitespace-nowrap">
+                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-medium text-[#12202F] border-r border-[#D6DCD4] whitespace-nowrap">
                                 {formatEuro(sc.data.loanAmount)}
                               </td>
 
                               {/* Col 6: ESL del finanziamento */}
-                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-bold text-[#1E4A9A] border-r border-[#D5DDEA] whitespace-nowrap">
+                              <td className="py-3 px-3 sm:px-4 text-right font-mono font-bold text-[#1F3A5F] border-r border-[#D6DCD4] whitespace-nowrap">
                                 {formatEuro(sc.data.loanEsl)}
                               </td>
 
                               {/* Col 7: De Minimis assorbito */}
-                              <td className="py-3 px-3 sm:px-4 text-right border-r border-[#D5DDEA] whitespace-nowrap">
-                                <div className="font-mono font-bold text-[#10275A]">
+                              <td className="py-3 px-3 sm:px-4 text-right border-r border-[#D6DCD4] whitespace-nowrap">
+                                <div className="font-mono font-bold text-[#12202F]">
                                   {formatEuro(sc.data.deMinimisAbsorbed)}
                                 </div>
                                 <div className="text-[10px] text-slate-500 font-mono">

@@ -42,7 +42,7 @@ export const SalesStageBadge: React.FC<SalesStageBadgeProps> = ({ stage, onChang
         {text} <ChevronDown className="w-3 h-3" />
       </button>
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1 z-30 w-40 bg-white border border-[#D5DDEA] rounded-lg shadow-lg py-1">
+        <div className="absolute left-0 top-full mt-1 z-30 w-40 bg-white border border-[#D6DCD4] rounded-lg shadow-lg py-1">
           {SALES_STAGES.map(s => (
             <button
               key={s.id}
@@ -52,10 +52,10 @@ export const SalesStageBadge: React.FC<SalesStageBadgeProps> = ({ stage, onChang
                 setIsOpen(false);
                 if (s.id !== stage) onChange(s.id);
               }}
-              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left hover:bg-[#F1F4F9] cursor-pointer"
+              className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 text-left hover:bg-[#F0F2EF] cursor-pointer"
             >
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold border ${s.badge}`}>{s.label}</span>
-              {s.id === stage && <Check className="w-3.5 h-3.5 text-[#1E4A9A]" />}
+              {s.id === stage && <Check className="w-3.5 h-3.5 text-[#1F3A5F]" />}
             </button>
           ))}
         </div>

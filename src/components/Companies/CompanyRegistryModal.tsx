@@ -32,7 +32,7 @@ const newId = (prefix: string) => `${prefix}_${Date.now()}_${Math.random().toStr
 const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 const inputClass =
-  'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#2F6FD8] focus:border-[#2F6FD8]';
+  'w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#B8862E] focus:border-[#B8862E]';
 const labelClass = 'block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1';
 
 /**
@@ -242,7 +242,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
       >
         <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="p-1.5 bg-[#EAF0FA] text-[#1E4A9A] rounded-lg shrink-0">
+            <span className="p-1.5 bg-[#EBF1F8] text-[#1F3A5F] rounded-lg shrink-0">
               <IdCard className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -257,7 +257,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
             <button
               type="button"
               onClick={() => setShowDocuments(true)}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A9BEE3] text-[#1E4A9A] hover:bg-[#EEF4FD] cursor-pointer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer"
             >
               <FolderOpen className="w-3.5 h-3.5" /> Documenti societari ({(company.masterDocuments || []).length})
             </button>
@@ -309,7 +309,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
           <section className="space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 text-[#1E4A9A]" /> Sedi aziendali
+                <MapPin className="w-3.5 h-3.5 text-[#1F3A5F]" /> Sedi aziendali
               </h4>
               <button
                 type="button"
@@ -318,7 +318,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
                   type: prev.some(s => s.type === 'sede_legale') ? 'unita_locale' : 'sede_legale',
                   address: '', postalCode: '', city: '', province: '', region: '',
                 }])}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Aggiungi sede
               </button>
@@ -387,12 +387,12 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
           <section className="space-y-2">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <UserRound className="w-3.5 h-3.5 text-[#1E4A9A]" /> Contatti
+                <UserRound className="w-3.5 h-3.5 text-[#1F3A5F]" /> Contatti
               </h4>
               <button
                 type="button"
                 onClick={() => setContacts(prev => [...prev, { id: newId('contact'), name: '', role: '', phone: '', email: '' }])}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] transition cursor-pointer"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" /> Aggiungi contatto
               </button>
@@ -445,7 +445,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
                               type="button"
                               disabled={invitingId === contact.id}
                               onClick={() => inviteContact(contact)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] transition cursor-pointer disabled:opacity-60"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition cursor-pointer disabled:opacity-60"
                               title="All'accesso sceglierà a quale azienda entrare"
                             >
                               {invitingId === contact.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Dai accesso anche a questa azienda
@@ -473,7 +473,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
                             type="button"
                             disabled={invitingId === contact.id}
                             onClick={() => inviteContact(contact)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] transition cursor-pointer disabled:opacity-60"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition cursor-pointer disabled:opacity-60"
                             title="Crea l'utente cliente: accede alla Dashboard dell'azienda anche senza progetti"
                           >
                             {invitingId === contact.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />} Invita al sistema
@@ -505,7 +505,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
               type="button"
               onClick={handleSave}
               disabled={isSaving}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white text-xs font-bold rounded-lg shadow-xs transition cursor-pointer disabled:opacity-60"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               {isSaving ? 'Salvataggio…' : 'Salva dati anagrafici'}

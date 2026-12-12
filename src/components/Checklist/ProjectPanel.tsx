@@ -49,7 +49,7 @@ function statusStyle(p: ProjectRecord): string {
     case 'attesa_erogazione_finale': return 'bg-amber-50 text-amber-800 border-amber-300';
     case 'domanda_approvata':
     case 'parzialmente_erogato': return 'bg-[#ECF4EE] text-[#2F5637] border-[#88B792]';
-    default: return 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]';
+    default: return 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]';
   }
 }
 
@@ -273,11 +273,11 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
   const lockButtons = (target: string, editable: boolean) => (
     isAdmin && !closed ? (
       editable ? (
-        <button type="button" onClick={() => askCorrect(target)} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1E4A9A] hover:underline cursor-pointer" title="Correggi e blocca di nuovo">
+        <button type="button" onClick={() => askCorrect(target)} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1F3A5F] hover:underline cursor-pointer" title="Correggi e blocca di nuovo">
           <Pencil className="w-3 h-3" /> Correggi
         </button>
       ) : (
-        <button type="button" onClick={() => props.onUnlock(target)} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-500 hover:text-[#1E4A9A] cursor-pointer" title="Sblocca (solo amministratore)">
+        <button type="button" onClick={() => props.onUnlock(target)} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-slate-500 hover:text-[#1F3A5F] cursor-pointer" title="Sblocca (solo amministratore)">
           <Unlock className="w-3 h-3" /> Sblocca
         </button>
       )
@@ -317,42 +317,42 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
   );
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-xs p-4 space-y-4">
+    <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-xs p-4 space-y-4">
       {/* Intestazione */}
       <div className="flex flex-col md:flex-row md:items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-base font-serif font-bold text-[#10275A] flex items-center gap-2">
-            <FolderKanban className="w-4 h-4 text-[#1E4A9A] shrink-0" /> <span className="truncate">{p.title}</span>
+          <h3 className="text-base font-serif font-bold text-[#12202F] flex items-center gap-2">
+            <FolderKanban className="w-4 h-4 text-[#1F3A5F] shrink-0" /> <span className="truncate">{p.title}</span>
           </h3>
           <p className="text-[11px] text-slate-500 mt-0.5">
             {p.companyName} · aperto il {fmtDate(p.createdAt)} da {p.createdByName}
           </p>
           {editingContract ? (
             <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-              <FileSignature className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" />
+              <FileSignature className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
               <select
                 value={contractChoice}
                 onChange={e => setContractChoice(e.target.value)}
-                className="px-2 py-1 bg-white border border-[#D5DDEA] rounded-lg text-[11px] text-slate-800 outline-hidden focus:ring-2 focus:ring-[#2F6FD8] cursor-pointer"
+                className="px-2 py-1 bg-white border border-[#D6DCD4] rounded-lg text-[11px] text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] cursor-pointer"
               >
                 <option value="">Nessun contratto</option>
                 {props.contractOptions.map(c => (
                   <option key={c.id} value={c.id}>{c.number} · {c.bandoTitle}</option>
                 ))}
               </select>
-              <button type="button" disabled={busy} onClick={saveContract} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-60 cursor-pointer">Salva</button>
+              <button type="button" disabled={busy} onClick={saveContract} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-60 cursor-pointer">Salva</button>
               <button type="button" disabled={busy} onClick={() => setEditingContract(false)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annulla</button>
               {contractError && <span className="text-[11px] text-rose-700">{contractError}</span>}
             </div>
           ) : (p.contractNumber || isFull) && (
             <p className="mt-1 text-[11px] text-slate-600 flex items-center gap-1.5">
-              <FileSignature className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" />
-              {p.contractNumber ? <span>Contratto <strong className="font-mono text-[#10275A]">{p.contractNumber}</strong></span> : <span className="text-slate-400">Nessun contratto associato</span>}
+              <FileSignature className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
+              {p.contractNumber ? <span>Contratto <strong className="font-mono text-[#12202F]">{p.contractNumber}</strong></span> : <span className="text-slate-400">Nessun contratto associato</span>}
               {isFull && (
                 <button
                   type="button"
                   onClick={() => { setContractChoice(p.contractId || ''); setContractError(null); setEditingContract(true); }}
-                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1E4A9A] hover:underline cursor-pointer"
+                  className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1F3A5F] hover:underline cursor-pointer"
                 >
                   <Pencil className="w-3 h-3" /> {p.contractNumber ? 'Cambia' : 'Associa'}
                 </button>
@@ -361,9 +361,9 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
           )}
           {/* Email ai caricamenti dei clienti: la vedono e la cambiano solo admin e consulenti */}
           {isFull && (editingNotify ? (
-            <div className="mt-1.5 space-y-1.5 p-2 rounded-lg border border-[#D5DDEA] bg-[#F1F4F9]/60 max-w-md">
+            <div className="mt-1.5 space-y-1.5 p-2 rounded-lg border border-[#D6DCD4] bg-[#F0F2EF]/60 max-w-md">
               <label className="flex items-center gap-2 text-[11px] text-slate-800 cursor-pointer">
-                <input type="checkbox" checked={notifyEnabled} onChange={e => setNotifyEnabled(e.target.checked)} className="w-4 h-4 accent-[#1E4A9A]" />
+                <input type="checkbox" checked={notifyEnabled} onChange={e => setNotifyEnabled(e.target.checked)} className="w-4 h-4 accent-[#1F3A5F]" />
                 Invia un'email quando un cliente carica un documento
               </label>
               {notifyEnabled && (
@@ -373,22 +373,22 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
                   onChange={e => setNotifyEmail(e.target.value)}
                   placeholder="indirizzo@dominio.it"
                   aria-label="Indirizzo a cui inviare l'avviso"
-                  className="w-full px-2 py-1 bg-white border border-[#D5DDEA] rounded-lg text-[11px] text-slate-800 outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                  className="w-full px-2 py-1 bg-white border border-[#D6DCD4] rounded-lg text-[11px] text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E]"
                 />
               )}
               <div className="flex flex-wrap items-center gap-1.5">
-                <button type="button" disabled={busy} onClick={saveNotify} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1E4A9A] hover:bg-[#173B7C] text-white disabled:opacity-60 cursor-pointer">Salva</button>
+                <button type="button" disabled={busy} onClick={saveNotify} className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white disabled:opacity-60 cursor-pointer">Salva</button>
                 <button type="button" disabled={busy} onClick={() => setEditingNotify(false)} className="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Annulla</button>
                 {notifyError && <span className="text-[11px] text-rose-700">{notifyError}</span>}
               </div>
             </div>
           ) : (
             <p className="mt-1 text-[11px] text-slate-600 flex flex-wrap items-center gap-1.5">
-              <Mail className="w-3.5 h-3.5 text-[#1E4A9A] shrink-0" />
+              <Mail className="w-3.5 h-3.5 text-[#1F3A5F] shrink-0" />
               {p.uploadNotify?.enabled && p.uploadNotify.email
-                ? <span>Email ai caricamenti dei clienti: <strong className="text-[#10275A]">{p.uploadNotify.email}</strong></span>
+                ? <span>Email ai caricamenti dei clienti: <strong className="text-[#12202F]">{p.uploadNotify.email}</strong></span>
                 : <span className="text-slate-400">Email ai caricamenti dei clienti disattivata</span>}
-              <button type="button" onClick={startNotifyEdit} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1E4A9A] hover:underline cursor-pointer">
+              <button type="button" onClick={startNotifyEdit} className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-[#1F3A5F] hover:underline cursor-pointer">
                 <Pencil className="w-3 h-3" /> {p.uploadNotify?.enabled ? 'Cambia' : 'Attiva'}
               </button>
             </p>
@@ -422,12 +422,12 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
                 title={accessible ? undefined : 'Fase non assegnata a te'}
                 className={`text-left px-2.5 py-1.5 rounded-lg border text-xs transition ${
                   !accessible ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed'
-                    : selected ? 'bg-[#1E4A9A] border-[#1E4A9A] text-white cursor-pointer'
-                    : 'bg-white border-slate-200 hover:border-[#A9BEE3] text-slate-800 cursor-pointer'
+                    : selected ? 'bg-[#1F3A5F] border-[#1F3A5F] text-white cursor-pointer'
+                    : 'bg-white border-slate-200 hover:border-[#A6BFDC] text-slate-800 cursor-pointer'
                 }`}
               >
                 <span className="font-bold block">{ph.label}</span>
-                <span className={`block text-[10px] ${selected ? 'text-[#DDE8FB]' : 'text-slate-500'}`}>
+                <span className={`block text-[10px] ${selected ? 'text-[#F3E6C8]' : 'text-slate-500'}`}>
                   {ph.closedAt ? `chiusa il ${fmtDate(ph.closedAt)}` : `aperta · ${progress(ph)}%`}
                   {techs && <> · <UserRound className="inline w-2.5 h-2.5" /> {techs}</>}
                 </span>
@@ -458,7 +458,7 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
             </button>
           )}
           {current && canClosePhase(current) && (
-            <button type="button" onClick={() => askClosePhase(current)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer">
+            <button type="button" onClick={() => askClosePhase(current)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer">
               <CheckCircle2 className="w-3.5 h-3.5" /> {current.type === 'domanda' ? 'Chiudi Domanda: domanda presentata' : `Chiudi ${current.label.toLowerCase()}`}
             </button>
           )}
@@ -468,7 +468,7 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
             </button>
           )}
           {isFull && openablePhases(p).map(type => (
-            <button key={type} type="button" onClick={() => props.onOpenPhase(type)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-[#EEF4FD] text-[#1E4A9A] border border-[#A9BEE3] cursor-pointer">
+            <button key={type} type="button" onClick={() => props.onOpenPhase(type)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] cursor-pointer">
               <PlayCircle className="w-3.5 h-3.5" /> {type === 'rendicontazione_intermedia'
                 ? `Apri ${ordinalF(p.phases.filter(ph => ph.type === 'rendicontazione_intermedia').length + 1)} rendicontazione`
                 : PHASE_BUTTON_LABELS[type]}
@@ -493,7 +493,7 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
 
       {/* Passo indietro: solo l'amministratore */}
       {undo && (
-        <button type="button" onClick={askUndo} title="Solo amministratore" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 hover:text-[#1E4A9A] cursor-pointer">
+        <button type="button" onClick={askUndo} title="Solo amministratore" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 hover:text-[#1F3A5F] cursor-pointer">
           <Undo2 className="w-3.5 h-3.5" /> Passo indietro: {undoLabel(undo).charAt(0).toLowerCase() + undoLabel(undo).slice(1)}
         </button>
       )}
@@ -559,7 +559,7 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
 
       {/* Cronologia */}
       <div>
-        <button type="button" onClick={() => setShowHistory(v => !v)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#1E4A9A] cursor-pointer">
+        <button type="button" onClick={() => setShowHistory(v => !v)} className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 hover:text-[#1F3A5F] cursor-pointer">
           <History className="w-3.5 h-3.5" /> Cronologia ({p.events.length}) {showHistory ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
         </button>
         {showHistory && (
@@ -597,13 +597,13 @@ export const ProjectPanel: React.FC<ProjectPanelProps> = props => {
                 onChange={e => setReason(e.target.value)}
                 rows={3}
                 placeholder="Motivazione (obbligatoria)"
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E]"
               />
             )}
             {confirmError && <p className="text-rose-700 font-semibold">{confirmError}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => { setConfirm(null); setReason(''); setConfirmError(null); }} className="px-3.5 py-2 font-bold text-slate-600 hover:text-slate-900 cursor-pointer">Annulla</button>
-              <button type="button" onClick={runConfirm} disabled={busy} className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2F6FD8] hover:bg-[#265DBA] text-white font-bold rounded-lg cursor-pointer disabled:opacity-60">
+              <button type="button" onClick={runConfirm} disabled={busy} className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B8862E] hover:bg-[#9E7124] text-white font-bold rounded-lg cursor-pointer disabled:opacity-60">
                 {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />} Conferma
               </button>
             </div>

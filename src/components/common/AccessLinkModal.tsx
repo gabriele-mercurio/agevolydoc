@@ -34,7 +34,7 @@ export const AccessLinkModal: React.FC<AccessLinkModalProps> = ({ notices, onClo
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <KeyRound className="w-5 h-5 text-[#2F6FD8]" />
+            <KeyRound className="w-5 h-5 text-[#B8862E]" />
             <h3 className="font-bold text-slate-900 text-sm">Link di accesso da inoltrare</h3>
           </div>
           <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="Chiudi">
@@ -59,7 +59,7 @@ export const AccessLinkModal: React.FC<AccessLinkModalProps> = ({ notices, onClo
                 <button
                   type="button"
                   onClick={() => handleCopy(notice)}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-[#1E4A9A] hover:bg-[#10275A] text-white cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#12202F] text-white cursor-pointer shrink-0"
                 >
                   {copiedEmail === notice.email ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copiedEmail === notice.email ? 'Copiato' : 'Copia'}</span>

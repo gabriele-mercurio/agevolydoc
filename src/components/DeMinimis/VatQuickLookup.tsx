@@ -610,14 +610,14 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-[#D5DDEA] shadow-xs p-4 space-y-3">
+    <div className="bg-white rounded-xl border border-[#D6DCD4] shadow-xs p-4 space-y-3">
       {/* Header */}
-      <div className="pb-3 border-b border-[#F1F4F9]">
+      <div className="pb-3 border-b border-[#F0F2EF]">
         <div className="flex items-center gap-2.5">
-          <span className="p-1.5 bg-[#10275A] text-[#2F6FD8] rounded-lg shadow-2xs">
+          <span className="p-1.5 bg-[#12202F] text-[#B8862E] rounded-lg shadow-2xs">
             <Layers className="w-5 h-5" />
           </span>
-          <h3 className="text-base font-serif font-bold text-[#10275A]">
+          <h3 className="text-base font-serif font-bold text-[#12202F]">
             Calcolo De Minimis
           </h3>
         </div>
@@ -629,7 +629,7 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
         <div className="space-y-1">
           <label
             htmlFor="quick-vat-input"
-            className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A]"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F]"
           >
             CODICE FISCALE / PARTITA IVA
           </label>
@@ -654,7 +654,7 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
               className={`w-full pl-9 pr-8 py-2 rounded-lg border text-xs font-mono font-bold tracking-wider outline-none transition ${
                 !canAddCompanies 
                   ? 'bg-slate-100 border-slate-200 text-slate-500 cursor-not-allowed placeholder:font-sans placeholder:font-normal placeholder:text-slate-400' 
-                  : 'bg-[#F1F4F9]/40 border-[#D5DDEA] focus:border-[#1E4A9A] focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 text-[#10275A] placeholder:font-sans placeholder:font-normal placeholder:text-slate-400'
+                  : 'bg-[#F0F2EF]/40 border-[#D6DCD4] focus:border-[#1F3A5F] focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 text-[#12202F] placeholder:font-sans placeholder:font-normal placeholder:text-slate-400'
               }`}
             />
             <Building2 className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -675,10 +675,10 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
         <div className="space-y-1">
           <label
             htmlFor="deminimis-portfolio-select"
-            className="block text-[11px] font-bold uppercase tracking-wider text-[#10275A] flex items-center justify-between"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#12202F] flex items-center justify-between"
           >
             <span className="flex items-center gap-1.5">
-              <Briefcase className="w-3.5 h-3.5 text-[#1E4A9A]" />
+              <Briefcase className="w-3.5 h-3.5 text-[#1F3A5F]" />
               AZIENDE NEL TUO PORTFOLIO ({companies.length})
             </span>
           </label>
@@ -687,7 +687,7 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
               id="deminimis-portfolio-select"
               value={selectedDropdownVat}
               onChange={handleSelectCompanyFromDropdown}
-              className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F1F4F9]/40 border border-[#D5DDEA] focus:border-[#1E4A9A] focus:bg-white focus:ring-2 focus:ring-[#1E4A9A]/15 text-xs font-semibold text-[#10275A] outline-none transition appearance-none cursor-pointer truncate"
+              className="w-full pl-9 pr-9 py-2 rounded-lg bg-[#F0F2EF]/40 border border-[#D6DCD4] focus:border-[#1F3A5F] focus:bg-white focus:ring-2 focus:ring-[#1F3A5F]/15 text-xs font-semibold text-[#12202F] outline-none transition appearance-none cursor-pointer truncate"
             >
               <option value="">
                 {companies.length > 0 ? `-- Seleziona dal portfolio (${companies.length}) --` : 'Nessuna azienda in portfolio'}
@@ -709,20 +709,20 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
 
       {/* Loading company state */}
       {isLookingUp && (
-        <div className="flex items-center gap-2 text-xs text-[#1E4A9A] bg-[#1E4A9A]/10 px-3 py-1.5 rounded-lg border border-[#1E4A9A]/20 animate-in fade-in duration-150">
-          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1E4A9A] shrink-0" />
+        <div className="flex items-center gap-2 text-xs text-[#1F3A5F] bg-[#1F3A5F]/10 px-3 py-1.5 rounded-lg border border-[#1F3A5F]/20 animate-in fade-in duration-150">
+          <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F3A5F] shrink-0" />
           <span>Ricerca denominazione anagrafica aziendale...</span>
         </div>
       )}
 
       {/* Integrated Frame "Perimetro Aziendale" */}
       {detectedCompany && !isLookingUp && (
-        <div id="frame-perimetro-aziendale" className="p-3.5 sm:p-4 rounded-xl bg-[#FDFEFF] border border-[#D5DDEA] text-xs space-y-3.5 animate-in fade-in duration-200 shadow-2xs">
+        <div id="frame-perimetro-aziendale" className="p-3.5 sm:p-4 rounded-xl bg-[#FDFEFC] border border-[#D6DCD4] text-xs space-y-3.5 animate-in fade-in duration-200 shadow-2xs">
           {/* Top Row: Company Info & Action Controls */}
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#D5DDEA]/70">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-3 border-b border-[#D6DCD4]/70">
             {/* Company identity */}
             <div className="flex items-start gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-lg bg-[#10275A] text-[#2F6FD8] flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs mt-0.5">
+              <div className="w-9 h-9 rounded-lg bg-[#12202F] text-[#B8862E] flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs mt-0.5">
                 <Building className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -730,12 +730,12 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                   <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
                     Perimetro Aziendale:
                   </span>
-                  <strong className="text-[#10275A] font-serif font-bold text-sm sm:text-base truncate">
+                  <strong className="text-[#12202F] font-serif font-bold text-sm sm:text-base truncate">
                     {detectedCompany.companyName}
                   </strong>
                   <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
                     isSingleEnterprise 
-                      ? 'bg-[#1E4A9A]/10 text-[#1E4A9A] border-[#1E4A9A]/25' 
+                      ? 'bg-[#1F3A5F]/10 text-[#1F3A5F] border-[#1F3A5F]/25' 
                       : 'bg-indigo-50 text-indigo-800 border-indigo-200'
                   }`}>
                     {isSingleEnterprise ? 'Impresa Singola' : `Impresa Unica: ${currentGroupEntities.length} aziende`}
@@ -747,19 +747,19 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                     </span>
                   )}
                   {effectiveLastCalculationDate && (
-                    <span className="inline-flex items-center gap-1 text-[10px] bg-white text-slate-700 border border-[#D5DDEA] px-2 py-0.5 rounded-full font-medium">
-                      <Calendar className="w-3 h-3 text-[#1E4A9A]" />
-                      <span>Ultimo calcolo: <strong className="text-[#10275A] font-semibold">{new Date(effectiveLastCalculationDate).toLocaleDateString('it-IT')}</strong></span>
+                    <span className="inline-flex items-center gap-1 text-[10px] bg-white text-slate-700 border border-[#D6DCD4] px-2 py-0.5 rounded-full font-medium">
+                      <Calendar className="w-3 h-3 text-[#1F3A5F]" />
+                      <span>Ultimo calcolo: <strong className="text-[#12202F] font-semibold">{new Date(effectiveLastCalculationDate).toLocaleDateString('it-IT')}</strong></span>
                     </span>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2.5 flex-wrap mt-1 text-slate-600">
-                  <span className="font-mono text-[11px] bg-[#F1F4F9] px-1.5 py-0.5 rounded font-bold text-[#10275A] border border-[#D5DDEA]">
+                  <span className="font-mono text-[11px] bg-[#F0F2EF] px-1.5 py-0.5 rounded font-bold text-[#12202F] border border-[#D6DCD4]">
                     CF/P.IVA: {detectedCompany.vatNumber}
                   </span>
                   {detectedCompany.atecoCode && detectedCompany.atecoCode.trim() !== '' && detectedCompany.atecoCode !== 'Non trovato' ? (
-                    <span className="font-mono text-[11px] bg-[#1E4A9A]/10 text-[#1E4A9A] border border-[#1E4A9A]/25 px-1.5 py-0.5 rounded font-bold">
+                    <span className="font-mono text-[11px] bg-[#1F3A5F]/10 text-[#1F3A5F] border border-[#1F3A5F]/25 px-1.5 py-0.5 rounded font-bold">
                       ATECO {detectedCompany.atecoCode}
                     </span>
                   ) : (
@@ -805,7 +805,7 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
               {/* Checkbox "Impresa Singola" (Default: true) */}
               <label
                 id="checkbox-single-enterprise-container"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-[#D5DDEA] text-xs font-semibold text-[#10275A] shadow-2xs transition cursor-pointer select-none"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-[#D6DCD4] text-xs font-semibold text-[#12202F] shadow-2xs transition cursor-pointer select-none"
                 title="Attiva se l'analisi riguarda una singola impresa autonoma, disattiva per gestire il gruppo (Impresa Unica)"
               >
                 <input
@@ -813,9 +813,9 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                   id="checkbox-single-enterprise"
                   checked={isSingleEnterprise}
                   onChange={e => handleToggleSingleEnterprise(e.target.checked)}
-                  className="w-4 h-4 text-[#1E4A9A] rounded border-[#D5DDEA] focus:ring-[#1E4A9A] cursor-pointer accent-[#1E4A9A]"
+                  className="w-4 h-4 text-[#1F3A5F] rounded border-[#D6DCD4] focus:ring-[#1F3A5F] cursor-pointer accent-[#1F3A5F]"
                 />
-                <span className="text-xs font-bold text-[#10275A]">Impresa Singola</span>
+                <span className="text-xs font-bold text-[#12202F]">Impresa Singola</span>
               </label>
 
               {/* Add Company to Portfolio button */}
@@ -825,7 +825,7 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                   type="button"
                   onClick={onAddCompanyToPortfolio}
                   title="Aggiungi questa azienda al portfolio delle aziende gestite con tutti i dati dell'analisi De Minimis"
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#10275A] hover:bg-[#1B3A7B] active:bg-black text-white shadow-2xs transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#12202F] hover:bg-[#1C3249] active:bg-black text-white shadow-2xs transition cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Aggiungi a Portfolio</span>
@@ -839,7 +839,7 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                 onClick={() => handleStartAnalysis()}
                 disabled={isSearching || isLookingUp || !vatInput.trim() || !detectedCompany || !!error || !canManageDeMinimis || deMinimisLockedByOther}
                 title={deMinimisLockedByOther ? `Calcolo in corso da ${existingCompanyInPortfolio?.deMinimisLock?.byUserEmail}` : undefined}
-                className="px-4 py-1.5 rounded-lg bg-[#2F6FD8] hover:bg-[#265DBA] active:bg-[#1F4FA3] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                className="px-4 py-1.5 rounded-lg bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-bold shadow-xs transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
                 {isSearching ? (
                   <>
@@ -848,12 +848,12 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                   </>
                 ) : (hasPreviousCalculation || hasStartedEvaluation) ? (
                   <>
-                    <RefreshCw className="w-3.5 h-3.5 text-[#BFD5F8]" />
+                    <RefreshCw className="w-3.5 h-3.5 text-[#F3CD85]" />
                     <span>Aggiorna calcolo De Minimis</span>
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3.5 h-3.5 text-[#BFD5F8]" />
+                    <Sparkles className="w-3.5 h-3.5 text-[#F3CD85]" />
                     <span>Nuovo calcolo De Minimis</span>
                   </>
                 )}
@@ -881,7 +881,7 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                     <button
                       type="button"
                       onClick={() => handleStartAnalysis(c.cf)}
-                      className="px-2.5 py-1 rounded-lg bg-[#2F6FD8] hover:bg-[#265DBA] text-white font-bold cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-[#B8862E] hover:bg-[#9E7124] text-white font-bold cursor-pointer"
                     >
                       È questa azienda
                     </button>

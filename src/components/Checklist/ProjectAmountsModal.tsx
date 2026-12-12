@@ -71,7 +71,7 @@ export const ProjectAmountsModal: React.FC<ProjectAmountsModalProps> = ({ config
           onChange={e => set(e.target.value)}
           inputMode="decimal"
           placeholder="0,00"
-          className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#2F6FD8] font-mono text-right"
+          className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-2 focus:ring-[#B8862E] font-mono text-right"
         />
         <span className="text-xs text-slate-500">€</span>
       </div>
@@ -127,7 +127,7 @@ export const ProjectAmountsModal: React.FC<ProjectAmountsModalProps> = ({ config
             type="button"
             onClick={submit}
             disabled={busy}
-            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#2F6FD8] hover:bg-[#265DBA] text-white text-xs font-bold rounded-lg cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#B8862E] hover:bg-[#9E7124] text-white text-xs font-bold rounded-lg cursor-pointer disabled:opacity-60"
           >
             {busy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />} {config.confirmLabel}
           </button>

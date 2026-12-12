@@ -16,8 +16,8 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 const ROLE_STYLES: Record<string, string> = {
-  admin: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
-  consulente: 'bg-[#EAF0FA] text-[#1E4A9A] border-[#A9BEE3]',
+  admin: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
+  consulente: 'bg-[#EBF1F8] text-[#1F3A5F] border-[#A6BFDC]',
   collaboratore: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   client: 'bg-slate-100 text-slate-700 border-slate-300',
 };
@@ -56,7 +56,7 @@ export const ChecklistActivityModal: React.FC<ChecklistActivityModalProps> = ({ 
       >
         <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="p-1.5 bg-[#EAF0FA] text-[#1E4A9A] rounded-lg shrink-0">
+            <span className="p-1.5 bg-[#EBF1F8] text-[#1F3A5F] rounded-lg shrink-0">
               <History className="w-4 h-4" />
             </span>
             <div className="min-w-0">
@@ -77,7 +77,7 @@ export const ChecklistActivityModal: React.FC<ChecklistActivityModalProps> = ({ 
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="Cerca per utente, documento o azione..."
-              className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#2F6FD8]"
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E]"
             />
           </div>
         </div>

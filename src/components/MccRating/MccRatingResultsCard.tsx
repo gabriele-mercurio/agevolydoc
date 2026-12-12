@@ -49,8 +49,8 @@ interface MccRatingBannerProps {
 function getBadgeColors(isDataComplete: boolean, isEligible: boolean, finalFascia: MccRatingResult['finalFascia']) {
   if (!isDataComplete) {
     return {
-      badgeGradient: 'from-[#10275A] to-[#1E4A9A] text-white',
-      classBadgeColor: 'bg-[#10275A]/60 text-[#F1F4F9] border-white/20',
+      badgeGradient: 'from-[#12202F] to-[#1F3A5F] text-white',
+      classBadgeColor: 'bg-[#12202F]/60 text-[#F0F2EF] border-white/20',
     };
   }
   if (finalFascia === 1) {
@@ -67,8 +67,8 @@ function getBadgeColors(isDataComplete: boolean, isEligible: boolean, finalFasci
   }
   if (finalFascia === 3) {
     return {
-      badgeGradient: 'from-[#2F6FD8] via-[#265DBA] to-[#1B4690] text-white',
-      classBadgeColor: 'bg-[#1B4690]/80 text-[#EEF4FD] border-[#9CBDF2]/40',
+      badgeGradient: 'from-[#B8862E] via-[#9E7124] to-[#7D5814] text-white',
+      classBadgeColor: 'bg-[#7D5814]/80 text-[#F8F3EA] border-[#DEBA78]/40',
     };
   }
   if (finalFascia === 4) {
@@ -84,8 +84,8 @@ function getBadgeColors(isDataComplete: boolean, isEligible: boolean, finalFasci
     };
   }
   return {
-    badgeGradient: 'from-[#10275A] to-[#1E4A9A] text-white',
-    classBadgeColor: 'bg-[#10275A]/80 text-white border-white/20',
+    badgeGradient: 'from-[#12202F] to-[#1F3A5F] text-white',
+    classBadgeColor: 'bg-[#12202F]/80 text-white border-white/20',
   };
 }
 
@@ -152,7 +152,7 @@ export const MccRatingStickyBanner: React.FC<MccRatingBannerProps> = ({
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className="p-1.5 bg-white/15 backdrop-blur-xs rounded-lg text-[#9CBDF2]">
+            <span className="p-1.5 bg-white/15 backdrop-blur-xs rounded-lg text-[#DEBA78]">
               <ShieldCheck className="w-5 h-5" />
             </span>
             <span className="text-xs uppercase font-bold tracking-wider text-white/90">
@@ -226,7 +226,7 @@ export const MccRatingStickyBanner: React.FC<MccRatingBannerProps> = ({
               <button
                 type="button"
                 onClick={onResume}
-                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F1F4F9] text-[#10275A] text-xs font-bold rounded-lg shadow-md transition-colors cursor-pointer shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F0F2EF] text-[#12202F] text-xs font-bold rounded-lg shadow-md transition-colors cursor-pointer shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 Riprendi compilazione
@@ -242,11 +242,11 @@ export const MccRatingStickyBanner: React.FC<MccRatingBannerProps> = ({
                 title={!isDataComplete ? 'Inserisci tutti i dati di bilancio per generare il PDF' : 'Scarica il report PDF'}
                 className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 font-bold text-xs rounded-lg shadow-md transition-all shrink-0 ${
                   isDataComplete
-                    ? 'bg-white hover:bg-[#F1F4F9] text-[#10275A] cursor-pointer'
+                    ? 'bg-white hover:bg-[#F0F2EF] text-[#12202F] cursor-pointer'
                     : 'bg-white/30 text-white/60 cursor-not-allowed opacity-60'
                 }`}
               >
-                <Download className="w-4 h-4 text-[#1E4A9A]" />
+                <Download className="w-4 h-4 text-[#1F3A5F]" />
                 Crea PDF Valutazione MCC
               </button>
 
@@ -286,7 +286,7 @@ export const MccRatingStickyBanner: React.FC<MccRatingBannerProps> = ({
                     title={!isDataComplete ? 'Completa i dati di bilancio per poter consolidare la valutazione' : 'Blocca la valutazione con i dati attuali'}
                     className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 font-bold text-xs rounded-lg shadow-md transition-all shrink-0 ${
                       isDataComplete
-                        ? 'bg-[#2F6FD8] hover:bg-[#265DBA] text-white cursor-pointer'
+                        ? 'bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer'
                         : 'bg-white/20 text-white/50 cursor-not-allowed opacity-60'
                     }`}
                   >
@@ -343,10 +343,10 @@ export const MccRatingResultsCard: React.FC<MccRatingResultsCardProps> = ({
     : null;
 
   return (
-    <div id="mcc-rating-results-card" className="bg-white border border-[#D5DDEA] rounded-xl shadow-xs overflow-hidden">
+    <div id="mcc-rating-results-card" className="bg-white border border-[#D6DCD4] rounded-xl shadow-xs overflow-hidden">
       {/* Settore e note (spostato fuori dal banner sticky per tenerlo compatto) */}
-      <div className="p-4 bg-[#F1F4F9]/50 border-b border-[#D5DDEA] text-xs text-slate-600">
-        Settore: <strong className="font-mono text-[#10275A]">{result.sector}</strong> | Modello Economico-Finanziario Società di Capitali
+      <div className="p-4 bg-[#F0F2EF]/50 border-b border-[#D6DCD4] text-xs text-slate-600">
+        Settore: <strong className="font-mono text-[#12202F]">{result.sector}</strong> | Modello Economico-Finanziario Società di Capitali
         {result.prejudicialNotchingDown > 0 && ` | Declassamento Pregiudizievoli: +${result.prejudicialNotchingDown} classi`}
       </div>
 
@@ -364,19 +364,19 @@ export const MccRatingResultsCard: React.FC<MccRatingResultsCardProps> = ({
       )}
 
       {/* Griglia Valutazioni Modulari */}
-      <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F1F4F9]/40 border-b border-[#D5DDEA]">
+      <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4 bg-[#F0F2EF]/40 border-b border-[#D6DCD4]">
         {/* Modulo Finanziario (F1-F11 o UN) */}
-        <div className="bg-white p-4 rounded-xl border border-[#D5DDEA] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-4 rounded-xl border border-[#D6DCD4] shadow-xs flex flex-col justify-between">
           <div>
-            <span className="text-[11px] font-bold text-[#10275A] uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-[#12202F] uppercase tracking-wider block">
               Modulo Finanziario (F1-F11)
             </span>
             <div className="text-2xl font-black font-mono mt-1 flex items-center gap-2">
-              <span className={financialClassDisplay === 'UN' ? 'text-slate-400' : 'text-[#1E4A9A]'}>
+              <span className={financialClassDisplay === 'UN' ? 'text-slate-400' : 'text-[#1F3A5F]'}>
                 {financialClassDisplay}
               </span>
               {result.isComplete && result.economicClass !== 'UN' && (
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#1E4A9A]/10 text-[#1E4A9A] font-mono">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#1F3A5F]/10 text-[#1F3A5F] font-mono">
                   xb = {result.economicScoreXb.toFixed(4)}
                 </span>
               )}
@@ -390,13 +390,13 @@ export const MccRatingResultsCard: React.FC<MccRatingResultsCardProps> = ({
         </div>
 
         {/* Modulo Andamentale (A1-A11 o UN) */}
-        <div className="bg-white p-4 rounded-xl border border-[#D5DDEA] shadow-xs flex flex-col justify-between">
+        <div className="bg-white p-4 rounded-xl border border-[#D6DCD4] shadow-xs flex flex-col justify-between">
           <div>
-            <span className="text-[11px] font-bold text-[#10275A] uppercase tracking-wider block">
+            <span className="text-[11px] font-bold text-[#12202F] uppercase tracking-wider block">
               Modulo Andamentale (A1-A11)
             </span>
             <div className="text-2xl font-black font-mono mt-1 flex items-center gap-2">
-              <span className={andamentaleClassDisplay === 'UN' ? 'text-slate-400' : 'text-[#2F6FD8]'}>
+              <span className={andamentaleClassDisplay === 'UN' ? 'text-slate-400' : 'text-[#B8862E]'}>
                 {andamentaleClassDisplay}
               </span>
               {input.crInput?.hasSofferenze && (
@@ -416,13 +416,13 @@ export const MccRatingResultsCard: React.FC<MccRatingResultsCardProps> = ({
 
       {/* Margine di variazione possibile a seguito della valorizzazione del modulo andamentale */}
       {showVariationMargin && variationMargin && (
-        <div className="p-6 bg-[#F1F4F9]/60">
+        <div className="p-6 bg-[#F0F2EF]/60">
           <div className="flex items-start gap-3.5">
-            <div className="p-2.5 rounded-xl bg-[#10275A] text-[#2F6FD8] shadow-2xs shrink-0 mt-0.5">
+            <div className="p-2.5 rounded-xl bg-[#12202F] text-[#B8862E] shadow-2xs shrink-0 mt-0.5">
               <TrendingUp className="w-5 h-5" />
             </div>
             <div className="space-y-1.5 flex-1">
-              <h4 className="text-sm font-bold font-serif text-[#10275A]">
+              <h4 className="text-sm font-bold font-serif text-[#12202F]">
                 Potenziale Margine di Variazione con Modulo Andamentale (Centrale Rischi)
               </h4>
 

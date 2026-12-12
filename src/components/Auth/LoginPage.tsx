@@ -103,10 +103,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   };
 
   const inputClass =
-    'w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-[#2C5099] bg-[#0D2250] text-white placeholder:text-slate-500 focus:border-[#2F6FD8] focus:ring-1 focus:ring-[#2F6FD8] outline-none transition';
+    'w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-[#2B4562] bg-[#0E1B28] text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition';
 
   return (
-    <div className="min-h-screen bg-[#0B1D47] flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen bg-[#0B1522] flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="flex flex-col items-center text-center mb-6">
           <div className="bg-white rounded-2xl px-6 py-4 mb-4 shadow-lg">
@@ -116,7 +116,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
           <p className="text-sm text-slate-400 mt-1">Gestionale per la finanza agevolata</p>
         </div>
 
-        <div className="bg-[#10275A] border border-[#1A3A7A] rounded-2xl shadow-2xl p-6">
+        <div className="bg-[#12202F] border border-[#1E3147] rounded-2xl shadow-2xl p-6">
           {error && (
             <div className="mb-4 px-3 py-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
@@ -148,7 +148,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
                   <button
                     type="button"
                     onClick={() => switchMode('reset')}
-                    className="text-xs text-[#8FB4F0] hover:text-[#BFD5F8] hover:underline font-semibold cursor-pointer"
+                    className="text-xs text-[#E2B968] hover:text-[#F3CD85] hover:underline font-semibold cursor-pointer"
                   >
                     Password dimenticata?
                   </button>
@@ -178,7 +178,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#2F6FD8] hover:bg-[#265DBA] disabled:opacity-60 text-white text-sm font-bold transition cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#B8862E] hover:bg-[#9E7124] disabled:opacity-60 text-white text-sm font-bold transition cursor-pointer"
               >
                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
                 <span>Accedi</span>
@@ -193,7 +193,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
               <button
                 type="button"
                 onClick={() => switchMode('login')}
-                className="inline-flex items-center gap-1.5 text-xs text-[#8FB4F0] hover:underline font-semibold cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-xs text-[#E2B968] hover:underline font-semibold cursor-pointer"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span>Torna all'accesso</span>
@@ -222,7 +222,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#2F6FD8] hover:bg-[#265DBA] disabled:opacity-60 text-white text-sm font-bold transition cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-[#B8862E] hover:bg-[#9E7124] disabled:opacity-60 text-white text-sm font-bold transition cursor-pointer"
               >
                 {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
                 <span>Invia link</span>

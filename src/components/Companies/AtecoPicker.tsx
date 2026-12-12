@@ -107,9 +107,9 @@ export const AtecoPicker: React.FC<AtecoPickerProps> = ({ code, description, onC
                         type="button"
                         // onMouseDown: scatta prima del blur del campo di ricerca, che chiude l'elenco.
                         onMouseDown={e => { e.preventDefault(); onChange(c, d); setIsSearching(false); }}
-                        className="w-full text-left px-3 py-1.5 hover:bg-[#EEF4FD] cursor-pointer flex gap-2"
+                        className="w-full text-left px-3 py-1.5 hover:bg-[#F8F3EA] cursor-pointer flex gap-2"
                       >
-                        <span className="font-mono text-[#1E4A9A] shrink-0">{c}</span>
+                        <span className="font-mono text-[#1F3A5F] shrink-0">{c}</span>
                         <span className="text-slate-700">{d}</span>
                       </button>
                     </li>
