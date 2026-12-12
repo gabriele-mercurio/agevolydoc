@@ -1,0 +1,18 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env*
+!.env.example
+
+# Chiavi service account Firebase Admin SDK: non devono mai essere committate
+*service-account*.json
+serviceAccountKey*.json
+
+# Visure camerali di esempio (dati reali): mai nel repository
+visure-esempio/
+# Contratti di esempio (dati reali dei clienti): mai nel repository
+contratti-esempio/
+
+# Configurazione locale del server di prova (pannello browser)
+.claude/

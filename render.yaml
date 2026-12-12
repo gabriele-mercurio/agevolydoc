@@ -1,0 +1,72 @@
+# Configurazione Render (Blueprint): Dashboard Render > New > Blueprint > repository EdiGest.
+# I valori con "sync: false" sono segreti: Render li chiede alla creazione, non stanno nel repository.
+services:
+  - type: web
+    name: edigest
+    runtime: node
+    # Francoforte: dati e server in UE.
+    region: frankfurt
+    # Starter resta sempre acceso: il piano gratuito si spegne dopo 15 minuti senza visite (primo
+    # accesso lento) e ferma il controllo periodico delle circolari SIMEST.
+    plan: starter
+    branch: main
+    autoDeploy: true
+    # Le VITE_FIREBASE_* sono lette in questa fase: vanno impostate prima della prima build.
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    domains:
+      - edigest.agevoly.it
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: APP_URL
+        value: https://edigest.agevoly.it
+      - key: DISABLE_AI_ENRICHMENT
+        value: "true"
+
+      # Firebase (progetto dedicato a EdiGest)
+      - key: VITE_FIREBASE_API_KEY
+        sync: false
+      - key: VITE_FIREBASE_AUTH_DOMAIN
+        sync: false
+      - key: VITE_FIREBASE_PROJECT_ID
+        sync: false
+      - key: VITE_FIREBASE_STORAGE_BUCKET
+        sync: false
+      - key: VITE_FIREBASE_MESSAGING_SENDER_ID
+        sync: false
+      - key: VITE_FIREBASE_APP_ID
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_KEY
+        sync: false
+
+      # Bucket dedicato all'indice RNA per il De Minimis (letto anche da AgevolyApp)
+      - key: RNA_INDEX_BUCKET
+        value: edigest-rna-opendata
+
+      # Archivio Google Drive della società (facoltativo: senza, i file restano su Firebase Storage)
+      - key: GOOGLE_OAUTH_CLIENT_ID
+        sync: false
+      - key: GOOGLE_OAUTH_CLIENT_SECRET
+        sync: false
+      - key: STORAGE_TOKEN_KEY
+        sync: false
+
+      # Email
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SIMEST_ALERT_EMAIL
+        sync: false

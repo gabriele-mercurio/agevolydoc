@@ -1,0 +1,384 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // =========================================================================
+    // RUOLI (vedi src/utils/accessControl.ts)
+    // Il ruolo è il campo `role` del profilo users/{uid}: lo scrive solo il server
+    // (POST /api/users/create) o un amministratore. Un profilo 'sospeso' non ha alcun accesso.
+    // =========================================================================
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myProfile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function myRole() {
+      return myProfile().get('status', 'attivo') == 'sospeso' ? 'sospeso' : myProfile().get('role', null);
+    }
+
+    function isAdmin() {
+      return hasProfile() && myRole() == 'admin';
+    }
+
+    // Admin e consulenti: gestiscono utenti (tecnici e clienti) e modelli. Non significa leggere
+    // tutto: legge tutto solo l'admin, il consulente solo le proprie aziende (visibleToUserIds).
+    function hasFullAccess() {
+      return hasProfile() && myRole() in ['admin', 'consulente'];
+    }
+
+    function isConsultant() {
+      return hasProfile() && myRole() == 'consulente';
+    }
+
+    // Tecnico (back office): solo le aziende e check-list che gli sono state assegnate.
+    function isTechnician() {
+      return hasProfile() && myRole() == 'collaboratore';
+    }
+
+    function isStaff() {
+      return hasProfile() && myRole() in ['admin', 'consulente', 'collaboratore'];
+    }
+
+    function inAcl(data) {
+      return 'visibleToUserIds' in data && request.auth.uid in data.visibleToUserIds;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Firestore connection health check
+    match /test/{testId} {
+      allow read: if true;
+    }
+
+    // =========================================================================
+    // PROFILI UTENTE
+    // =========================================================================
+    match /users/{userId} {
+      // Il personale vede l'elenco utenti (serve per assegnazioni e inviti); un cliente solo sé stesso.
+      allow get: if signedIn() && (request.auth.uid == userId || isStaff());
+      allow list: if isStaff();
+
+      // Creazione ed eliminazione passano sempre dal server (Firebase Admin SDK), che crea anche
+      // l'account di accesso: dal browser non si crea né si elimina alcun profilo.
+      allow create, delete: if false;
+
+      allow update: if
+        isAdmin() ||
+        // Il titolare aggiorna i propri dati, mai ruolo, stato, email o assegnazioni (le aziende di un
+        // cliente decidono che cosa vede nella Dashboard: le assegna solo il server o l'admin).
+        (request.auth.uid == userId &&
+         !changedKeys().hasAny(['id', 'role', 'status', 'email', 'isEmployee', 'assignedCompanyVat', 'assignedCompanyName', 'assignedCompanies', 'assignedChecklistIds', 'createdByUserId'])) ||
+        // Un consulente gestisce tecnici e clienti, senza cambiarne ruolo, email o aziende del cliente
+        // (le aggiunge il server, dopo aver verificato che il consulente segua quell'azienda).
+        (hasFullAccess() &&
+         resource.data.role in ['collaboratore', 'client'] &&
+         !changedKeys().hasAny(['id', 'role', 'email', 'assignedCompanyVat', 'assignedCompanyName', 'assignedCompanies'])) ||
+        // Un tecnico può solo collegare un cliente esistente a una nuova check-list.
+        (isTechnician() &&
+         resource.data.role == 'client' &&
+         changedKeys().hasOnly(['assignedChecklistIds', 'updatedAt']));
+    }
+
+    // =========================================================================
+    // AZIENDE
+    // =========================================================================
+    // L'admin vede tutte le aziende, le assegna ai consulenti ed è l'unico che le elimina. Il
+    // consulente vede quelle che ha creato e quelle assegnate a lui; il tecnico quelle dei progetti
+    // a cui è assegnato. Entrambi compaiono in visibleToUserIds.
+    match /companies/{companyId} {
+      allow read: if isAdmin() || (signedIn() && resource != null && inAcl(resource.data));
+
+      // Il consulente inserisce un'azienda restandone nell'elenco di accesso e senza assegnarla ad
+      // altri consulenti. Il tecnico la inserisce assegnata solo a sé (assignedTechnicianIds), senza
+      // consulenti e senza esserne creatore (ownerId/addedByUserId lo renderebbero consulente).
+      allow create: if isAdmin() ||
+        (isConsultant() && request.auth.uid in request.resource.data.get('visibleToUserIds', []) &&
+         request.resource.data.get('assignedConsultantIds', []).size() == 0) ||
+        (isTechnician() && request.auth.uid in request.resource.data.get('visibleToUserIds', []) &&
+         request.resource.data.get('assignedTechnicianIds', []).hasOnly([request.auth.uid]) &&
+         request.auth.uid in request.resource.data.get('assignedTechnicianIds', []) &&
+         request.resource.data.get('assignedConsultantIds', []).size() == 0 &&
+         request.resource.data.get('sharedWithCollaboratorIds', []).size() == 0 &&
+         request.resource.data.get('ownerId', '') == '' &&
+         request.resource.data.get('addedByUserId', '') == '' &&
+         request.resource.data.get('consultantId', '') == '' &&
+         request.resource.data.get('_deleted', false) == false);
+
+      allow update: if isAdmin() ||
+        // Il consulente lavora sulle proprie aziende (anche la fase del funnel) ma non ne cambia
+        // i consulenti né chi l'ha creata, e non le elimina.
+        (isConsultant() &&
+         inAcl(resource.data) &&
+         request.auth.uid in request.resource.data.get('visibleToUserIds', []) &&
+         !changedKeys().hasAny(['assignedConsultantIds', 'ownerId', 'addedByUserId', 'sharedWithCollaboratorIds']) &&
+         request.resource.data.get('_deleted', false) == false) ||
+        // Il tecnico lavora sulle aziende dei suoi progetti ma non ne cambia le assegnazioni né la
+        // fase del funnel di vendita, e non le elimina.
+        // Le aziende assegnate direttamente ai tecnici (assignedTechnicianIds) le cambiano admin e consulenti.
+        (isTechnician() &&
+         inAcl(resource.data) &&
+         request.auth.uid in request.resource.data.get('visibleToUserIds', []) &&
+         !changedKeys().hasAny(['sharedWithCollaboratorIds', 'assignedTechnicianIds', 'assignedConsultantIds', 'ownerId', 'addedByUserId',
+                                'salesStage', 'salesStageChangedAt', 'salesStageChangedById', 'salesStageChangedByName']) &&
+         request.resource.data.get('_deleted', false) == false) ||
+        // Il cliente compila solo la richiesta di Dimensione d'Impresa / Rating MCC ricevuta.
+        (hasProfile() && myRole() == 'client' &&
+         inAcl(resource.data) &&
+         changedKeys().hasOnly(['companySizeDraft', 'companySizeRequest', 'companySizeLock',
+                                'mccRatingDraft', 'mccRatingRequest', 'mccRatingLock',
+                                'updatedAt']));
+
+      allow delete: if isAdmin();
+    }
+
+    // =========================================================================
+    // CHECK-LIST DOCUMENTALI
+    // =========================================================================
+    // Check-list chiusa (fase chiusa) = congelata: finché resta chiusa i documenti (`items`) non
+    // cambiano, per nessuno. Chiuderla o riaprirla cambia lo stato e resta consentito.
+    function closedChecklistUntouched() {
+      return !(resource.data.get('status', '') == 'chiusa' &&
+               request.resource.data.get('status', '') == 'chiusa' &&
+               request.resource.data.diff(resource.data).affectedKeys().hasAny(['items']));
+    }
+
+    // Fasi dei progetti: le leggono l'admin, i consulenti dell'azienda (companyConsultantIds), i
+    // tecnici assegnati e i clienti invitati, tutti tramite visibleToUserIds.
+    match /checklists/{checklistId} {
+      allow read: if isAdmin() || (signedIn() && resource != null && inAcl(resource.data));
+
+      // Le fasi le creano admin e consulenti (i tecnici no). L'assegnatario (assignedCollaboratorIds,
+      // una persona) lo sceglie solo l'admin: il consulente crea le fasi "da assegnare".
+      allow create: if isAdmin() ||
+        (isConsultant() && request.auth.uid in request.resource.data.get('visibleToUserIds', []) &&
+         (request.resource.data.get('assignedCollaboratorIds', []).size() == 0 || inheritsAssignee()));
+
+      // Nuova fase di un progetto con lo stesso assegnatario della fase precedente dello stesso progetto.
+      function inheritsAssignee() {
+        return request.resource.data.get('assigneeInheritedFromPhaseId', '') is string &&
+          request.resource.data.get('assigneeInheritedFromPhaseId', '') != '' &&
+          sameAssigneeAs(get(/databases/$(database)/documents/checklists/$(request.resource.data.assigneeInheritedFromPhaseId)).data);
+      }
+      function sameAssigneeAs(prev) {
+        return prev.get('projectId', '') == request.resource.data.get('projectId', 'x') &&
+          prev.get('assignedCollaboratorIds', []) == request.resource.data.get('assignedCollaboratorIds', []);
+      }
+
+      // Un cliente non scrive MAI direttamente una check-list: le regole non possono limitarlo a
+      // un solo elemento di `items`, quindi i suoi caricamenti passano da
+      // POST /api/checklist/client-item-update, che li valida.
+      // Eliminare una fase la marca _deleted (resta, nascosta): lo fanno l'admin e i consulenti
+      // dell'azienda, mai il tecnico; una fase eliminata non si ripristina dal browser.
+      allow update: if closedChecklistUntouched() && (isAdmin() ||
+        ((isConsultant() || isTechnician()) &&
+         inAcl(resource.data) &&
+         request.auth.uid in request.resource.data.get('visibleToUserIds', []) &&
+         resource.data.get('_deleted', false) == false &&
+         request.resource.data.get('assignedCollaboratorIds', []) == resource.data.get('assignedCollaboratorIds', []) &&
+         (isConsultant() || request.resource.data.get('_deleted', false) == false)));
+
+      allow delete: if isAdmin() || (isConsultant() && inAcl(resource.data));
+
+      // Registro attività: lo leggono l'admin e i consulenti della fase. Il personale aggiunge voci insieme al
+      // salvataggio della check-list (a proprio nome e con l'ora del server); quelle dei clienti le
+      // scrive il server. Nessuno può modificarle o cancellarle.
+      match /activity/{entryId} {
+        allow read: if isAdmin() ||
+          (isConsultant() && inAcl(get(/databases/$(database)/documents/checklists/$(checklistId)).data));
+        allow create: if isStaff() &&
+          request.resource.data.userId == request.auth.uid &&
+          request.resource.data.at == request.time &&
+          request.resource.data.changes is list &&
+          (isAdmin() ||
+           inAcl(getAfter(/databases/$(database)/documents/checklists/$(checklistId)).data));
+        allow update, delete: if false;
+      }
+    }
+
+    // =========================================================================
+    // PROGETTI (ciclo di vita, vedi src/utils/projectLifecycle.ts)
+    // Ogni fase è una check-list (checklists/{id} con projectId). Qui stanno stato, fasi, eventi e
+    // importi. Gli importi confermati sono bloccati per TUTTI tranne l'amministratore.
+    // =========================================================================
+    function projectLocksRespected() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let changed = after.diff(before).affectedKeys();
+      let disb = after.get('disbursements', {}).diff(before.get('disbursements', {}));
+      let reqs = after.get('reportRequests', {}).diff(before.get('reportRequests', {}));
+      return
+        // Importi ammessi: bloccati dopo l'approvazione, salvo sblocco dell'amministratore.
+        (!changed.hasAny(['approved']) || !('approved' in before) || before.get('approvedUnlocked', false) == true) &&
+        // Gli sblocchi li concede solo l'amministratore; gli altri possono solo ribloccare.
+        (!changed.hasAny(['approvedUnlocked']) || after.get('approvedUnlocked', false) == false) &&
+        (!changed.hasAny(['unlockedDisbursements']) ||
+          after.get('unlockedDisbursements', []).toSet().hasOnly(before.get('unlockedDisbursements', []).toSet())) &&
+        // Erogazioni: si aggiungono; quelle confermate cambiano solo se sbloccate.
+        disb.removedKeys().size() == 0 &&
+        disb.changedKeys().hasOnly(before.get('unlockedDisbursements', [])) &&
+        // Importi richiesti in rendicontazione: fissi dopo la relativa erogazione.
+        reqs.removedKeys().size() == 0 &&
+        !reqs.changedKeys().hasAny(before.get('disbursements', {}).keys()) &&
+        // Importi presentati con la domanda: fissi dopo l'approvazione.
+        (!changed.hasAny(['submitted']) || !('approved' in before)) &&
+        // Un progetto chiuso non si riapre.
+        (!('closure' in before) || !changed.hasAny(['closure', 'status', 'statusNumber', 'phases']));
+    }
+
+    // Progetti: li leggono l'admin, i consulenti dell'azienda e i tecnici di almeno una fase.
+    match /projects/{projectId} {
+      allow read: if isAdmin() || (signedIn() && resource != null && inAcl(resource.data));
+
+      // Solo admin e consulenti creano progetti (il consulente restando nell'elenco di accesso).
+      allow create: if isAdmin() ||
+        (isConsultant() && request.auth.uid in request.resource.data.get('visibleToUserIds', []));
+
+      allow update: if isAdmin() ||
+        (isConsultant() && inAcl(resource.data) && projectLocksRespected()) ||
+        // Il tecnico chiude le fasi e registra gli importi richiesti; aperture, eventi, chiusura del
+        // progetto e assegnazioni spettano ad admin e consulenti.
+        (isTechnician() && inAcl(resource.data) && projectLocksRespected() &&
+          changedKeys().hasOnly(['phases', 'submitted', 'reportRequests', 'status', 'statusNumber', 'events', 'updatedAt']));
+
+      allow delete: if isAdmin() || (isConsultant() && inAcl(resource.data));
+    }
+
+    // =========================================================================
+    // CONTRATTI (vedi src/utils/contracts.ts)
+    // L'admin vede tutti i contratti, il consulente quelli di cui è il commerciale e quelli delle
+    // aziende che segue (visibleToUserIds: commerciale + consulenti dell'azienda).
+    // Stati: creato → proposta → accettato → firmato → pagato. Da "proposta"
+    // in poi i dati non cambiano più: si aggiungono solo i PDF firmati, lo stato e la cronologia.
+    // Firmato (PDF firmato da EDI) e Pagato: solo l'admin.
+    // =========================================================================
+    function contractFlowRespected() {
+      let before = resource.data;
+      let after = request.resource.data;
+      let fixed = ['id', 'number', 'salesUserId', 'createdAt', 'createdById', 'visibleToUserIds'];
+      // L'admin riallinea chi vede il contratto (commerciale + consulenti dell'azienda) in qualsiasi stato.
+      return (isAdmin() && after.diff(before).affectedKeys().hasOnly(['visibleToUserIds', 'updatedAt'])) ||
+        (!after.diff(before).affectedKeys().hasAny(fixed) && (
+        (before.status == 'creato' && after.status in ['creato', 'proposta']) ||
+        (before.status != 'creato' &&
+         after.diff(before).affectedKeys().hasOnly(['status', 'clientSignedPdf', 'fullySignedPdf', 'events', 'updatedAt']) && (
+          (before.status == 'proposta' && after.status == 'accettato' && 'clientSignedPdf' in after) ||
+          // La firma di EDI e il pagamento li registra solo l'admin.
+          (before.status == 'accettato' && after.status == 'firmato' && 'fullySignedPdf' in after && isAdmin()) ||
+          (before.status == 'firmato' && after.status == 'pagato' && isAdmin())))));
+    }
+
+    // =========================================================================
+    // ESTRATTI CONTO DEI COMPENSI (vedi src/utils/compensation.ts)
+    // Li crea e gestisce solo l'admin; l'utente legge i propri, una volta emessi. Emesso, un estratto
+    // non cambia più: si può solo segnare pagato. Le bozze si eliminano.
+    // =========================================================================
+    match /statements/{statementId} {
+      allow read: if isAdmin() ||
+        (signedIn() && resource != null && resource.data.userId == request.auth.uid &&
+         resource.data.status in ['emesso', 'pagato']);
+      allow create: if isAdmin() && request.resource.data.status == 'bozza';
+      allow update: if isAdmin() && (
+        (resource.data.status == 'bozza' && request.resource.data.status in ['bozza', 'emesso']) ||
+        (resource.data.status == 'emesso' && request.resource.data.status == 'pagato' &&
+         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'paidAt', 'updatedAt'])));
+      allow delete: if isAdmin() && resource.data.status == 'bozza';
+    }
+
+    // Collegamento del Google Drive della società (token cifrato): solo il server, mai il browser.
+    match /serverSecrets/{docId} {
+      allow read, write: if false;
+    }
+
+    match /counters/statements {
+      allow read, write: if isAdmin();
+    }
+
+    // Piani dei compensi: percentuali di fisso e variabile, ciascuno valido da una data.
+    match /compensationPlans/{planId} {
+      allow read, write: if isAdmin();
+    }
+
+    match /contracts/{contractId} {
+      allow read: if isAdmin() || (isConsultant() && resource != null && inAcl(resource.data));
+      allow create: if (isAdmin() || (isConsultant() && request.resource.data.salesUserId == request.auth.uid &&
+                         request.auth.uid in request.resource.data.get('visibleToUserIds', []))) &&
+        request.resource.data.status == 'creato';
+      allow update: if (isAdmin() || (isConsultant() && inAcl(resource.data))) && contractFlowRespected();
+      allow delete: if false;
+    }
+
+    // Contatore dei numeri dei contratti: creando un contratto avanza di uno (o riparte con l'anno
+    // nuovo); l'admin lo può impostare a qualsiasi valore (riquadro "Numerazione").
+    match /counters/contracts {
+      allow read: if hasFullAccess();
+      allow create: if isAdmin() || (hasFullAccess() && request.resource.data.last == 1);
+      allow update: if (isAdmin() &&
+          request.resource.data.year is int && request.resource.data.last is int && request.resource.data.last >= 0) ||
+        (hasFullAccess() && (
+          (request.resource.data.year == resource.data.year && request.resource.data.last == resource.data.last + 1) ||
+          (request.resource.data.year > resource.data.year && request.resource.data.last == 1)));
+    }
+
+    // =========================================================================
+    // BANDI (vedi src/utils/bandi.ts)
+    // Li legge tutto il personale (il tecnico sceglie il bando creando un progetto); li
+    // ingegnerizzano admin e consulenti. Le modifiche proposte nascono dalla chiusura di una fase,
+    // che può fare anche il tecnico; le decidono admin e consulenti.
+    // =========================================================================
+    match /bandi/{bandoId} {
+      allow read: if isStaff();
+      allow create: if hasFullAccess();
+      // Solo l'admin elimina un bando (lo nasconde con _deleted).
+      // I tecnici salvano i modelli: sul bando cambiano solo l'elenco delle fasi con modello.
+      allow update: if (hasFullAccess() && (isAdmin() || !changedKeys().hasAny(['_deleted']))) ||
+        (isTechnician() && changedKeys().hasOnly(['templatePhases', 'updatedAt']));
+      allow delete: if false;
+
+      match /templates/{phase} {
+        allow read: if isStaff();
+        allow write: if isStaff() && phase in ['domanda', 'rendicontazione_intermedia', 'rendicontazione_finale'];
+      }
+
+      match /proposals/{proposalId} {
+        allow read: if hasFullAccess();
+        allow create: if isStaff() && request.resource.data.bandoId == bandoId &&
+          request.resource.data.changes is list;
+        // Si decidono le singole modifiche, non si riscrive la proposta.
+        allow update: if hasFullAccess() && changedKeys().hasOnly(['changes']);
+        allow delete: if hasFullAccess();
+      }
+    }
+
+    // Modelli di check-list: condivisi da tutto il personale, mai visibili ai clienti.
+    match /checklist_templates/{templateId} {
+      allow read, create, update: if isStaff();
+      allow delete: if hasFullAccess();
+    }
+
+    // Impostazioni comuni della società (es. intestazione dei PDF).
+    match /settings/{settingId} {
+      allow read: if hasProfile() && myRole() != 'sospeso';
+      allow write: if isAdmin();
+    }
+
+    // Storico interazioni AI
+    match /ai_history/{historyId} {
+      allow read: if isAdmin() || (signedIn() && resource != null && resource.data.userId == request.auth.uid);
+      allow create: if isStaff() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if isAdmin();
+    }
+  }
+}

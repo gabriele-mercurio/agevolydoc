@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #10275A;
+  --color-ink-dark: #0A1B42;
+  --color-ink-light: #1A3A7A;
+  --color-paper: #F1F4F9;
+  --color-paper-card: #FFFFFF;
+  --color-paper-muted: #E4E9F2;
+  --color-paper-border: #D5DDEA;
+  /* "gold" è l'accento: dopo il rebrand EDI Consulting è un blu più acceso del marchio */
+  --color-gold: #2F6FD8;
+  --color-gold-hover: #265DBA;
+  --color-gold-muted: #EEF4FD;
+  --color-gold-border: #7FA6E8;
+  --color-doc: #1E4A9A;
+  --color-doc-hover: #173B7C;
+  --color-doc-muted: #EAF0FA;
+  --color-doc-border: #A9BEE3;
+  --color-verified: #3C6E47;
+  --color-verified-hover: #2F5637;
+  --color-verified-muted: #ECF4EE;
+  --color-verified-border: #88B792;
+
+  --font-sans: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'IBM Plex Serif', Georgia, Cambria, 'Times New Roman', Times, serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #F1F4F9;
+    color: #10275A;
+  }
+  
+  body {
+    background-color: #F1F4F9;
+    color: #10275A;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'IBM Plex Serif', Georgia, Cambria, 'Times New Roman', Times, serif;
+    letter-spacing: -0.015em;
+  }
+
+  .font-serif {
+    font-family: 'IBM Plex Serif', Georgia, Cambria, 'Times New Roman', Times, serif;
+  }
+
+  .font-sans {
+    font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+  
+  .font-mono {
+    font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-feature-settings: "tnum" 1, "zero" 1;
+  }
+
+  /* Institutional Seal Accent Badge */
+  .seal-stamp {
+    border: 1.5px dashed #2F6FD8;
+    color: #2F6FD8;
+    background: #F2F6FD;
+  }
+
+  /* Institutional Justified Narrative text */
+  .text-justify-legal {
+    text-align: justify;
+    text-justify: inter-word;
+    hyphens: auto;
+  }
+
+  /* High Density subtle scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #E4E9F2;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #B2BFD6;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #1E4A9A;
+  }
+}
