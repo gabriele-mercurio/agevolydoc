@@ -820,6 +820,28 @@ export interface CompanyContact {
   email?: string;
 }
 
+// Titolari effettivi dell'impresa (D.Lgs. 231/2007, art. 20: la persona fisica che possiede o controlla
+// l'ente, di norma con oltre il 25% del capitale o dei voti). Elenco facoltativo dei Dati anagrafici,
+// solo per il personale: contiene dati personali e del documento d'identità.
+export type BeneficialOwnerControl = 'diretto' | 'indiretto' | 'altro';
+export type BeneficialOwnerIdDocType = 'carta_identita' | 'passaporto' | 'patente' | 'altro';
+
+export interface BeneficialOwner {
+  id: string;
+  name: string;              // Nome e cognome
+  fiscalCode?: string;       // Codice fiscale (16 caratteri)
+  birthDate?: string;        // aaaa-mm-gg
+  birthPlace?: string;       // Luogo di nascita (comune o Stato)
+  citizenship?: string;      // Cittadinanza
+  residence?: string;        // Residenza: indirizzo completo
+  role?: string;             // Ruolo (es. Socio, Amministratore unico)
+  sharePercent?: number;     // Quota di partecipazione, da 0 a 100
+  controlType?: BeneficialOwnerControl; // Titolarità diretta, indiretta (tramite altre società) o altro controllo
+  idDocType?: BeneficialOwnerIdDocType;
+  idDocNumber?: string;
+  idDocExpiry?: string;      // aaaa-mm-gg
+}
+
 /** Fase del funnel di vendita di un'azienda del portfolio (vedi utils/salesFunnel). */
 export type SalesStage = 'prospect' | 'lead' | 'negotiation' | 'client';
 
@@ -853,6 +875,7 @@ export interface ManagedCompany {
   recipientCode?: string; // Codice destinatario SDI per la fatturazione elettronica
   sites?: CompanySite[];
   contacts?: CompanyContact[];
+  beneficialOwners?: BeneficialOwner[]; // Titolari effettivi (Dati anagrafici)
   status: 'attiva' | 'in_valutazione' | 'domanda_inviata' | 'archivio';
   notes?: string;
   tags?: string[];

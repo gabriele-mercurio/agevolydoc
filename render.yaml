@@ -13,13 +13,15 @@ services:
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
+    domains:
+      - doc.agevoly.it
     envVars:
       - key: NODE_ENV
         value: production
       - key: NODE_VERSION
         value: "22"
       - key: APP_URL
-        sync: false
+        value: https://doc.agevoly.it
 
       # Firebase (progetto dedicato ad AgevolyDoc)
       - key: VITE_FIREBASE_API_KEY

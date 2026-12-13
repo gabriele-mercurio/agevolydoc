@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, IdCard, MapPin, UserRound, Plus, Trash2, Save, AlertTriangle, Loader2, FolderOpen, Send, CheckCircle2 } from 'lucide-react';
-import { AppUser, CompanyContact, CompanyMasterDocument, CompanySite, CompanySiteType, DocumentAttachedFile, ManagedCompany } from '../../types';
+import { AppUser, BeneficialOwner, CompanyContact, CompanyMasterDocument, CompanySite, CompanySiteType, DocumentAttachedFile, ManagedCompany } from '../../types';
 import { AtecoPicker } from './AtecoPicker';
 import { VisuraImportPanel, PendingVisura, VisuraSelection } from './VisuraImportPanel';
 import { uploadCompanyDocumentFile, attachMasterDocumentToOpenChecklists, createManagedUser } from '../../firebase';
@@ -8,6 +8,8 @@ import { AccessLinkModal, AccessLinkNotice } from '../common/AccessLinkModal';
 import { clientCompanies } from '../../utils/accessControl';
 import { hasClientAccessed } from '../common/ClientAccessMark';
 import { CompanyDocumentsModal } from './CompanyDocumentsModal';
+import { BeneficialOwnersSection } from './BeneficialOwnersSection';
+import { cleanBeneficialOwners } from '../../utils/beneficialOwners';
 
 interface CompanyRegistryModalProps {
   company: ManagedCompany;
@@ -36,7 +38,7 @@ const inputClass =
 const labelClass = 'block text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1';
 
 /**
- * Dati anagrafici di un'azienda: ATECO, PEC, codice destinatario, sedi e contatti. Non sono
+ * Dati anagrafici di un'azienda: ATECO, PEC, codice destinatario, sedi, contatti e titolari effettivi. Non sono
  * richiesti alla creazione della card; si aggiungono e modificano qui. I contatti con email sono
  * proposti negli inviti ai clienti (Dimensione d'Impresa, Rating MCC, Progetti).
  */
@@ -49,6 +51,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
   const [fiscalCode, setFiscalCode] = useState(company.fiscalCode || company.applicant?.fiscalCode || '');
   const [sites, setSites] = useState<CompanySite[]>(company.sites || []);
   const [contacts, setContacts] = useState<CompanyContact[]>(company.contacts || []);
+  const [owners, setOwners] = useState<BeneficialOwner[]>(company.beneficialOwners || []);
   const [error, setError] = useState<string | null>(null);
   const [pendingVisura, setPendingVisura] = useState<PendingVisura | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -154,6 +157,8 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
     if (cleanSites.some(s => !s.address || !s.city)) return setError('Ogni sede deve avere almeno indirizzo e comune.');
     if (cleanSites.some(s => s.postalCode && !/^\d{5}$/.test(s.postalCode))) return setError('Il CAP è di 5 cifre.');
     if (cleanSites.some(s => s.province && !/^[A-Z]{2}$/.test(s.province))) return setError('La provincia va indicata con la sigla di 2 lettere (es. MI).');
+    const cleanOwners = cleanBeneficialOwners(owners);
+    if (cleanOwners.error) return setError(cleanOwners.error);
     if (cleanContacts.some(c => !c.name)) return setError('Ogni contatto deve avere un nome.');
     const badEmail = cleanContacts.find(c => c.email && !isEmail(c.email));
     if (badEmail) return setError(`L'email del contatto "${badEmail.name}" non è valida.`);
@@ -208,6 +213,7 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
       ...(company.applicant ? { applicant: { ...company.applicant, ...(atecoChanged ? { atecoCode: cleanAteco } : {}), fiscalCode: cleanFiscalCode } } : {}),
       sites: cleanSites,
       contacts: cleanContacts,
+      beneficialOwners: cleanOwners.owners,
       ...(masterDocuments ? { masterDocuments } : {}),
       updatedAt: new Date().toISOString(),
     });
@@ -486,6 +492,9 @@ export const CompanyRegistryModal: React.FC<CompanyRegistryModalProps> = ({ comp
               </div>
             )}
           </section>
+
+          {/* Titolari effettivi */}
+          <BeneficialOwnersSection owners={owners} onChange={setOwners} inputClass={inputClass} labelClass={labelClass} />
         </div>
 
         <div className="px-4 py-3 border-t border-slate-100 bg-slate-50/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shrink-0">
