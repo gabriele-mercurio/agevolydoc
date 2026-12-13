@@ -658,7 +658,7 @@ export interface ContractRecord {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Dati della scheda di incentivi.gov.it, così come la scheda li riporta (testo, senza
+ * Dati della scheda di Incentivi Italia, così come la scheda li riporta (testo, senza
  * interpretazioni): un campo che la scheda non ha resta assente.
  */
 export interface BandoScheda {
@@ -702,7 +702,7 @@ export type BandoPhaseKey = 'domanda' | 'rendicontazione_intermedia' | 'rendicon
 export interface BandoRecord {
   id: string;
   title: string;
-  sourceUrl?: string;        // scheda di incentivi.gov.it da cui è stato caricato
+  sourceUrl?: string;        // scheda di Incentivi Italia da cui è stato caricato
   scheda?: BandoScheda;
   schedaReadAt?: string;     // quando la scheda è stata letta l'ultima volta
   schedaEditedAt?: string;   // ultima modifica a mano dei dati (nome o scheda)

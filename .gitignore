@@ -16,3 +16,6 @@ contratti-esempio/
 
 # Configurazione locale del server di prova (pannello browser)
 .claude/
+
+# Chiavi service account scaricate da Firebase (nome predefinito)
+*firebase-adminsdk*.json

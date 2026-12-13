@@ -33,7 +33,7 @@ const SCHEDA_FIELDS: Array<[keyof BandoScheda, string]> = [
 const SCHEDA_TEXTS: Array<[keyof BandoScheda, string]> = [["whatIs", "Cos'è"], ['whoFor', 'A chi si rivolge'], ['whatProvides', 'Cosa prevede']];
 
 /**
- * Bandi ingegnerizzati: elenco, caricamento dalle schede di incentivi.gov.it, scadenza, check-list
+ * Bandi ingegnerizzati: elenco, caricamento dalle schede di Incentivi Italia, scadenza, check-list
  * modello per fase e modifiche proposte dalle fasi chiuse. Admin e consulenti modificano, i tecnici
  * consultano (scelgono il bando creando un progetto).
  */
@@ -96,7 +96,7 @@ export const BandiPage: React.FC<BandiPageProps> = ({ currentUser }) => {
           {canEdit && (
             <>
               <button type="button" onClick={() => setNewModal('link')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer">
-                <Link2 className="w-3.5 h-3.5" /> Nuovo da incentivi.gov.it
+                <Link2 className="w-3.5 h-3.5" /> Nuovo da Incentivi Italia
               </button>
               <button type="button" onClick={() => setNewModal('manual')} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA] cursor-pointer">
                 <Plus className="w-3.5 h-3.5" /> Senza scheda
@@ -246,13 +246,13 @@ const NewBandoModal: React.FC<{
     <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3" onClick={onClose}>
       <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg p-5 space-y-3 text-xs" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-bold text-slate-900">{mode === 'link' ? 'Nuovo bando da incentivi.gov.it' : 'Nuovo bando senza scheda'}</h3>
+          <h3 className="text-sm font-bold text-slate-900">{mode === 'link' ? 'Nuovo bando da Incentivi Italia' : 'Nuovo bando senza scheda'}</h3>
           <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer" aria-label="Chiudi"><X className="w-4 h-4" /></button>
         </div>
         {mode === 'link' && !scheda && (
           <>
-            <p className="text-slate-600">Incolla l'indirizzo della scheda del bando su incentivi.gov.it.</p>
-            <input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && url.trim()) read(); }} placeholder="https://www.incentivi.gov.it/it/catalogo/..." className="w-full px-2.5 py-2 border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E] font-mono" autoFocus />
+            <p className="text-slate-600">Incolla l'indirizzo della scheda del bando su Incentivi Italia.</p>
+            <input value={url} onChange={e => setUrl(e.target.value)} onKeyDown={e => { if (e.key === 'Enter' && url.trim()) read(); }} placeholder="https://www.incentivitalia.gov.it/incentivo/115844" className="w-full px-2.5 py-2 border border-slate-300 rounded-lg outline-hidden focus:ring-2 focus:ring-[#B8862E] font-mono" autoFocus />
           </>
         )}
         {(mode === 'manual' || scheda) && (
@@ -375,7 +375,7 @@ const BandoDetail: React.FC<{
     await updateBandoFields(bando.id, { scheda: res.scheda, schedaReadAt: new Date().toISOString(), schedaEditedAt: undefined, schedaEditedByName: undefined });
     notify(true, closingChanged
       ? `Scheda aggiornata. La data di chiusura è cambiata in ${res.scheda.closingDate || '—'}: controlla la scadenza.`
-      : 'Scheda aggiornata da incentivi.gov.it.');
+      : 'Scheda aggiornata da Incentivi Italia.');
   });
 
   const pendingCount = proposals.reduce((n, p) => n + p.changes.filter(c => c.status === 'pending').length, 0);
@@ -403,7 +403,7 @@ const BandoDetail: React.FC<{
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {bando.sourceUrl && (
               <a href={bando.sourceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-[#A6BFDC] text-[#1F3A5F] hover:bg-[#F8F3EA]">
-                <ExternalLink className="w-3.5 h-3.5" /> Scheda su incentivi.gov.it
+                <ExternalLink className="w-3.5 h-3.5" /> Scheda su Incentivi Italia
               </a>
             )}
             {canEdit && bando.sourceUrl && (

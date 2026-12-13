@@ -13,7 +13,7 @@ import { getFirestore, Firestore, FieldValue } from 'firebase-admin/firestore';
 import { applyClientItemChange } from './src/utils/checklistClientOps';
 import { describeItemChanges } from './src/utils/checklistActivity';
 import { parseServiceAccountKey } from './src/utils/serviceAccount';
-import { isIncentiviSchedaUrl, parseIncentiviScheda } from './src/utils/incentiviScheda';
+import { canonicalIncentiviUrl, isIncentiviSchedaUrl, parseIncentiviScheda } from './src/utils/incentiviScheda';
 import { projectRow } from './src/utils/clientDashboard';
 import { clientCompanies } from './src/utils/accessControl';
 import { encryptSecret, decryptSecret, signOAuthState, verifyOAuthState, sanitizeDriveName, listDrivePermissions, addDriveReader, removeDrivePermission } from './src/utils/serverGoogleDrive';
@@ -775,16 +775,15 @@ async function startServer() {
     }
   });
 
-  // Bandi: legge una scheda del catalogo di incentivi.gov.it e ne restituisce i dati (utils/incentiviScheda).
-  // Solo indirizzi del catalogo di incentivi.gov.it: il server non scarica pagine arbitrarie.
+  // Bandi: legge una scheda del catalogo di Incentivi Italia e ne restituisce i dati (utils/incentiviScheda).
+  // Solo indirizzi del catalogo di incentivitalia.gov.it: il server non scarica pagine arbitrarie.
   app.post('/api/bandi/scheda', authenticateFirebaseUser, requireRole('admin', 'consulente'), async (req, res) => {
     const raw = String(req.body?.url || '').trim();
     if (!isIncentiviSchedaUrl(raw)) {
-      return res.status(400).json({ success: false, error: "Incolla l'indirizzo di una scheda del catalogo di incentivi.gov.it (https://www.incentivi.gov.it/it/catalogo/...)." });
+      return res.status(400).json({ success: false, error: "Incolla l'indirizzo di una scheda di Incentivi Italia (https://www.incentivitalia.gov.it/incentivo/...). Il vecchio sito incentivi.gov.it non è più in uso." });
     }
-    // Sempre https://www.incentivi.gov.it/it/catalogo/<scheda>, senza parametri né barra finale.
-    const parsed = new URL(raw);
-    const url = `https://www.incentivi.gov.it${parsed.pathname.replace(/\/$/, '')}`;
+    // Sempre https://www.incentivitalia.gov.it/incentivo/<numero>, senza parametri né barra finale.
+    const url = canonicalIncentiviUrl(raw);
     try {
       const response = await axios.get<string>(url, {
         timeout: 20000,
@@ -804,7 +803,9 @@ async function startServer() {
       console.error('[Bandi] Lettura scheda non riuscita:', status || err?.code, err?.message);
       return res.status(502).json({
         success: false,
-        error: status === 404 ? 'Scheda non trovata su incentivi.gov.it: controlla il link.' : 'incentivi.gov.it non risponde: riprova tra poco.',
+        error: status === 404 || status === 403
+          ? 'Scheda non trovata o non pubblica su Incentivi Italia: controlla il link.'
+          : 'Incentivi Italia non risponde: riprova tra poco.',
       });
     }
   });

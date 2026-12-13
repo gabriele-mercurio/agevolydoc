@@ -1358,7 +1358,7 @@ const ORGANIZATION_SETTINGS_PATH = ['settings', 'organization'] as const;
 // bandi (serve per creare i progetti); admin e consulenti li ingegnerizzano.
 // =============================================================================================
 
-/** Dati di una scheda di incentivi.gov.it, letti dal server. */
+/** Dati di una scheda di Incentivi Italia, letti dal server. */
 export async function fetchIncentiviScheda(url: string): Promise<{ scheda: BandoScheda; url: string }> {
   return callUsersApi<{ scheda: BandoScheda; url: string }>('/api/bandi/scheda', { url });
 }

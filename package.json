@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "tsc --noEmit",
     "create-admin": "tsx scripts/create-admin.ts",
-    "check:lifecycle": "tsx scripts/check-project-lifecycle.ts"
+    "check:lifecycle": "tsx scripts/check-project-lifecycle.ts",
+    "check:bandi": "tsx scripts/check-bandi.ts"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",
