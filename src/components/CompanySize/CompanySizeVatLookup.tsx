@@ -26,7 +26,6 @@ import {
 import { lookupCompanyOnly } from '../../utils/rnaFetcher';
 import { createEmptyCompanySizeInput, createCompanySizeInputWithMccPrefill } from '../../utils/companySizeCalculations';
 import { getCollaboratorPermissions } from '../../utils/accessControl';
-import { useCreditCosts } from '../../utils/creditsManager';
 import { buildOperationLock, isLockHeldByOther } from '../../utils/operationLocks';
 import { setCompanyOperationLock } from '../../firebase';
 import { RequestCompanySizeClientModal, CompanySizeRequestRecipient } from './RequestCompanySizeClientModal';
@@ -70,7 +69,6 @@ export const CompanySizeVatLookup: React.FC<CompanySizeVatLookupProps> = ({
   const canAddCompanies = permissions.canAddCompanies;
   const canManageCompanySize = permissions.canManageCompanySize;
   const canRequestCompanySizeFromClient = permissions.canRequestCompanySizeFromClient;
-  const { getBadge } = useCreditCosts();
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
 
   const [vatInput, setVatInput] = useState(() => currentEntity?.vatNumber || '');
@@ -598,7 +596,7 @@ export const CompanySizeVatLookup: React.FC<CompanySizeVatLookupProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#1F3A5F] hover:bg-[#12202F] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
-                Aggiorna Calcolo Dimensione {getBadge('aggiorna_calcolo_dimensione')}
+                Aggiorna Calcolo Dimensione
               </button>
             ) : (
               <button
@@ -616,7 +614,7 @@ export const CompanySizeVatLookup: React.FC<CompanySizeVatLookupProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3C6E47] hover:bg-[#2F5637] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Avvia Calcolo Dimensione {getBadge('nuovo_calcolo_dimensione')}
+                Avvia Calcolo Dimensione
               </button>
             )}
 
@@ -634,7 +632,7 @@ export const CompanySizeVatLookup: React.FC<CompanySizeVatLookupProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F0F2EF] border border-[#D6DCD4] disabled:opacity-50 disabled:cursor-not-allowed text-[#12202F] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                Richiedi Calcolo al Cliente {getBadge(hasExistingAnalysis ? 'richiesta_aggiornamento_calcolo_dimensione' : 'richiesta_nuovo_calcolo_dimensione')}
+                Richiedi Calcolo al Cliente
               </button>
             )}
           </div>

@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { X, Send, Mail, UserRound, Loader2, AlertTriangle } from 'lucide-react';
 import { AppUser, ManagedCompany, CreditOperationType } from '../../types';
 import { resolveActingConsultantId, resolveScopingConsultantId } from '../../utils/accessControl';
-import { useCreditCosts } from '../../utils/creditsManager';
 
 export type CompanySizeRequestRecipient =
   | { mode: 'existing'; userId: string }
@@ -35,7 +34,6 @@ export const RequestCompanySizeClientModal: React.FC<RequestCompanySizeClientMod
   onRefundCreditOperation,
   onSubmit,
 }) => {
-  const { getBadge } = useCreditCosts();
   const [selectedValue, setSelectedValue] = useState<string>('');
   const [newEmail, setNewEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -217,7 +215,7 @@ export const RequestCompanySizeClientModal: React.FC<RequestCompanySizeClientMod
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3C6E47] hover:bg-[#2F5637] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
           >
             {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            {requestType === 'nuovo' ? 'Richiedi Nuovo Calcolo' : 'Richiedi Aggiornamento del Calcolo'} {getBadge(operation)}
+            {requestType === 'nuovo' ? 'Richiedi Nuovo Calcolo' : 'Richiedi Aggiornamento del Calcolo'}
           </button>
         </div>
       </div>

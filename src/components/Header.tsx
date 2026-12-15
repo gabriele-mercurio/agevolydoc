@@ -24,12 +24,14 @@ import {
   FileImage,
   Cloud,
   RefreshCw,
-  Loader2
+  Loader2,
+  Lock,
+  Package
 } from 'lucide-react';
 import { AppUser } from '../types';
 import { fetchMyPersonas, switchToPersona, rememberLastPersona, reloadAsPersona, PersonaSummary } from '../firebase';
 import { AgevolyIcon } from './common/AgevolyIcon';
-import { checkExpiringCreditsForConsultant } from '../utils/creditsManager';
+import { ADDON_CATALOG, ADDON_IDS, type AddonAccessMap } from '../utils/addons';
 
 export type MainNavTab = 'companies' | 'deminimis' | 'mcc-rating' | 'simest' | 'company-size' | 'dnsh-checklist' | 'document-checklist' | 'admin-users' | 'collaborators';
 
@@ -48,7 +50,8 @@ const NavGroupDropdown: React.FC<{
   items: NavGroupItem[];
   activeTab: MainNavTab;
   setActiveTab: (tab: MainNavTab) => void;
-}> = ({ label, icon, items, activeTab, setActiveTab }) => {
+  locked?: boolean;
+}> = ({ label, icon, items, activeTab, setActiveTab, locked }) => {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const isActive = items.some(i => i.id === activeTab);
@@ -76,6 +79,7 @@ const NavGroupDropdown: React.FC<{
       >
         {icon}
         <span>{label}</span>
+        {locked && <Lock className="w-3 h-3 text-amber-400" aria-label="Add-on non attivo" />}
         <ChevronDown className={`w-3 h-3 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
@@ -94,6 +98,7 @@ const NavGroupDropdown: React.FC<{
             >
               {item.icon}
               <span>{item.label}</span>
+              {locked && <Lock className="w-3 h-3 text-amber-400 ml-auto" />}
             </button>
           ))}
         </div>
@@ -112,9 +117,9 @@ interface HeaderProps {
   onOpenChangePassword: () => void;
   onOpenPersonalData?: () => void;
   onSwitchUser: (user: AppUser) => void;
-  onOpenCreditsHistory?: () => void;
-  onOpenAdminCreditPricing?: () => void;
-  onOpenCreditTopup?: () => void;
+  // Add-on attivi per l'utente (versione base: Portfolio aziende + Calcolo De Minimis; il resto è a canone annuale)
+  addonAccess: AddonAccessMap;
+  onOpenPlan?: () => void;
   onOpenSupportRequest?: () => void;
   onOpenPdfBranding?: () => void;
   onOpenStorageSettings?: () => void;
@@ -136,9 +141,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenChangePassword,
   onOpenPersonalData,
   onSwitchUser,
-  onOpenCreditsHistory,
-  onOpenAdminCreditPricing,
-  onOpenCreditTopup,
+  addonAccess,
+  onOpenPlan,
   onOpenSupportRequest,
   onOpenPdfBranding,
   onOpenStorageSettings,
@@ -178,82 +182,6 @@ export const Header: React.FC<HeaderProps> = ({
       setPersonaSwitchError(err?.message || 'Impossibile passare a questo profilo.');
     }
   };
-
-  // Compute credits display for Consultant or Collaborator
-  const creditsBadge = React.useMemo(() => {
-    if (currentUser.role === 'admin') {
-      return (
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onOpenCreditsHistory}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold transition cursor-pointer shadow-2xs"
-            title="Crediti Amministratore (Illimitati). Clicca per visualizzare il registro generale dei consumi."
-          >
-            <Coins className="w-3.5 h-3.5 text-amber-400" />
-            <span className="font-mono">Illimitati</span>
-          </button>
-          {onOpenAdminCreditPricing && (
-            <button
-              type="button"
-              id="header-btn-admin-credit-pricing"
-              onClick={onOpenAdminCreditPricing}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-600/20 hover:bg-amber-600/35 text-amber-200 border border-amber-500/40 text-xs font-bold transition cursor-pointer shadow-2xs group"
-              title="Configura i crediti necessari per ogni operazione (puoi impostarli anche a 0)"
-            >
-              <Coins className="w-3.5 h-3.5 text-amber-300 group-hover:scale-110 transition-transform" />
-              <span className="hidden sm:inline">Tariffario Crediti</span>
-            </button>
-          )}
-        </div>
-      );
-    }
-    if (currentUser.role === 'consulente') {
-      const credits = typeof currentUser.credits === 'number' ? currentUser.credits : 1000;
-      const expiring = checkExpiringCreditsForConsultant(currentUser.id, 30);
-      return (
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={onOpenCreditsHistory}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-500/40 text-xs font-bold transition cursor-pointer shadow-xs group relative"
-            title={
-              expiring.hasExpiringCredits
-                ? `${credits} crediti totali (${expiring.totalExpiringCredits} in scadenza entro 30 giorni). Clicca per consultare i lotti e il registro consumi.`
-                : "Saldo crediti a tua disposizione. Clicca per consultare il registro consumi."
-            }
-          >
-            <Coins className="w-4 h-4 text-amber-400 group-hover:scale-110 transition-transform" />
-            <span className="font-mono text-white text-xs">{credits}</span>
-            <span className="text-[10px] text-amber-300 font-medium">Crediti</span>
-            {expiring.hasExpiringCredits && (
-              <span className="relative flex h-2 w-2 ml-0.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
-              </span>
-            )}
-          </button>
-          {onOpenCreditTopup && (
-            <button
-              type="button"
-              id="header-btn-topup-credits"
-              onClick={onOpenCreditTopup}
-              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs transition cursor-pointer shadow-xs hover:shadow-amber-500/20 active:scale-95"
-              title="Ricarica crediti online con Stripe (Carta di Credito, Apple Pay, Google Pay)"
-            >
-              <CreditCard className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Ricarica</span>
-            </button>
-          )}
-        </div>
-      );
-    }
-    if (currentUser.role === 'collaboratore') {
-      // Come richiesto: per i collaboratori non mostrare i crediti disponibili
-      return null;
-    }
-    return null;
-  }, [currentUser, onOpenCreditsHistory, onOpenCreditTopup]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -317,8 +245,20 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* User Profile & Actions */}
         <div className="flex items-center gap-2">
-          {/* Credits Balance Pill Badge */}
-          {creditsBadge}
+          {/* Piano: add-on attivi (versione base gratuita + add-on a canone annuale) */}
+          {currentUser.role !== 'client' && onOpenPlan && (
+            <button
+              type="button"
+              id="header-btn-plan"
+              onClick={onOpenPlan}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#B8862E]/15 hover:bg-[#B8862E]/25 text-[#E7C581] border border-[#B8862E]/40 text-xs font-bold transition cursor-pointer shadow-xs"
+              title="Il tuo piano: versione base e add-on attivi"
+            >
+              <Package className="w-3.5 h-3.5 text-[#E7C581]" />
+              <span className="font-mono">{ADDON_IDS.filter(id => addonAccess[id]).length}/{ADDON_IDS.length}</span>
+              <span className="hidden sm:inline text-[10px] font-medium">Add-on</span>
+            </button>
+          )}
 
           {/* User Profile Dropdown */}
           <div className="relative" ref={menuRef}>
@@ -385,19 +325,6 @@ export const Header: React.FC<HeaderProps> = ({
                   </button>
                 )}
 
-                {currentUser.role === 'admin' && onOpenAdminCreditPricing && (
-                  <button
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      onOpenAdminCreditPricing();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#1E3147] text-xs font-semibold flex items-center gap-2 transition cursor-pointer text-amber-300"
-                  >
-                    <Coins className="w-4 h-4 text-amber-400" />
-                    <span>Tariffario Crediti Operazioni</span>
-                  </button>
-                )}
-
                 {currentUser.role === 'admin' && onCheckSimestCirculars && (
                   <button
                     onClick={() => {
@@ -429,31 +356,16 @@ export const Header: React.FC<HeaderProps> = ({
                   </button>
                 )}
 
-                {/* Credits & Usage Log Shortcut (solo per Consulente o Admin, nascosto per collaboratori e clienti) */}
-                {(currentUser.role === 'consulente' || currentUser.role === 'admin') && (
+                {currentUser.role !== 'client' && onOpenPlan && (
                   <button
                     onClick={() => {
                       setIsUserMenuOpen(false);
-                      if (onOpenCreditsHistory) onOpenCreditsHistory();
+                      onOpenPlan();
                     }}
-                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#1E3147] text-xs font-semibold flex items-center gap-2 transition cursor-pointer text-amber-300"
+                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#1E3147] text-xs font-semibold flex items-center gap-2 transition cursor-pointer text-[#E7C581]"
                   >
-                    <Coins className="w-4 h-4 text-amber-400" />
-                    <span>Portafoglio Crediti & Consumi</span>
-                  </button>
-                )}
-
-                {currentUser.role === 'consulente' && onOpenCreditTopup && (
-                  <button
-                    id="user-menu-btn-topup-credits"
-                    onClick={() => {
-                      setIsUserMenuOpen(false);
-                      onOpenCreditTopup();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-lg hover:bg-[#1E3147] text-xs font-semibold flex items-center gap-2 transition cursor-pointer text-amber-300"
-                  >
-                    <CreditCard className="w-4 h-4 text-amber-400" />
-                    <span>Ricarica Crediti Online (Stripe)</span>
+                    <Package className="w-4 h-4 text-[#B8862E]" />
+                    <span>Il mio piano e add-on</span>
                   </button>
                 )}
 
@@ -626,7 +538,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* Navigation Tabs */}
       <div className="max-w-7xl mx-auto px-3 sm:px-5 lg:px-6 flex items-center justify-between border-t border-[#1E3147]">
         <nav className="flex flex-wrap space-x-1.5 py-1.5" aria-label="Tabs">
-          {/* Companies Tab (Consultant, Collaborator, Admin only - hidden for clients) */}
+          {/* ===== VERSIONE BASE (gratuita): Portfolio aziende + Calcolo De Minimis ===== */}
           {currentUser.role !== 'client' && (
             <button
               id="nav-tab-companies"
@@ -647,36 +559,55 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* Analisi dati aziendali: De Minimis, Rating MCC, Dimensione d'Impresa */}
           {currentUser.role !== 'client' && (
-            <NavGroupDropdown
-              label="Analisi dati aziendali"
-              icon={<Layers className="w-3.5 h-3.5 text-slate-400" />}
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
-              items={[
-                { id: 'deminimis', label: 'Calcolo De Minimis', icon: <Layers className="w-3.5 h-3.5 text-[#B8862E]" /> },
-                { id: 'mcc-rating', label: 'Calcolo Rating MCC', icon: <Gauge className="w-3.5 h-3.5 text-[#B8862E]" /> },
-                { id: 'company-size', label: "Calcolo Dimensione d'Impresa", icon: <Ruler className="w-3.5 h-3.5 text-[#B8862E]" /> },
-              ]}
-            />
+            <button
+              id="nav-tab-deminimis"
+              onClick={() => setActiveTab('deminimis')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                activeTab === 'deminimis'
+                  ? 'bg-[#1F3A5F] text-white shadow-xs border-b-2 border-[#B8862E]'
+                  : 'text-slate-300 hover:text-white hover:bg-[#1E3147]'
+              }`}
+            >
+              <Layers className={`w-3.5 h-3.5 ${activeTab === 'deminimis' ? 'text-[#B8862E]' : 'text-slate-400'}`} />
+              <span>Calcolo De Minimis</span>
+            </button>
           )}
 
-          {/* Analisi misure agevolative: SIMEST, Check List DNSH */}
+          {/* ===== ADD-ON 1: Analisi dati aziendali (Rating MCC, Dimensione d'Impresa, Check List DNSH) ===== */}
           {currentUser.role !== 'client' && (
             <NavGroupDropdown
-              label="Analisi misure agevolative"
-              icon={<TrendingUp className="w-3.5 h-3.5 text-slate-400" />}
+              label={ADDON_CATALOG.analisi_aziendale.label}
+              icon={<Gauge className="w-3.5 h-3.5 text-slate-400" />}
               activeTab={activeTab}
               setActiveTab={setActiveTab}
+              locked={!addonAccess.analisi_aziendale}
               items={[
-                { id: 'simest', label: 'Simulazioni SIMEST', icon: <TrendingUp className="w-3.5 h-3.5 text-[#B8862E]" /> },
+                { id: 'mcc-rating', label: 'Calcolo Rating MCC', icon: <Gauge className="w-3.5 h-3.5 text-[#B8862E]" /> },
+                { id: 'company-size', label: "Calcolo Dimensione d'Impresa", icon: <Ruler className="w-3.5 h-3.5 text-[#B8862E]" /> },
                 { id: 'dnsh-checklist', label: 'Check List DNSH', icon: <Leaf className="w-3.5 h-3.5 text-[#B8862E]" /> },
               ]}
             />
           )}
 
-          {/* Gestione clienti: Check-list documentale (per un cliente resta una singola voce diretta) */}
+          {/* ===== ADD-ON 3: Simulazioni SIMEST ===== */}
+          {currentUser.role !== 'client' && (
+            <button
+              id="nav-tab-simest"
+              onClick={() => setActiveTab('simest')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                activeTab === 'simest'
+                  ? 'bg-[#1F3A5F] text-white shadow-xs border-b-2 border-[#B8862E]'
+                  : 'text-slate-300 hover:text-white hover:bg-[#1E3147]'
+              }`}
+            >
+              <TrendingUp className={`w-3.5 h-3.5 ${activeTab === 'simest' ? 'text-[#B8862E]' : 'text-slate-400'}`} />
+              <span>{ADDON_CATALOG.simulazione_simest.label}</span>
+              {!addonAccess.simulazione_simest && <Lock className="w-3 h-3 text-amber-400" aria-label="Add-on non attivo" />}
+            </button>
+          )}
+
+          {/* ===== ADD-ON 2: Check-list documentale (per il cliente resta la voce diretta) ===== */}
           {currentUser.role === 'client' ? (
             <>
               <button
@@ -735,15 +666,19 @@ export const Header: React.FC<HeaderProps> = ({
               )}
             </>
           ) : (
-            <NavGroupDropdown
-              label="Gestione clienti"
-              icon={<ClipboardCheck className="w-3.5 h-3.5 text-slate-400" />}
-              activeTab={activeTab}
-              setActiveTab={setActiveTab}
-              items={[
-                { id: 'document-checklist', label: 'Check-list documentale', icon: <ClipboardCheck className="w-3.5 h-3.5 text-[#3C6E47]" /> },
-              ]}
-            />
+            <button
+              id="nav-tab-document-checklist"
+              onClick={() => setActiveTab('document-checklist')}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition whitespace-nowrap cursor-pointer ${
+                activeTab === 'document-checklist'
+                  ? 'bg-[#1F3A5F] text-white shadow-xs border-b-2 border-[#3C6E47]'
+                  : 'text-slate-300 hover:text-white hover:bg-[#1E3147]'
+              }`}
+            >
+              <ClipboardCheck className={`w-3.5 h-3.5 ${activeTab === 'document-checklist' ? 'text-[#3C6E47]' : 'text-slate-400'}`} />
+              <span>{ADDON_CATALOG.checklist_documentale.label}</span>
+              {!addonAccess.checklist_documentale && <Lock className="w-3 h-3 text-amber-400" aria-label="Add-on non attivo" />}
+            </button>
           )}
 
           {/* Admin Tab (Only for Admin) */}
@@ -765,7 +700,7 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* Collaborators Tab (For Consultant and Admin) */}
+          {/* ===== ADD-ON 4: Gestione multiutente (collaboratori) ===== */}
           {(currentUser.role === 'consulente' || currentUser.role === 'admin') && (
             <button
               id="nav-tab-collaborators"
@@ -778,6 +713,7 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Users className="w-3.5 h-3.5 text-[#3C6E47]" />
               <span>{currentUser.role === 'admin' ? 'I Miei Collaboratori' : 'Collaboratori'}</span>
+              {!addonAccess.multiutente && <Lock className="w-3 h-3 text-amber-400" aria-label="Add-on non attivo" />}
             </button>
           )}
         </nav>

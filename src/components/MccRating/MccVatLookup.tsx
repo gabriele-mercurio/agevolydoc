@@ -28,7 +28,6 @@ import { getMccSectorFromAteco, createEmptyMccRatingInput } from '../../utils/mc
 import { getCollaboratorPermissions } from '../../utils/accessControl';
 import { buildOperationLock, isLockHeldByOther } from '../../utils/operationLocks';
 import { setCompanyOperationLock } from '../../firebase';
-import { useCreditCosts } from '../../utils/creditsManager';
 import { RequestMccRatingClientModal, MccRatingRequestRecipient } from './RequestMccRatingClientModal';
 
 interface MccVatLookupProps {
@@ -70,7 +69,6 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
   const canAddCompanies = permissions.canAddCompanies;
   const canManageMccRating = permissions.canManageMccRating;
   const canRequestMccRatingFromClient = permissions.canRequestMccRatingFromClient;
-  const { getBadge } = useCreditCosts();
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
 
   const [vatInput, setVatInput] = useState(() => currentEntity?.vatNumber || '');
@@ -660,7 +658,7 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
                 ) : (
                   <>
                     <RefreshCw className="w-3.5 h-3.5" />
-                    Aggiorna Calcolo Rating MCC (30 crediti)
+                    Aggiorna Calcolo Rating MCC
                   </>
                 )}
               </button>
@@ -680,7 +678,7 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3C6E47] hover:bg-[#2F5637] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                Nuova Valutazione Rating MCC (80 crediti)
+                Nuova Valutazione Rating MCC
               </button>
             )}
 
@@ -698,7 +696,7 @@ export const MccVatLookup: React.FC<MccVatLookupProps> = ({
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-white hover:bg-[#F0F2EF] border border-[#D6DCD4] disabled:opacity-50 disabled:cursor-not-allowed text-[#12202F] text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Send className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                Richiedi Calcolo al Cliente {getBadge(hasExistingRating ? 'richiesta_aggiornamento_calcolo_mcc' : 'richiesta_nuovo_calcolo_mcc')}
+                Richiedi Calcolo al Cliente
               </button>
             )}
           </div>

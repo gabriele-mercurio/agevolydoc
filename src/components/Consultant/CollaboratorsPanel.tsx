@@ -27,11 +27,10 @@ import {
   FileCheck,
   Layers,
   FileText,
-  Coins,
   Send,
   Loader2
 } from 'lucide-react';
-import { AppUser, ManagedCompany, CompanyDocumentChecklist, CollaboratorPermissions, CreditOperationType } from '../../types';
+import { AppUser, ManagedCompany, CompanyDocumentChecklist, CollaboratorPermissions } from '../../types';
 import { generateSecurePassword } from '../../data/initialUsers';
 import { provisionManagedAccount } from '../../firebase';
 import {
@@ -41,7 +40,6 @@ import {
   isCompanyAccessibleToUser,
   assertUserUniqueness
 } from '../../utils/accessControl';
-import { checkCreditAvailability, useCreditCosts } from '../../utils/creditsManager';
 import { sendCredentialsEmail } from '../../utils/emailService';
 
 interface CollaboratorsPanelProps {
@@ -52,10 +50,6 @@ interface CollaboratorsPanelProps {
   onUpdateCollaborator: (user: AppUser) => void;
   onDeleteCollaborator: (userId: string) => void;
   onUpdateCompany?: (company: ManagedCompany) => void;
-  onOpenCreditsHistory?: () => void;
-  onPerformCreditOperation?: (operation: CreditOperationType, options?: { companyName?: string; companyVat?: string; notes?: string }) => boolean;
-  onRefundCreditOperation?: (amountOrOp: number | CreditOperationType, reason: string, options?: { companyName?: string; companyVat?: string; operation?: CreditOperationType }) => void;
-  onCheckCreditAvailability?: (operation: CreditOperationType) => boolean;
 }
 
 export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
@@ -66,14 +60,8 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
   onUpdateCollaborator,
   onDeleteCollaborator,
   onUpdateCompany,
-  onOpenCreditsHistory,
-  onPerformCreditOperation,
-  onRefundCreditOperation,
-  onCheckCreditAvailability,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const { getCost } = useCreditCosts();
-  const nominaCost = getCost('nomina_collaboratore');
   
   // Modal Add
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -333,19 +321,6 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
   };
 
   const handleOpenAddModal = () => {
-    // Check if consultant has enough credits (8 credits) for nominating a collaborator
-    if (onCheckCreditAvailability) {
-      const hasCredits = onCheckCreditAvailability('nomina_collaboratore');
-      if (!hasCredits) return;
-    } else if (onPerformCreditOperation) {
-      const check = checkCreditAvailability('nomina_collaboratore', currentUser, users);
-      if (!check.canProceed) {
-        // Trigger InsufficientCreditsModal
-        onPerformCreditOperation('nomina_collaboratore');
-        return;
-      }
-    }
-
     setFormName('');
     setFormEmail('');
     setFormPassword(generateSecurePassword(10));
@@ -378,24 +353,6 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
         ? 'Hai già inserito un collaboratore con questo indirizzo e-mail nel tuo team.'
         : (uniqueness.message || 'Esiste già un profilo per questo indirizzo e-mail.'));
       return;
-    }
-
-    // Check credits availability before proceeding
-    if (onCheckCreditAvailability) {
-      const hasCredits = onCheckCreditAvailability('nomina_collaboratore');
-      if (!hasCredits) return;
-    }
-
-    // Deduct credits for nominating a collaborator (8 credits)
-    let creditsDeducted = false;
-    if (onPerformCreditOperation) {
-      const allowed = onPerformCreditOperation('nomina_collaboratore', {
-        notes: `Nomina nuovo collaboratore: ${cleanName} (${cleanEmail})`
-      });
-      if (!allowed) {
-        return;
-      }
-      creditsDeducted = true;
     }
 
     const newCollaborator: AppUser = {
@@ -431,14 +388,7 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
         role: 'collaboratore',
       });
       if (!provisioning.success) {
-        if (creditsDeducted && onRefundCreditOperation) {
-          onRefundCreditOperation(
-            'nomina_collaboratore',
-            'Ripristino crediti: creazione account di accesso non riuscita',
-            { operation: 'nomina_collaboratore' }
-          );
-        }
-        setFormError(provisioning.error || 'Impossibile creare l\'account di accesso per il collaboratore. I crediti sono stati ripristinati.');
+        setFormError(provisioning.error || 'Impossibile creare l\'account di accesso per il collaboratore.');
         return;
       }
 
@@ -467,14 +417,7 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
       }
     } catch (saveCollabErr) {
       console.error('Error saving collaborator:', saveCollabErr);
-      if (creditsDeducted && onRefundCreditOperation) {
-        onRefundCreditOperation(
-          'nomina_collaboratore',
-          'Ripristino crediti: errore durante il salvataggio del nuovo collaboratore',
-          { operation: 'nomina_collaboratore' }
-        );
-      }
-      setFormError('Si è verificato un errore durante il salvataggio del collaboratore. I crediti sono stati ripristinati.');
+      setFormError('Si è verificato un errore durante il salvataggio del collaboratore.');
     }
   };
 
@@ -757,13 +700,13 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
         >
           <UserPlus className="w-4 h-4" />
           <span>
-            Nomina Collaboratore {currentUser.role === 'admin' ? '' : (nominaCost === 0 ? '(Gratuito)' : `(${nominaCost} credit${nominaCost === 1 ? 'o' : 'i'})`)}
+            Nomina Collaboratore
           </span>
         </button>
       </div>
 
       {/* Stats Summary */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-3.5 flex items-center gap-3">
           <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0 font-bold">
             <Users className="w-5 h-5 text-emerald-600" />
@@ -794,34 +737,6 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
           </div>
         </div>
 
-        {/* Studio Credits Wallet & Consumption Log Trigger */}
-        <div className="bg-gradient-to-br from-amber-500/10 to-amber-600/5 rounded-xl border border-amber-300 shadow-xs p-3.5 flex flex-col justify-between gap-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-800 flex items-center justify-center shrink-0 font-bold border border-amber-300">
-                <Coins className="w-5 h-5 text-amber-700" />
-              </div>
-              <div>
-                <div className="text-[11px] font-semibold text-amber-900 uppercase tracking-wide">
-                  {currentUser.role === 'admin' ? 'Crediti Admin' : 'Portafoglio Studio'}
-                </div>
-                <div className="text-base font-extrabold text-amber-950 font-mono flex items-center gap-1">
-                  <span>{currentUser.role === 'admin' ? 'Illimitati' : `${currentUser.credits ?? 1000}`}</span>
-                  {currentUser.role !== 'admin' && <span className="text-[11px] font-sans font-normal text-amber-800">crediti</span>}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenCreditsHistory}
-            className="w-full text-center py-1 px-2 text-[11px] font-bold text-amber-900 hover:text-amber-950 bg-amber-200/60 hover:bg-amber-200 rounded-lg border border-amber-300/80 transition cursor-pointer flex items-center justify-center gap-1.5"
-          >
-            <span>Registro Consumi Team</span>
-            <span className="text-xs">→</span>
-          </button>
-        </div>
       </div>
 
       {/* Search */}
@@ -1119,11 +1034,7 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
                 <UserPlus className="w-5 h-5 text-emerald-600" />
                 <h3 className="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
                   <span>Nuovo Collaboratore di Studio</span>
-                  <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 flex items-center gap-1">
-                    <Coins className="w-3.5 h-3.5 text-amber-700" />
-                    80 crediti
-                  </span>
-                </h3>
+                                  </h3>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
@@ -1238,10 +1149,7 @@ export const CollaboratorsPanel: React.FC<CollaboratorsPanelProps> = ({
                   type="submit"
                   className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md cursor-pointer flex items-center gap-1.5"
                 >
-                  <Coins className="w-3.5 h-3.5 text-amber-300" />
-                  <span>
-                    Salva e Nomina {currentUser.role === 'admin' ? '' : (nominaCost === 0 ? '(Gratuito)' : `(${nominaCost} credit${nominaCost === 1 ? 'o' : 'i'})`)}
-                  </span>
+                  <span>Salva e Nomina</span>
                 </button>
               </div>
             </form>

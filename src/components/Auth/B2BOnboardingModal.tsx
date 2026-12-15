@@ -187,20 +187,6 @@ export const B2BOnboardingModal: React.FC<B2BOnboardingModalProps> = ({
         termsVersion: TERMS_VERSION,
         specificClausesAcceptedAt: now,
         role: currentUser.role === 'admin' ? 'admin' : 'consulente',
-        credits: currentUser.credits ?? 500,
-        creditLots: currentUser.creditLots && currentUser.creditLots.length > 0 
-          ? currentUser.creditLots 
-          : [{
-              id: `lot_${Date.now()}`,
-              consultantId: currentUser.id,
-              initialCredits: 500,
-              remainingCredits: 500,
-              creditedAt: now,
-              expiresAt: new Date(Date.now() + 36 * 30 * 24 * 60 * 60 * 1000).toISOString(),
-              sourceType: 'iscrizione',
-              description: 'Crediti di Benvenuto Registrazione Studio B2B',
-              notes: 'Bonus iniziale di registrazione'
-            }],
         mustChangePassword: false,
         status: 'attivo',
         lastLoginAt: now,

@@ -2002,7 +2002,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       const allowed = onPerformCreditOperation('nuova_checklist', {
         companyName: compName,
         companyVat: vat,
-        notes: 'Creazione nuova check-list documentale (250 crediti)'
+        notes: 'Creazione nuova check-list documentale'
       });
       if (!allowed) {
         return;
@@ -2033,7 +2033,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       const allowed = onPerformCreditOperation('nuova_checklist', {
         companyName: compName,
         companyVat: vat,
-        notes: 'Creazione nuova check-list documentale (250 crediti)'
+        notes: 'Creazione nuova check-list documentale'
       });
       if (!allowed) {
         setIsPortfolioAlertModalOpen(false);
@@ -2381,7 +2381,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         );
         setPendingChecklistCreditDeduction(null);
       }
-      setError('Si è verificato un errore durante la creazione della check-list. I crediti sono stati ripristinati.');
+      setError('Si è verificato un errore durante la creazione della check-list.');
       setTimeout(() => setError(null), 5000);
     } finally {
       isSavingChecklistRef.current = false;
@@ -3449,7 +3449,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Nuova Check-list (250 crediti)</span>
+                  <span>Nuova Check-list</span>
                 </button>
               </div>
 
@@ -3476,7 +3476,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           <div className="flex flex-col items-center justify-center gap-2">
                             <Layers className="w-8 h-8 text-slate-300 stroke-[1.5]" />
                             <p className="text-xs font-semibold text-slate-600">Nessuna check-list documentale presente per questa azienda</p>
-                            <p className="text-[11px] text-slate-400">Clicca sul pulsante &quot;+ Nuova Check-list (250 crediti)&quot; per creare il primo fascicolo</p>
+                            <p className="text-[11px] text-slate-400">Clicca sul pulsante &quot;+ Nuova Check-list&quot; per creare il primo fascicolo</p>
                           </div>
                         </td>
                       </tr>

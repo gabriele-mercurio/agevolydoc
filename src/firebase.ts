@@ -735,7 +735,6 @@ export async function registerWithEmail(
     password: password, // Retained in session
     mustChangePassword: false,
     status: 'attivo',
-    credits: 500, // Initial onboarding credit gift (500 credits by default)
     createdAt: new Date().toISOString(),
     lastLoginAt: new Date().toISOString(),
     ...extraData
@@ -787,38 +786,6 @@ export async function registerWithEmail(
     ]);
   } catch (err) {
     console.warn('saveUserToFirestore notice in registerWithEmail:', err);
-  }
-
-  // Record initial welcome credit transaction (+500 credits)
-  try {
-    const welcomeTx: CreditTransaction = {
-      id: `tx_welcome_${firebaseUser.uid}_${Date.now()}`,
-      consultantId: firebaseUser.uid,
-      consultantName: newAppUser.name,
-      performedByUserId: firebaseUser.uid,
-      performedByUserName: newAppUser.name,
-      performedByUserRole: 'consulente',
-      isCollaborator: false,
-      operation: 'bonus_benvenuto_registrazione',
-      operationLabel: 'Bonus Benvenuto Nuova Registrazione (+500 Crediti)',
-      creditsCost: 0,
-      remainingCredits: 500,
-      date: new Date().toISOString(),
-      notes: 'Accredito automatico di default di 500 crediti per la nuova registrazione dello Studio',
-    };
-
-    saveCreditTransactionToFirestore(welcomeTx).catch(err => {
-      console.warn('Welcome credit transaction save to Firestore warning:', err);
-    });
-
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const raw = localStorage.getItem('agevoly_credit_transactions_v1');
-      const list = raw ? JSON.parse(raw) : [];
-      list.unshift(welcomeTx);
-      localStorage.setItem('agevoly_credit_transactions_v1', JSON.stringify(list));
-    }
-  } catch (e) {
-    console.warn('Welcome credit recording warning:', e);
   }
 
   // Register in the unique registered_vats registry
@@ -933,10 +900,40 @@ export async function saveUserToFirestore(user: AppUser): Promise<void> {
     } else {
       delete dataToSave.password;
     }
+    // Gli add-on non si scrivono dal salvataggio generico del profilo: una copia locale non aggiornata
+    // sovrascriverebbe quelli attivati dall'admin e le regole rifiuterebbero la scrittura. Li scrive solo
+    // saveUserAddonsToFirestore (admin).
+    delete dataToSave.addons;
     await Promise.race([
       setDoc(userRef, dataToSave, { merge: true }),
       new Promise((resolve) => setTimeout(resolve, 3000))
     ]);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/** Add-on effettivi dell'utente autenticato, calcolati dal server (null se non raggiungibile). */
+export async function fetchMyAddons(): Promise<{ access: Record<string, boolean>; expiries: Record<string, string> } | null> {
+  try {
+    if (!auth.currentUser) return null;
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/addons/me', { headers: { Authorization: `Bearer ${token}` } });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data?.success) return null;
+    return { access: data.access, expiries: data.expiries || {} } as any;
+  } catch {
+    return null;
+  }
+}
+
+/** Scrive gli add-on di un utente (solo admin: lo impongono le regole Firestore). */
+export async function saveUserAddonsToFirestore(userId: string, addons: AppUser['addons']): Promise<void> {
+  if (!auth.currentUser) throw new Error('Sessione scaduta: esci e accedi di nuovo.');
+  const path = `users/${userId}`;
+  try {
+    // mergeFields sostituisce l'intera mappa `addons` (con merge:true un add-on tolto resterebbe).
+    await setDoc(doc(db, 'users', userId), { addons: stripUndefinedDeep(addons || {}), updatedAt: serverTimestamp() }, { mergeFields: ['addons', 'updatedAt'] });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }

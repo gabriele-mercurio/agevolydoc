@@ -374,32 +374,6 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
             </button>
           </div>
 
-          {/* User Credits & Status Strip: riservata ai consulenti, non mostrata per i ruoli
-              con accesso limitato alla sola modifica password */}
-          {!isRestrictedRole && (user.role === 'consulente' || user.credits !== undefined) && (
-            <div className="px-4 sm:px-5 py-2.5 bg-[#081018] border-b border-[#18293B] flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2">
-                <Coins className="w-4 h-4 text-amber-400" />
-                <span className="text-slate-300">Portafoglio Crediti Attivo:</span>
-                <span className="font-bold text-amber-300 font-mono text-sm">
-                  {user.credits ?? 0} crediti
-                </span>
-              </div>
-              {onOpenCreditsHistory && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onOpenCreditsHistory();
-                  }}
-                  className="text-[11px] text-[#B8862E] hover:text-[#E7C581] underline cursor-pointer"
-                >
-                  Visualizza Storico & Consumi
-                </button>
-              )}
-            </div>
-          )}
-
           {/* Navigation Tabs: avvolge su più righe invece di scorrere oltre il bordo della
               finestra, così tutte le schede restano sempre visibili e raggiungibili.
               Per collaboratori e clienti l'unica funzione disponibile è la modifica password,
@@ -980,17 +954,6 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                     La richiesta di cancellazione dell'utenza comporta la <strong>chiusura immediata dell'account</strong> e l'<strong>eliminazione irrevocabile e definitiva di tutti i dati memorizzati</strong> sulla piattaforma per il tuo studio.
                   </p>
 
-                  {/* Explicit Non-Refund Credits Warning */}
-                  <div className="p-3 rounded-lg bg-black/40 border border-rose-700/60 text-xs text-amber-200 space-y-1.5">
-                    <div className="flex items-center gap-2 font-bold text-amber-300">
-                      <Coins className="w-4 h-4 text-amber-400 shrink-0" />
-                      <span>AVVERTENZA CREDITI RESIDUI ({user.credits ?? 0} CREDITI)</span>
-                    </div>
-                    <p className="text-[11px] leading-relaxed text-amber-200/90">
-                      Ai sensi dell'<strong>Art. 4.1 e 4.3 delle Condizioni Generali di Contratto</strong>, i crediti operativi residui presenti sul tuo portafoglio <strong>NON saranno in alcun caso rimborsati</strong> né convertiti in denaro. Procedendo con la cancellazione, ogni credito andrà definitivamente perso.
-                    </p>
-                  </div>
-
                   {/* Scope of Data Deleted */}
                   <div className="space-y-1 text-xs">
                     <span className="font-semibold text-white block">
@@ -1016,10 +979,6 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                       <li className="flex items-start gap-1.5">
                         <span className="text-rose-400">•</span>
                         <span><strong>Tutte le Simulazioni e Operazioni Pregresse</strong> (De Minimis Reg. 2023/2831, SIMEST Fondo 394/81, Fondo Centrale di Garanzia MCC).</span>
-                      </li>
-                      <li className="flex items-start gap-1.5">
-                        <span className="text-rose-400">•</span>
-                        <span><strong>Lo storico dei consumi e delle transazioni</strong> del portafoglio crediti.</span>
                       </li>
                     </ul>
                   </div>

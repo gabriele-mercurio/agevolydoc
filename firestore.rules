@@ -97,34 +97,41 @@ service cloud.firestore {
       // 'admin': isAdmin() legge proprio questo campo e concede la lettura di TUTTI i dati, quindi
       // un profilo autoscrivibile con role='admin' vanificherebbe ogni isolamento tra clienti.
       // Sul proprio profilo il ruolo, una volta assegnato, non è modificabile dal titolare.
+      // ADD-ON a canone: il campo `addons` (add-on attivi del consulente) lo scrive solo l'admin (o il
+      // server con l'Admin SDK, che non passa dalle regole): nessun altro può crearlo né modificarlo,
+      // nemmeno sul proprio profilo, altrimenti ognuno potrebbe attivarsi gli add-on da solo.
       allow create: if isAuthenticated() && (
         isAdmin() ||
-        (request.auth.uid == userId && request.resource.data.get('role', null) != 'admin') ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'consulente' &&
-         request.resource.data.get('role', null) != 'admin' &&
-         (request.resource.data.parentConsultantId == request.auth.uid ||
-          request.resource.data.createdByUserId == request.auth.uid)) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'collaboratore' &&
-         request.resource.data.role == 'client' &&
-         request.resource.data.parentConsultantId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.parentConsultantId)
+        (request.resource.data.get('addons', null) == null && (
+          (request.auth.uid == userId && request.resource.data.get('role', null) != 'admin') ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'consulente' &&
+           request.resource.data.get('role', null) != 'admin' &&
+           (request.resource.data.parentConsultantId == request.auth.uid ||
+            request.resource.data.createdByUserId == request.auth.uid)) ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'collaboratore' &&
+           request.resource.data.role == 'client' &&
+           request.resource.data.parentConsultantId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.parentConsultantId)
+        ))
       );
       allow update: if isAuthenticated() && (
         isAdmin() ||
-        (request.auth.uid == userId && (
-          request.resource.data.get('role', null) == resource.data.get('role', null) ||
-          (resource.data.get('role', null) == null && request.resource.data.get('role', null) != 'admin')
-        )) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'consulente' &&
-         request.resource.data.get('role', null) != 'admin' &&
-         (request.resource.data.parentConsultantId == request.auth.uid ||
-          request.resource.data.createdByUserId == request.auth.uid)) ||
-        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
-         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'collaboratore' &&
-         request.resource.data.role == 'client' &&
-         request.resource.data.parentConsultantId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.parentConsultantId)
+        (request.resource.data.get('addons', null) == resource.data.get('addons', null) && (
+          (request.auth.uid == userId && (
+            request.resource.data.get('role', null) == resource.data.get('role', null) ||
+            (resource.data.get('role', null) == null && request.resource.data.get('role', null) != 'admin')
+          )) ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'consulente' &&
+           request.resource.data.get('role', null) != 'admin' &&
+           (request.resource.data.parentConsultantId == request.auth.uid ||
+            request.resource.data.createdByUserId == request.auth.uid)) ||
+          (exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+           get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'collaboratore' &&
+           request.resource.data.role == 'client' &&
+           request.resource.data.parentConsultantId == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.parentConsultantId)
+        ))
       );
       // Admin can delete any user; users can delete their own account; consultants can delete their own collaborators/clients
       allow delete: if isAuthenticated() && (

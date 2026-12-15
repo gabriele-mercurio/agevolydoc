@@ -914,12 +914,12 @@ export const VatQuickLookup: React.FC<VatQuickLookupProps> = ({
                 ) : (hasPreviousCalculation || hasStartedEvaluation) ? (
                   <>
                     <RefreshCw className="w-3.5 h-3.5 text-amber-200" />
-                    <span>Aggiorna calcolo De Minimis (20 crediti)</span>
+                    <span>Aggiorna calcolo De Minimis</span>
                   </>
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5 text-amber-200" />
-                    <span>Nuovo calcolo De Minimis (50 crediti)</span>
+                    <span>Nuovo calcolo De Minimis</span>
                   </>
                 )}
               </button>

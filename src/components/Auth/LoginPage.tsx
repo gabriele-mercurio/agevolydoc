@@ -985,7 +985,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ users, onLogin }) => {
         localStorage.removeItem('fa_suite_managed_companies_v1');
         localStorage.removeItem('fa_suite_managed_companies');
       } catch (e) {}
-      setSuccessMsg(`Account Studio creato con successo! Accreditati di default 500 crediti gratuiti di benvenuto. Accesso in corso...`);
+      setSuccessMsg(`Account Studio creato con successo! Accesso in corso...`);
       setTimeout(() => {
         setIsLoading(false);
         onLogin(appUser);
@@ -1400,10 +1400,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ users, onLogin }) => {
                       </span>
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#3C6E47]/30 border border-[#3C6E47]/70 text-[#A6DDB4] text-[10px] font-bold font-mono shadow-sm">
                         <Sparkles className="w-3 h-3 text-[#B8862E]" />
-                        +500 Crediti inclusi
+                        Versione base gratuita
                       </span>
                     </div>
-                    La registrazione crea un profilo <strong>Consulente</strong> con <strong className="text-[#A6DDB4]">500 crediti operativi di benvenuto</strong> per iniziare subito ad utilizzare il sistema.
+                    La registrazione crea un profilo <strong>Consulente</strong> con la <strong className="text-[#A6DDB4]">versione base gratuita</strong> (portfolio aziende e calcolo De Minimis); gli altri strumenti si attivano con gli add-on a canone annuale.
                   </div>
                 </div>
 

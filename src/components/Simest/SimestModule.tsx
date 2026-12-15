@@ -657,7 +657,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
         }
       );
       setActiveSimestCreditOp(null);
-      setSavedEligibilityToast('Operazione non completata: i crediti addebitati sono stati ripristinati.');
+      setSavedEligibilityToast('Operazione non completata.');
       setTimeout(() => setSavedEligibilityToast(null), 4500);
     }
   };
@@ -938,7 +938,7 @@ export const SimestModule: React.FC<SimestModuleProps> = ({
     onSaveSimestAnalysisToPortfolio(matchedPortfolioCompany, nonEligibleAnalysis);
     // Se era stata avviata un'operazione di simulazione con addebito crediti ma l'azienda non è ammissibile, ripristina i crediti
     refundPendingSimestOp('Ripristino crediti: azienda non ammissibile ai requisiti generali, scenario di simulazione non generabile');
-    setSavedEligibilityToast('Analisi di ammissibilità (Non Ammissibile) salvata. Crediti per simulazione ripristinati.');
+    setSavedEligibilityToast('Analisi di ammissibilità (Non Ammissibile) salvata.');
     setTimeout(() => setSavedEligibilityToast(null), 4500);
   };
 

@@ -316,6 +316,17 @@ export interface CollaboratorPermissions {
   canVerifyChecklistDocuments: boolean;  // Verificare i documenti delle Check-list (se no, i check box "Verifica" sono disabilitati)
 }
 
+// Add-on a canone annuale. La versione base (gratuita) comprende Portfolio aziende e Calcolo De Minimis.
+export type AddonId = 'analisi_aziendale' | 'checklist_documentale' | 'simulazione_simest' | 'multiutente';
+
+export interface AddonGrant {
+  activeUntil: string; // ISO: l'add-on è attivo fino a questa data (inclusa)
+  grantedAt: string; // ISO: quando è stato attivato (o rinnovato)
+  grantedBy?: string; // id di chi lo ha attivato (admin) — vuoto se acquistato online
+  source?: 'admin' | 'stripe';
+  note?: string;
+}
+
 export interface AppUser {
   id: string;
   username?: string; // Username per login client (email o codice)
@@ -335,7 +346,10 @@ export interface AppUser {
   createdAt: string;
   lastLoginAt?: string;
   permissions?: CollaboratorPermissions;
-  credits?: number; // Crediti a disposizione per i consulenti
+  credits?: number; // Crediti a disposizione per i consulenti (modello a crediti dismesso: non più usato)
+  // Add-on a canone annuale attivi per questo consulente (collaboratori e clienti ereditano quelli del
+  // consulente titolare). Scrivibile solo dall'admin o dal server (vedi firestore.rules).
+  addons?: Partial<Record<AddonId, AddonGrant>>;
   partitaIva?: string; // Partita IVA
   pec?: string; // PEC aziendale per comunicazioni istituzionali e notifiche
   // Dati di fatturazione (per l'emissione di fatture elettroniche verso il professionista)

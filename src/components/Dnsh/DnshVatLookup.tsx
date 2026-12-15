@@ -26,7 +26,6 @@ import { lookupCompanyOnly } from '../../utils/rnaFetcher';
 import { getCollaboratorPermissions } from '../../utils/accessControl';
 import { getDnshAssessmentsList } from '../../utils/dnshAssessments';
 import { isLockHeldByOther } from '../../utils/operationLocks';
-import { useCreditCosts } from '../../utils/creditsManager';
 import { getProjectStatusDisplay } from './dnshReportShared';
 import { RequestDnshClientModal, DnshRequestRecipient } from './RequestDnshClientModal';
 
@@ -79,7 +78,6 @@ export const DnshVatLookup: React.FC<DnshVatLookupProps> = ({
   onRefundCreditOperation,
   onCheckCreditAvailability,
 }) => {
-  const { getBadge } = useCreditCosts();
   const [isRequestModalOpen, setIsRequestModalOpen] = useState(false);
   const permissions = getCollaboratorPermissions(currentUser);
   const canAddCompanies = permissions.canAddCompanies;
@@ -390,7 +388,7 @@ export const DnshVatLookup: React.FC<DnshVatLookupProps> = ({
                 }`}
               >
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>{evaluationMode === 'new' ? 'Valutazione in corso' : `Nuova Valutazione DNSH ${getBadge('nuovo_calcolo_dnsh')}`}</span>
+                <span>{evaluationMode === 'new' ? 'Valutazione in corso' : `Nuova Valutazione DNSH $`}</span>
               </button>
             </div>
           )}
@@ -412,7 +410,7 @@ export const DnshVatLookup: React.FC<DnshVatLookupProps> = ({
                   }`}
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>Nuova Valutazione DNSH {getBadge('nuovo_calcolo_dnsh')}</span>
+                  <span>Nuova Valutazione DNSH</span>
                 </button>
               </div>
 
@@ -489,7 +487,7 @@ export const DnshVatLookup: React.FC<DnshVatLookupProps> = ({
                           title={isLockedByOther ? `In modifica da ${lock!.byUserEmail}` : !canEditAssessment ? 'Non hai i permessi per modificare questa valutazione' : 'Modifica con salvataggio automatico'}
                         >
                           <Pencil className="w-3 h-3" />
-                          <span>{isLockedByOther ? `In uso da ${lock!.byUserEmail}` : `Modifica ${getBadge('aggiorna_calcolo_dnsh')}`}</span>
+                          <span>{isLockedByOther ? `In uso da ${lock!.byUserEmail}` : `Modifica $`}</span>
                         </button>
                       </div>
                     </div>

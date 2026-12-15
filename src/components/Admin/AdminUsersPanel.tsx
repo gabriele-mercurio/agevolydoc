@@ -27,19 +27,13 @@ import {
   Filter,
   CheckSquare,
   Square,
-  Coins,
+  Package,
   Pencil
 } from 'lucide-react';
-import { AppUser, ManagedCompany, UserRole, CreditTransaction } from '../../types';
+import { AppUser, ManagedCompany, UserRole } from '../../types';
 import { generateSecurePassword } from '../../data/initialUsers';
-import { AdminCreditEditModal } from '../Credits/AdminCreditEditModal';
-import { AdminCreditPricingModal } from '../Credits/AdminCreditPricingModal';
-import { 
-  saveStoredCreditTransaction,
-  addCreditLot,
-  calculate36MonthExpiration
-} from '../../utils/creditsManager';
-import { saveCreditTransactionToFirestore } from '../../firebase';
+import { AdminAddonsModal } from './AdminAddonsModal';
+import { ADDON_IDS, computeAddonAccess } from '../../utils/addons';
 import { isCompanyAccessibleToUser, assertUserUniqueness } from '../../utils/accessControl';
 
 interface AdminUsersPanelProps {
@@ -50,6 +44,7 @@ interface AdminUsersPanelProps {
   onUpdateUser: (user: AppUser) => void;
   onDeleteUser: (userId: string) => void;
   onUpdateCompany?: (company: ManagedCompany) => void;
+  onSetUserAddons: (userId: string, addons: NonNullable<AppUser['addons']>) => void;
 }
 
 export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
@@ -60,6 +55,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
   onUpdateUser,
   onDeleteUser,
   onUpdateCompany,
+  onSetUserAddons,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'consulente' | 'collaboratore' | 'client' | 'admin'>('all');
@@ -90,65 +86,8 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
   const [assigningUser, setAssigningUser] = useState<AppUser | null>(null);
   const [assignSearch, setAssignSearch] = useState('');
 
-  // Credits Management Modal State
-  const [managingCreditsUser, setManagingCreditsUser] = useState<AppUser | null>(null);
-  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
-
-  const handleSaveConsultantCredits = async (consultantId: string, newBalance: number, reason: string) => {
-    const target = users.find(u => u.id === consultantId);
-    if (!target) return;
-    const oldBalance = typeof target.credits === 'number' ? target.credits : 1000;
-    const delta = newBalance - oldBalance;
-
-    const updatedUser: AppUser = {
-      ...target,
-      credits: newBalance,
-      updatedAt: new Date().toISOString(),
-    };
-
-    onUpdateUser(updatedUser);
-
-    const nowIso = new Date().toISOString();
-    let expiryDate: string | undefined;
-
-    if (delta > 0) {
-      expiryDate = calculate36MonthExpiration(nowIso);
-      addCreditLot({
-        consultantId: target.id,
-        credits: delta,
-        sourceType: (reason && reason.toLowerCase().includes('omaggio')) ? 'omaggio' : 'ricarica_admin',
-        description: reason || `Ricarica di +${delta} crediti da Amministratore (Validità 36 mesi)`,
-        notes: `Ricarica crediti amministratore (Scadenza 36 mesi: ${new Date(expiryDate).toLocaleDateString('it-IT')})`,
-        creditedAt: nowIso
-      });
-    }
-
-    const tx: CreditTransaction = {
-      id: `tx_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      date: nowIso,
-      operation: delta > 0 ? 'ricarica_crediti_admin' : 'aggiornamento_manuale_admin',
-      operationLabel: delta > 0 ? `Ricarica Crediti (+${delta})` : 'Rettifica Amministratore',
-      creditsCost: -delta, // negative represents addition to wallet
-      remainingCredits: newBalance,
-      performedByUserId: currentUser.id,
-      performedByUserName: currentUser.name,
-      performedByUserRole: 'admin',
-      isCollaborator: false,
-      consultantId: target.id,
-      consultantName: target.name,
-      expiresAt: expiryDate,
-      notes: reason || (delta > 0 
-        ? `Ricarica crediti (Validità 36 mesi fino al ${new Date(expiryDate!).toLocaleDateString('it-IT')})`
-        : `Rettifica manuale crediti da ${oldBalance} a ${newBalance}`),
-    };
-
-    saveStoredCreditTransaction(tx);
-    try {
-      await saveCreditTransactionToFirestore(tx);
-    } catch (err) {
-      console.warn('Firestore sync note for credits transaction:', err);
-    }
-  };
+  // Add-on del consulente (attivazione manuale con scadenza annuale)
+  const [managingAddonsUser, setManagingAddonsUser] = useState<AppUser | null>(null);
 
   // Delete User Confirmation
   const [userToDelete, setUserToDelete] = useState<AppUser | null>(null);
@@ -237,7 +176,6 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
       assignedCompanyVat: assignedComp?.vatNumber,
       assignedCompanyName: assignedComp?.companyName,
       status: 'attivo',
-      credits: formRole === 'consulente' ? 50 : undefined,
       createdAt: new Date().toISOString(),
     };
 
@@ -463,15 +401,6 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
 
         <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <button
-            type="button"
-            onClick={() => setIsPricingModalOpen(true)}
-            className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow-md shadow-amber-600/20 transition active:scale-98 cursor-pointer"
-            title="Modifica il costo in crediti per ciascuna operazione"
-          >
-            <Coins className="w-4 h-4" />
-            <span>Tariffario Crediti</span>
-          </button>
-          <button
             onClick={() => handleOpenAddModal('collaboratore')}
             className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-md transition active:scale-98 cursor-pointer"
           >
@@ -539,37 +468,6 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
             <div className="text-lg font-bold text-amber-700">{pendingFirstLogin}</div>
           </div>
         </div>
-      </div>
-
-      {/* Tariffario Consumo Crediti Banner */}
-      <div className="bg-gradient-to-r from-amber-50 via-amber-100/40 to-orange-50 rounded-xl border border-amber-200/80 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
-        <div className="flex items-start sm:items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <Coins className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-bold text-amber-950">
-                Tariffario Crediti Operazioni Piattaforma
-              </h3>
-              <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">
-                Configurabile dall&apos;Admin
-              </span>
-            </div>
-            <p className="text-xs text-amber-800/90 mt-0.5">
-              Personalizza la quantità di crediti scalati per ogni tipologia di operazione (anche impostandoli a 0 crediti per renderle gratuite a tutti i consulenti).
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsPricingModalOpen(true)}
-          className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white shadow-md shadow-amber-600/20 transition active:scale-98 cursor-pointer shrink-0"
-        >
-          <Pencil className="w-3.5 h-3.5" />
-          <span>Modifica Tariffario Crediti</span>
-        </button>
       </div>
 
       {/* Filter and Search Bar */}
@@ -642,7 +540,7 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
                   </div>
                 </th>
                 <th className="py-3 px-3 text-center">Aziende Assegnate</th>
-                <th className="py-3 px-3 text-center">Crediti</th>
+                <th className="py-3 px-3 text-center">Add-on</th>
                 <th className="py-3 px-4 text-right">Azioni</th>
               </tr>
             </thead>
@@ -809,29 +707,35 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
                         </button>
                       </td>
 
-                      {/* Crediti Disposizione */}
+                      {/* Add-on attivi */}
                       <td className="py-3 px-3 text-center">
-                        {user.role === 'consulente' ? (
-                          <button
-                            type="button"
-                            onClick={() => setManagingCreditsUser(user)}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs transition cursor-pointer shadow-2xs group"
-                            title="Visualizza o modifica i crediti del consulente"
-                          >
-                            <Coins className="w-3.5 h-3.5 text-amber-600 group-hover:scale-110 transition-transform" />
-                            <span className="font-mono">{user.credits ?? 1000}</span>
-                            <span className="text-[10px] text-amber-700 font-normal">crediti</span>
-                            <Pencil className="w-2.5 h-2.5 text-amber-600 opacity-60 ml-0.5" />
-                          </button>
-                        ) : user.role === 'collaboratore' ? (
+                        {user.role === 'consulente' ? (() => {
+                          const acc = computeAddonAccess(user);
+                          const n = ADDON_IDS.filter(id => acc[id]).length;
+                          return (
+                            <button
+                              type="button"
+                              onClick={() => setManagingAddonsUser(user)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border font-bold text-xs transition cursor-pointer shadow-2xs group ${
+                                n > 0 ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border-emerald-300' : 'bg-slate-50 hover:bg-slate-100 text-slate-600 border-slate-300'
+                              }`}
+                              title="Attiva o modifica gli add-on del consulente"
+                            >
+                              <Package className="w-3.5 h-3.5" />
+                              <span className="font-mono">{n}/{ADDON_IDS.length}</span>
+                              <span className="text-[10px] font-normal">add-on</span>
+                              <Pencil className="w-2.5 h-2.5 opacity-60 ml-0.5" />
+                            </button>
+                          );
+                        })() : user.role === 'collaboratore' ? (
                           <span className="inline-flex items-center gap-1 text-[10px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 font-medium">
-                            <Coins className="w-3 h-3 text-slate-400" />
-                            <span>Portafoglio Referente</span>
+                            <Package className="w-3 h-3 text-slate-400" />
+                            <span>Del consulente</span>
                           </span>
                         ) : user.role === 'admin' ? (
                           <span className="inline-flex items-center gap-1 text-[10px] text-rose-700 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 font-bold">
-                            <Coins className="w-3 h-3 text-rose-600" />
-                            <span>Illimitati</span>
+                            <Package className="w-3 h-3 text-rose-600" />
+                            <span>Tutti</span>
                           </span>
                         ) : (
                           <span className="text-slate-300 font-mono text-xs">-</span>
@@ -844,11 +748,11 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
                           {user.role === 'consulente' && (
                             <button
                               type="button"
-                              onClick={() => setManagingCreditsUser(user)}
-                              className="p-1.5 rounded-lg text-amber-600 hover:text-amber-800 hover:bg-amber-50 transition cursor-pointer"
-                              title="Modifica saldo crediti consulente"
+                              onClick={() => setManagingAddonsUser(user)}
+                              className="p-1.5 rounded-lg text-[#B8862E] hover:text-[#8A6420] hover:bg-amber-50 transition cursor-pointer"
+                              title="Attiva o modifica gli add-on del consulente"
                             >
-                              <Coins className="w-3.5 h-3.5" />
+                              <Package className="w-3.5 h-3.5" />
                             </button>
                           )}
                           <button
@@ -1459,25 +1363,16 @@ export const AdminUsersPanel: React.FC<AdminUsersPanelProps> = ({
         </div>
       )}
 
-      {/* Admin Credit Edit Modal */}
-      {managingCreditsUser && (
-        <AdminCreditEditModal
-          isOpen={Boolean(managingCreditsUser)}
-          onClose={() => setManagingCreditsUser(null)}
-          consultant={managingCreditsUser}
-          currentUser={currentUser}
-          onSaveCredits={(userId, newBalance, reason) => {
-            handleSaveConsultantCredits(userId, newBalance, reason);
-          }}
+      {/* Admin Add-on Modal */}
+      {managingAddonsUser && (
+        <AdminAddonsModal
+          isOpen={Boolean(managingAddonsUser)}
+          onClose={() => setManagingAddonsUser(null)}
+          consultant={users.find(u => u.id === managingAddonsUser.id) || managingAddonsUser}
+          adminId={currentUser.id}
+          onSave={onSetUserAddons}
         />
       )}
-
-      {/* Admin Credit Pricing Configuration Modal */}
-      <AdminCreditPricingModal
-        isOpen={isPricingModalOpen}
-        onClose={() => setIsPricingModalOpen(false)}
-        adminEmail={currentUser.email}
-      />
     </div>
   );
 };

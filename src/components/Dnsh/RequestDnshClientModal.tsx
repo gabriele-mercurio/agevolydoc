@@ -2,7 +2,6 @@ import React, { useMemo, useState } from 'react';
 import { X, Send, Mail, UserRound, Loader2, AlertTriangle, FolderPlus } from 'lucide-react';
 import { AppUser, ManagedCompany, CreditOperationType } from '../../types';
 import { resolveActingConsultantId, resolveScopingConsultantId } from '../../utils/accessControl';
-import { useCreditCosts } from '../../utils/creditsManager';
 
 export type DnshRequestRecipient =
   | { mode: 'existing'; userId: string }
@@ -34,7 +33,6 @@ export const RequestDnshClientModal: React.FC<RequestDnshClientModalProps> = ({
   onRefundCreditOperation,
   onSubmit,
 }) => {
-  const { getBadge } = useCreditCosts();
   const [projectName, setProjectName] = useState('');
   const [selectedValue, setSelectedValue] = useState<string>('');
   const [newEmail, setNewEmail] = useState('');
@@ -228,7 +226,7 @@ export const RequestDnshClientModal: React.FC<RequestDnshClientModalProps> = ({
             className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#3C6E47] hover:bg-[#2F5637] disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer"
           >
             {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-            Richiedi Valutazione {getBadge(operation)}
+            Richiedi Valutazione
           </button>
         </div>
       </div>

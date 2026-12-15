@@ -137,7 +137,7 @@ export const SimestSimulationsModal: React.FC<SimestSimulationsModalProps> = ({
               }`}
             >
               <Plus className="w-3.5 h-3.5" />
-              <span>Nuova simulazione (120 crediti)</span>
+              <span>Nuova simulazione</span>
             </button>
 
             <button
@@ -181,7 +181,7 @@ export const SimestSimulationsModal: React.FC<SimestSimulationsModalProps> = ({
                 }`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Avvia Nuova Simulazione (120 crediti)</span>
+                <span>Avvia Nuova Simulazione</span>
               </button>
             </div>
           ) : (

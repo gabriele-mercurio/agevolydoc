@@ -21,7 +21,6 @@ import { getDnshAssessmentsList } from '../../utils/dnshAssessments';
 import { setDnshAssessmentLock } from '../../firebase';
 import { getCollaboratorPermissions } from '../../utils/accessControl';
 import { buildOperationLock, isLockHeldByOther } from '../../utils/operationLocks';
-import { useCreditCosts } from '../../utils/creditsManager';
 import { generateDnshPdfReport, generateDnshInvestmentReportPdf } from '../../utils/dnshPdfGenerator';
 import { DnshVatLookup } from './DnshVatLookup';
 import type { DnshRequestRecipient } from './RequestDnshClientModal';
@@ -95,7 +94,6 @@ export const DnshModule: React.FC<DnshModuleProps> = ({
   onClientSubmitDnshAssessment,
   pdfBranding,
 }) => {
-  const { getBadge } = useCreditCosts();
   const isClientMode = currentUser.role === 'client';
 
   // Permessi granulari del collaboratore (admin/consulente: sempre tutto concesso; cliente:

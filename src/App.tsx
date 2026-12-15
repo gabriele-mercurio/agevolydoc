@@ -53,23 +53,11 @@ import { DocumentChecklistModule } from './components/Checklist/DocumentChecklis
 import { DnshModule } from './components/Dnsh/DnshModule';
 import { CompaniesModule } from './components/Companies/CompaniesModule';
 import { DossierModal } from './components/DossierModal';
-import { CreditsHistoryModal } from './components/Credits/CreditsHistoryModal';
-import { InsufficientCreditsModal } from './components/Credits/InsufficientCreditsModal';
-import { AdminCreditPricingModal } from './components/Credits/AdminCreditPricingModal';
-import { ExpiringCreditsWarningModal } from './components/Credits/ExpiringCreditsWarningModal';
-import { StripeCreditTopupModal } from './components/Credits/StripeCreditTopupModal';
+import { PlanModal } from './components/Plan/PlanModal';
+import { AddonLockedPanel } from './components/Plan/AddonLockedPanel';
+import { useAddonAccess } from './hooks/useAddonAccess';
+import { addonForTab } from './utils/addons';
 import { SupportRequestModal } from './components/Support/SupportRequestModal';
-import { 
-  checkCreditAvailability, 
-  consumeCreditsForAction, 
-  recordWelcomeCredits, 
-  refundCreditsForAction,
-  checkExpiringCreditsForConsultant,
-  isCreditWarningDismissed,
-  setCreditWarningDismissed,
-  rechargeCreditsForConsultant,
-  ExpiringCreditsSummary
-} from './utils/creditsManager';
 import { onAuthStateChanged, updatePassword } from 'firebase/auth';
 import {
   auth,
@@ -102,7 +90,8 @@ import {
   saveDnshClientDraftToFirestore,
   confirmDnshClientRequestInFirestore,
   cancelDnshClientRequestInFirestore,
-  rememberLastPersona
+  rememberLastPersona,
+  saveUserAddonsToFirestore
 } from './firebase';
 import { getSimestAnalysesList } from './utils/simestAnalyses';
 
@@ -797,6 +786,7 @@ export default function App() {
                   u.status === nextList[idx]?.status &&
                   u.name === nextList[idx]?.name &&
                   u.credits === nextList[idx]?.credits &&
+                  JSON.stringify(u.addons || null) === JSON.stringify(nextList[idx]?.addons || null) &&
                   u.lastLoginAt === nextList[idx]?.lastLoginAt
                 )
               ) {
@@ -904,10 +894,7 @@ export default function App() {
   };
 
   const handleAddUser = (newUser: AppUser) => {
-    const finalUser: AppUser = {
-      ...newUser,
-      credits: newUser.credits !== undefined ? newUser.credits : (newUser.role === 'consulente' ? 50 : undefined)
-    };
+    const finalUser: AppUser = { ...newUser };
     setUsers(prev => [finalUser, ...prev]);
     saveUserToFirestore(finalUser).catch(e => console.warn('Firestore new user sync error', e));
     // Collaboratori e client creati per conto altrui (Check-list Documentale, richiesta Calcolo
@@ -932,14 +919,7 @@ export default function App() {
         }
       }).catch(e => console.warn('Errore provisioning account Firebase Auth:', e));
     }
-    if (finalUser.role === 'consulente' && (finalUser.credits ?? 0) > 0) {
-      try {
-        recordWelcomeCredits(finalUser, finalUser.credits || 50);
-      } catch (e) {
-        console.warn('Error recording welcome credits:', e);
-      }
-    }
-    showToast(`Utente "${finalUser.name}" (${finalUser.role}) creato con successo. Crediti: ${finalUser.credits ?? '-'}`, 'success');
+    showToast(`Utente "${finalUser.name}" (${finalUser.role}) creato con successo.`, 'success');
   };
 
   const handleUpdateUser = (updatedUser: AppUser, silent = false) => {
@@ -994,200 +974,39 @@ export default function App() {
     showToast(`Qualificazione completata con successo: benvenuto ${updatedUser.name}!`, 'success');
   };
 
-  // Credit operation and modal states
-  const [isCreditsHistoryOpen, setIsCreditsHistoryOpen] = useState(false);
-  const [isPricingModalOpen, setIsPricingModalOpen] = useState(false);
-  const [isStripeTopupModalOpen, setIsStripeTopupModalOpen] = useState(false);
+  // Modali
   const [isSupportRequestModalOpen, setIsSupportRequestModalOpen] = useState(false);
-  // Quando la ricarica crediti apre il modulo Dati di Fatturazione perche' incompleto, questo
-  // flag ricorda di far tornare l'utente alla finestra di ricarica alla chiusura del modulo,
-  // invece di lasciarlo semplicemente sulla schermata principale.
-  const [reopenStripeTopupAfterBilling, setReopenStripeTopupAfterBilling] = useState(false);
-  const [insufficientCreditsModal, setInsufficientCreditsModal] = useState<{
-    isOpen: boolean;
-    operation: CreditOperationType;
-    requiredCredits: number;
-    availableCredits: number;
-    consultantName: string;
-    isCollaborator: boolean;
-  } | null>(null);
+  const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
 
-  // Expiring credits warning modal (36-month validity rule, 30-day imminent warning)
-  const [isExpiringCreditsWarningOpen, setIsExpiringCreditsWarningOpen] = useState(false);
-  const [expiringCreditsSummary, setExpiringCreditsSummary] = useState<ExpiringCreditsSummary | null>(null);
-  const checkedConsultantLoginRef = useRef<string | null>(null);
+  // Add-on a disposizione dell'utente (versione base gratuita + add-on a canone annuale).
+  const addons = useAddonAccess(currentUser, users);
+  const lockedAddonId = addonForTab(activeTab);
+  const isTabLocked = Boolean(lockedAddonId && addons.loaded && !addons.access[lockedAddonId]);
 
-  // Handle Stripe Checkout return redirect (?stripe_payment=success / cancel)
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const stripePayment = params.get('stripe_payment');
-    const sessionId = params.get('session_id');
-
-    if (stripePayment === 'cancel') {
-      showToast('Pagamento annullato. Nessun addebito è stato effettuato.', 'info');
-      const cleanUrl = window.location.pathname + window.location.hash;
-      window.history.replaceState(null, '', cleanUrl);
-      return;
+  // L'admin attiva/disattiva gli add-on di un consulente (scadenza annuale): si salva su Firestore (solo
+  // l'admin può scrivere il campo `addons`) e si aggiorna subito l'elenco utenti locale.
+  const handleSetUserAddons = async (userId: string, nextAddons: AppUser['addons']) => {
+    setUsers(prev => prev.map(u => (u.id === userId ? { ...u, addons: nextAddons } : u)));
+    try {
+      await saveUserAddonsToFirestore(userId, nextAddons);
+      showToast('Add-on aggiornati.', 'success');
+    } catch (e: any) {
+      showToast(`Salvataggio degli add-on non riuscito: ${e?.message || 'riprova'}`, 'error');
     }
-
-    if (stripePayment === 'success' && sessionId) {
-      fetch(`/api/stripe/verify-session?session_id=${encodeURIComponent(sessionId)}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.success && data.creditsToAdd && data.consultantId) {
-            const pkgName = data.session?.metadata?.packageName || 'Pacchetto Crediti';
-            const amountPaid = data.session?.amount_total ? data.session.amount_total / 100 : 0;
-
-            const rechargeRes = rechargeCreditsForConsultant({
-              consultantId: data.consultantId,
-              creditsToAdd: data.creditsToAdd,
-              amountPaidEuros: amountPaid,
-              paymentReference: sessionId,
-              packageName: pkgName,
-              allUsers: users,
-              onUpdateUser: (updated) => handleUpdateUser(updated, true),
-              notes: `Ricarica Stripe completata con successo: ${pkgName} (+${data.creditsToAdd} crediti)`
-            });
-
-            if (rechargeRes.success) {
-              showToast(`Ricarica completata! +${data.creditsToAdd} crediti accreditati con successo al tuo Studio.`, 'success');
-            }
-          }
-        })
-        .catch(err => {
-          console.warn('Errore verifica sessione Stripe:', err);
-        })
-        .finally(() => {
-          const cleanUrl = window.location.pathname + window.location.hash;
-          window.history.replaceState(null, '', cleanUrl);
-        });
-    }
-  }, [users]);
-
-  // Check expiring credits on consultant access: "quando ci sono crediti in scadenza dopo meno di 30 giorni, il consulente, e solo lui, ad ogni accesso alla piattaforma deve ricevere una finestra di warning della scadenza imminente con la possibilità di cliccare una check box 'Non mostrare più questo messaggio'"
-  useEffect(() => {
-    if (!currentUser) {
-      checkedConsultantLoginRef.current = null;
-      setIsExpiringCreditsWarningOpen(false);
-      return;
-    }
-
-    // Strictly consultant only
-    if (currentUser.role === 'consulente') {
-      if (checkedConsultantLoginRef.current !== currentUser.id) {
-        checkedConsultantLoginRef.current = currentUser.id;
-
-        const summary = checkExpiringCreditsForConsultant(currentUser.id, 30);
-        if (summary.hasExpiringCredits) {
-          const isDismissed = isCreditWarningDismissed(currentUser, summary.expiringLots);
-          if (!isDismissed) {
-            setExpiringCreditsSummary(summary);
-            setIsExpiringCreditsWarningOpen(true);
-          }
-        }
-      }
-    } else {
-      checkedConsultantLoginRef.current = null;
-      setIsExpiringCreditsWarningOpen(false);
-    }
-  }, [currentUser]);
-
-  const handleCloseExpiringCreditsWarning = (dontShowAgain: boolean) => {
-    if (dontShowAgain && currentUser && expiringCreditsSummary) {
-      setCreditWarningDismissed(
-        currentUser, 
-        true, 
-        expiringCreditsSummary.expiringLots, 
-        (u) => handleUpdateUser(u, true)
-      );
-    }
-    setIsExpiringCreditsWarningOpen(false);
   };
 
-  const handleCheckCreditAvailability = (operation: CreditOperationType): boolean => {
-    if (!currentUser) return false;
-    const check = checkCreditAvailability(operation, currentUser, users);
-    if (!check.canProceed) {
-      setInsufficientCreditsModal({
-        isOpen: true,
-        operation,
-        requiredCredits: check.cost,
-        availableCredits: check.availableCredits,
-        consultantName: check.consultantName,
-        isCollaborator: currentUser.role === 'collaboratore',
-      });
-      return false;
-    }
-    return true;
-  };
-
+  // Nessun addebito per operazione: con il modello a add-on i moduli attivi si usano senza limiti. Le firme
+  // restano per i moduli che le ricevono ancora (vanno rimosse con la pulizia finale).
+  const handleCheckCreditAvailability = (_operation: CreditOperationType): boolean => true;
   const handleRefundCreditOperation = (
-    amountOrOp: number | CreditOperationType,
-    reason: string,
-    options?: { companyName?: string; companyVat?: string; operation?: CreditOperationType }
-  ): void => {
-    if (!currentUser) return;
-    const res = refundCreditsForAction(
-      amountOrOp,
-      currentUser,
-      users,
-      (u) => handleUpdateUser(u, true),
-      reason,
-      options
-    );
-    if (res.refundedAmount > 0) {
-      showToast(`Crediti ripristinati: +${res.refundedAmount} crediti rimborsati sul portafoglio.`, 'info');
-    }
-  };
-
+    _amountOrOp: number | CreditOperationType,
+    _reason: string,
+    _options?: { companyName?: string; companyVat?: string; operation?: CreditOperationType }
+  ): void => {};
   const handlePerformCreditOperation = (
-    operation: CreditOperationType,
-    options?: { companyName?: string; companyVat?: string; notes?: string }
-  ): boolean => {
-    if (!currentUser) return false;
-
-    // 1. Check availability
-    const check = checkCreditAvailability(operation, currentUser, users);
-    if (!check.canProceed) {
-      setInsufficientCreditsModal({
-        isOpen: true,
-        operation,
-        requiredCredits: check.cost,
-        availableCredits: check.availableCredits,
-        consultantName: check.consultantName,
-        isCollaborator: currentUser.role === 'collaboratore',
-      });
-      return false;
-    }
-
-    // 2. If user is admin (exempt), no deduction needed
-    if (check.isExempt) {
-      return true;
-    }
-
-    // 3. Consume credits
-    const result = consumeCreditsForAction(
-      operation,
-      currentUser,
-      users,
-      (u) => handleUpdateUser(u, true),
-      options
-    );
-
-    if (!result.success) {
-      setInsufficientCreditsModal({
-        isOpen: true,
-        operation,
-        requiredCredits: result.cost,
-        availableCredits: result.remainingCredits,
-        consultantName: check.consultantName,
-        isCollaborator: currentUser.role === 'collaboratore',
-      });
-      return false;
-    }
-
-    return true;
-  };
+    _operation: CreditOperationType,
+    _options?: { companyName?: string; companyVat?: string; notes?: string }
+  ): boolean => true;
 
   const handleDeleteUser = (userId: string) => {
     const userToRemove = users.find(u => u.id === userId);
@@ -2729,9 +2548,8 @@ export default function App() {
           setIsPersonalDataModalOpen(true);
         }}
         onSwitchUser={handleSwitchUser}
-        onOpenCreditsHistory={() => setIsCreditsHistoryOpen(true)}
-        onOpenAdminCreditPricing={currentUser.role === 'admin' ? () => setIsPricingModalOpen(true) : undefined}
-        onOpenCreditTopup={() => setIsStripeTopupModalOpen(true)}
+        addonAccess={addons.access}
+        onOpenPlan={() => setIsPlanModalOpen(true)}
         onOpenSupportRequest={() => setIsSupportRequestModalOpen(true)}
         onOpenPdfBranding={() => setIsPdfBrandingModalOpen(true)}
         onOpenStorageSettings={() => setIsStorageSettingsOpen(true)}
@@ -2745,6 +2563,17 @@ export default function App() {
 
       {/* Main Container View */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 lg:px-6 py-4">
+        {isTabLocked && lockedAddonId && (
+          <AddonLockedPanel
+            addonId={lockedAddonId}
+            currentUser={currentUser}
+            expiresAt={addons.expiries[lockedAddonId]}
+            ownerName={addons.ownerName}
+            onOpenPlan={() => setIsPlanModalOpen(true)}
+            onRequestActivation={() => setIsSupportRequestModalOpen(true)}
+          />
+        )}
+
         {activeTab === 'companies' && currentUser.role !== 'client' && (
           <CompaniesModule
             currentUser={currentUser}
@@ -2778,10 +2607,11 @@ export default function App() {
             onUpdateUser={handleUpdateUser}
             onDeleteUser={handleDeleteUser}
             onUpdateCompany={handleUpdateCompany}
+            onSetUserAddons={handleSetUserAddons}
           />
         )}
 
-        {activeTab === 'collaborators' && (currentUser.role === 'consulente' || currentUser.role === 'admin') && (
+        {!isTabLocked && activeTab === 'collaborators' && (currentUser.role === 'consulente' || currentUser.role === 'admin') && (
           <CollaboratorsPanel
             currentUser={currentUser}
             users={users}
@@ -2790,7 +2620,6 @@ export default function App() {
             onUpdateCollaborator={handleUpdateUser}
             onDeleteCollaborator={handleDeleteUser}
             onUpdateCompany={handleUpdateCompany}
-            onOpenCreditsHistory={() => setIsCreditsHistoryOpen(true)}
             onPerformCreditOperation={handlePerformCreditOperation}
             onRefundCreditOperation={handleRefundCreditOperation}
             onCheckCreditAvailability={handleCheckCreditAvailability}
@@ -2819,7 +2648,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'mcc-rating' && (currentUser.role !== 'client' || hasMccRatingClientAccess) && (
+        {!isTabLocked && activeTab === 'mcc-rating' && (currentUser.role !== 'client' || hasMccRatingClientAccess) && (
           <MccRatingModule
             currentUser={currentUser}
             companies={accessibleCompanies}
@@ -2843,7 +2672,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'simest' && currentUser.role !== 'client' && (
+        {!isTabLocked && activeTab === 'simest' && currentUser.role !== 'client' && (
           <SimestModule
             input={simestInput}
             onChangeInput={setSimestInput}
@@ -2867,7 +2696,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'company-size' && (currentUser.role !== 'client' || hasCompanySizeClientAccess) && (
+        {!isTabLocked && activeTab === 'company-size' && (currentUser.role !== 'client' || hasCompanySizeClientAccess) && (
           <CompanySizeModule
             currentUser={currentUser}
             companies={accessibleCompanies}
@@ -2889,7 +2718,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'dnsh-checklist' && (currentUser.role !== 'client' || hasDnshClientAccess) && (
+        {!isTabLocked && activeTab === 'dnsh-checklist' && (currentUser.role !== 'client' || hasDnshClientAccess) && (
           <DnshModule
             currentUser={currentUser}
             users={users}
@@ -2909,7 +2738,7 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'document-checklist' && (
+        {!isTabLocked && activeTab === 'document-checklist' && (
           <DocumentChecklistModule
             currentUser={currentUser}
             companies={accessibleCompanies}
@@ -2970,15 +2799,10 @@ export default function App() {
           onClose={() => {
             setIsPersonalDataModalOpen(false);
             setIsChangePasswordModalOpen(false);
-            if (reopenStripeTopupAfterBilling) {
-              setReopenStripeTopupAfterBilling(false);
-              setIsStripeTopupModalOpen(true);
-            }
           }}
           onUpdateUser={handleUpdateUser}
           onSavePassword={handleSavePassword}
           onDeleteAccount={handleDeleteCurrentUserAccount}
-          onOpenCreditsHistory={() => setIsCreditsHistoryOpen(true)}
         />
       )}
 
@@ -3018,33 +2842,16 @@ export default function App() {
         pdfBranding={activePdfBranding}
       />
 
-      {/* Credits History Modal */}
+      {/* Il mio piano (add-on) */}
       {currentUser && (
-        <CreditsHistoryModal
-          isOpen={isCreditsHistoryOpen}
-          onClose={() => setIsCreditsHistoryOpen(false)}
+        <PlanModal
+          isOpen={isPlanModalOpen}
+          onClose={() => setIsPlanModalOpen(false)}
           currentUser={currentUser}
-          allUsers={users}
-          onOpenPricingConfig={currentUser.role === 'admin' ? () => setIsPricingModalOpen(true) : undefined}
-          onOpenCreditTopup={() => setIsStripeTopupModalOpen(true)}
-        />
-      )}
-
-      {/* Stripe Credit Topup Modal */}
-      {currentUser && (
-        <StripeCreditTopupModal
-          isOpen={isStripeTopupModalOpen}
-          onClose={() => setIsStripeTopupModalOpen(false)}
-          currentUser={currentUser}
-          allUsers={users}
-          onUpdateUser={(updated) => handleUpdateUser(updated, true)}
-          onSuccessToast={(msg) => showToast(msg, 'success')}
-          onRequireBillingData={() => {
-            setIsStripeTopupModalOpen(false);
-            setReopenStripeTopupAfterBilling(true);
-            setPersonalDataModalInitialTab('fatturazione');
-            setIsPersonalDataModalOpen(true);
-          }}
+          access={addons.access}
+          expiries={addons.expiries}
+          ownerName={addons.ownerName}
+          onRequestActivation={() => setIsSupportRequestModalOpen(true)}
         />
       )}
 
@@ -3054,56 +2861,6 @@ export default function App() {
           isOpen={isSupportRequestModalOpen}
           onClose={() => setIsSupportRequestModalOpen(false)}
           currentUser={currentUser}
-        />
-      )}
-
-      {/* Admin Credit Pricing Modal */}
-      {currentUser && currentUser.role === 'admin' && (
-        <AdminCreditPricingModal
-          isOpen={isPricingModalOpen}
-          onClose={() => setIsPricingModalOpen(false)}
-          adminEmail={currentUser.email}
-        />
-      )}
-
-      {/* Insufficient Credits Modal */}
-      {insufficientCreditsModal && (
-        <InsufficientCreditsModal
-          isOpen={insufficientCreditsModal.isOpen}
-          onClose={() => setInsufficientCreditsModal(null)}
-          operation={insufficientCreditsModal.operation}
-          requiredCredits={insufficientCreditsModal.requiredCredits}
-          availableCredits={insufficientCreditsModal.availableCredits}
-          consultantName={insufficientCreditsModal.consultantName}
-          isCollaborator={insufficientCreditsModal.isCollaborator}
-          onOpenCreditsHistory={() => {
-            setInsufficientCreditsModal(null);
-            setIsCreditsHistoryOpen(true);
-          }}
-          onOpenCreditTopup={() => {
-            setInsufficientCreditsModal(null);
-            setIsStripeTopupModalOpen(true);
-          }}
-        />
-      )}
-
-      {/* Expiring Credits Warning Modal (< 30 days before 36-month expiration, Consultant Only) */}
-      {currentUser && currentUser.role === 'consulente' && expiringCreditsSummary && (
-        <ExpiringCreditsWarningModal
-          isOpen={isExpiringCreditsWarningOpen}
-          expiringSummary={expiringCreditsSummary}
-          summary={expiringCreditsSummary}
-          consultantName={currentUser.name}
-          totalCredits={typeof currentUser.credits === 'number' ? currentUser.credits : 0}
-          onClose={handleCloseExpiringCreditsWarning}
-          onOpenCreditsHistory={() => {
-            setIsExpiringCreditsWarningOpen(false);
-            setIsCreditsHistoryOpen(true);
-          }}
-          onViewCreditsHistory={() => {
-            setIsExpiringCreditsWarningOpen(false);
-            setIsCreditsHistoryOpen(true);
-          }}
         />
       )}
 

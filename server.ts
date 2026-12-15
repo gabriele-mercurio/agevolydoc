@@ -16,6 +16,8 @@ import { getStorage } from 'firebase-admin/storage';
 import type { Bucket } from '@google-cloud/storage';
 import { lookupRnaAids, lookupRnaByName, readRnaManifest, rnaCoverage, rnaIndexBucketName, resetRnaManifestCache, RnaBucket } from './src/utils/rnaIndexReader';
 import { applyClientItemChange } from './src/utils/checklistClientOps';
+import { computeAddonAccess, ADDON_CATALOG, NO_ADDONS, type AddonAccessMap } from './src/utils/addons';
+import type { AddonId } from './src/types';
 import { buildChecklistLogEntry, MAX_CHECKLIST_LOG_ENTRIES } from './src/utils/checklistLog';
 import { encryptSecret, decryptSecret, signOAuthState, verifyOAuthState, sanitizeDriveName } from './src/utils/serverGoogleDrive';
 import { getStorageProvider, isStorageProviderName, STORAGE_PROVIDER_NAMES, StorageProviderName } from './src/utils/serverStorageProviders';
@@ -1510,6 +1512,51 @@ async function startServer() {
       }
     }
     return false;
+  }
+
+  // ===== ADD-ON (modello a canone annuale) =====
+  // Gli add-on sono dati del consulente titolare (users/{id}.addons, scrivibili solo dall'admin o dal
+  // server); admin = tutti; collaboratori e clienti usano quelli del consulente a cui sono agganciati.
+  async function loadAddonAccessForOwner(ownerId: string): Promise<AddonAccessMap> {
+    const fb = getFirebaseAdmin();
+    if (!fb?.firestore || !ownerId) return { ...NO_ADDONS };
+    const snap = await fb.firestore.collection('users').doc(ownerId).get();
+    if (!snap.exists) return { ...NO_ADDONS };
+    const d: any = snap.data();
+    if (d?.role === 'admin' || d?.role === 'consulente') return computeAddonAccess({ role: d.role, addons: d.addons });
+    // un collaboratore/cliente indicato come "titolare": si risale al suo consulente
+    const parentId = d?.parentConsultantId || d?.createdByUserId;
+    if (parentId && parentId !== ownerId) return loadAddonAccessForOwner(parentId);
+    return { ...NO_ADDONS };
+  }
+
+  async function loadAddonAccessForUser(uid: string): Promise<{ access: AddonAccessMap; ownerId: string | null; role: string | null }> {
+    const fb = getFirebaseAdmin();
+    if (!fb?.firestore || !uid) return { access: { ...NO_ADDONS }, ownerId: null, role: null };
+    const snap = await fb.firestore.collection('users').doc(uid).get();
+    if (!snap.exists) return { access: { ...NO_ADDONS }, ownerId: null, role: null };
+    const d: any = snap.data();
+    if (d.role === 'admin' || d.role === 'consulente') {
+      return { access: computeAddonAccess({ role: d.role, addons: d.addons }), ownerId: uid, role: d.role };
+    }
+    const ownerId = d.parentConsultantId || d.createdByUserId || null;
+    return { access: ownerId ? await loadAddonAccessForOwner(ownerId) : { ...NO_ADDONS }, ownerId, role: d.role || null };
+  }
+
+  const addonRequiredBody = (addon: AddonId) => ({
+    success: false,
+    code: 'addon_required',
+    addon,
+    error: `Il servizio "${ADDON_CATALOG[addon].label}" non è attivo per questo studio. Contatta il tuo consulente o Agevoly per attivarlo.`,
+  });
+
+  // Blocca (403) se il titolare di una check-list non ha l'add-on richiesto. Restituisce true se ha risposto.
+  async function denyIfChecklistAddonMissing(res: express.Response, checklistData: any, addon: AddonId): Promise<boolean> {
+    const ownerId = String(checklistData?.consultantId || checklistData?.createdByUserId || '');
+    const access = await loadAddonAccessForOwner(ownerId);
+    if (access[addon]) return false;
+    res.status(403).json(addonRequiredBody(addon));
+    return true;
   }
 
   // Authorization gate for endpoints that dispatch email on the caller's behalf to a specific
@@ -3697,6 +3744,10 @@ Questa è una notifica automatica generata da noreply@agevoly.it. Si prega di no
       if (!(await canProvisionAccountFor(requester, email))) {
         return res.status(403).json({ success: false, error: 'Non sei autorizzato a creare un account per questo destinatario.' });
       }
+      // Nominare collaboratori richiede l'add-on "Gestione multiutente" del consulente titolare.
+      if (role === 'collaboratore' && !(await loadAddonAccessForUser(requester?.uid)).access.multiutente) {
+        return res.status(403).json(addonRequiredBody('multiutente'));
+      }
 
       const fb = getFirebaseAdmin();
       if (!fb) {
@@ -3842,6 +3893,25 @@ Questa è una notifica automatica generata da noreply@agevoly.it. Si prega di no
     } catch (err: any) {
       console.warn('[Agevoly Auth] switch-persona non riuscito:', err?.message);
       return res.status(500).json({ success: false, error: 'Cambio profilo non riuscito.' });
+    }
+  });
+
+  // Add-on effettivi dell'utente autenticato (anche per collaboratori e clienti, che non possono leggere il
+  // documento del consulente). Fonte unica per l'interfaccia; i blocchi veri sono applicati dal server.
+  app.get('/api/addons/me', authenticateFirebaseUser, async (req, res) => {
+    try {
+      const { access, ownerId, role } = await loadAddonAccessForUser((req as any).user?.uid);
+      const fb = getFirebaseAdmin();
+      let expiries: Record<string, string> = {};
+      if (fb?.firestore && ownerId) {
+        const ownerSnap = await fb.firestore.collection('users').doc(ownerId).get();
+        const addons: any = ownerSnap.exists ? ownerSnap.data()?.addons : null;
+        if (addons) for (const id of Object.keys(addons)) if (addons[id]?.activeUntil) expiries[id] = String(addons[id].activeUntil);
+      }
+      return res.json({ success: true, role, ownerId, access, expiries });
+    } catch (err: any) {
+      console.warn('[Agevoly Addons] /api/addons/me non riuscito:', err?.message);
+      return res.status(500).json({ success: false, error: 'Add-on non disponibili.' });
     }
   });
 
@@ -4244,6 +4314,7 @@ Questa è una notifica automatica generata da noreply@agevoly.it. Si prega di no
       if (!isAdminUser && !acl.includes(decoded.uid)) {
         return res.status(403).json({ success: false, error: 'Non sei autorizzato su questa check-list.' });
       }
+      if (await denyIfChecklistAddonMissing(res, checklistData, 'checklist_documentale')) return;
 
       // Se il consulente titolare ha scelto di salvare su un proprio cloud (Google Drive, Dropbox),
       // il file va lì e solo lì: niente copia su Firebase. Se il servizio non è più raggiungibile
@@ -4345,6 +4416,7 @@ Questa è una notifica automatica generata da noreply@agevoly.it. Si prega di no
       if (!cl || cl._deleted) return res.status(404).json({ success: false, error: 'Check-list non trovata.' });
       const acl: string[] = Array.isArray(cl.visibleToUserIds) ? cl.visibleToUserIds : [];
       if (!isAdminUser && !acl.includes(decoded.uid)) return res.status(403).json({ success: false, error: 'Non sei autorizzato su questa check-list.' });
+      if (await denyIfChecklistAddonMissing(res, cl, 'checklist_documentale')) return;
 
       const refFile: any = (Array.isArray(cl.items) ? cl.items : [])
         .flatMap((it: any) => [it?.draftFile, it?.uploadedFile, it?.signedFile])
@@ -4417,6 +4489,7 @@ Questa è una notifica automatica generata da noreply@agevoly.it. Si prega di no
       if (role === 'admin' || role === 'consulente') consultantId = decoded.uid;
       else if (role === 'collaboratore') consultantId = String(u.parentConsultantId || u.createdByUserId || '');
       if (!consultantId) return res.status(403).json({ success: false, error: 'Operazione riservata a consulenti e collaboratori.' });
+      if (!(await loadAddonAccessForOwner(consultantId)).checklist_documentale) return res.status(403).json(addonRequiredBody('checklist_documentale'));
 
       const { conn, revoked } = await loadUploadConnection(consultantId);
       if (revoked) return res.status(409).json({ success: false, code: 'storage_disconnected', error: 'Il cloud collegato non è più raggiungibile.' });
@@ -4688,6 +4761,9 @@ Questa è una notifica automatica generata da noreply@agevoly.it. Si prega di no
         const inAcl = Array.isArray(data.visibleToUserIds) && data.visibleToUserIds.includes(decoded.uid);
         if (!inAcl || !(invitedByEmail || assignedById)) return { code: 403, error: 'Non sei autorizzato su questa check-list.' };
         if (data.status === 'chiusa') return { code: 409, error: 'Il fascicolo è chiuso.' };
+        if (!(await loadAddonAccessForOwner(String(data.consultantId || data.createdByUserId || ''))).checklist_documentale) {
+          return { code: 403, error: addonRequiredBody('checklist_documentale').error };
+        }
 
         const items: any[] = Array.isArray(data.items) ? data.items : [];
         const idx = items.findIndex(it => it && it.id === itemId);
