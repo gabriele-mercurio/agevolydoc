@@ -40,44 +40,77 @@ import {
   Lock,
   ShieldAlert,
   Ruler,
-  IdCard,
-  FileSignature,
-  LayoutDashboard,
-  HardHat
+  Leaf
 } from 'lucide-react';
-import {
+import { 
   ManagedCompany,
   EnterpriseEntity,
+  DeMinimisAid,
+  SimestVerificationInput,
+  SavedSimestAnalysis,
+  SavedMccRatingAnalysis,
   AppUser
 } from '../../types';
-import { lookupCompanyOnly } from '../../utils/companyLookup';
-import { isCompanyAccessibleToUser, resolveOwnerForCompanyCreation, canUserDeleteCompany, getCollaboratorPermissions, canAssignConsultants, companyConsultantIds, hasFullAccess } from '../../utils/accessControl';
-import { syncCompanyConsultantsAccess, companyVatExists, setCompanyTechnicians } from '../../firebase';
-import { CompanyRegistryModal } from './CompanyRegistryModal';
+import { calculateDeMinimis, formatEuro } from '../../utils/deMinimisCalculations';
+import { DE_MINIMIS_REGULATIONS } from '../../data/deMinimisRegulations';
+import { lookupCompanyOnly, getLastLookupFailureReason, fetchAidsForSingleCompany } from '../../utils/rnaFetcher';
+import { isCompanyAccessibleToUser, resolveOwnerForCompanyCreation, canUserDeleteCompany, getCollaboratorPermissions } from '../../utils/accessControl';
+import { getSimestAnalysesList } from '../../utils/simestAnalyses';
+import { SimestSimulationsModal } from './SimestSimulationsModal';
 
 interface CompaniesModuleProps {
   currentUser: AppUser;
   allUsers?: AppUser[];
   companies: ManagedCompany[];
+  referenceDate: string;
+  onSelectCompany: (company: ManagedCompany) => void;
+  onSelectCompanyForSimest?: (company: ManagedCompany) => void;
+  onViewSimestSimulation?: (company: ManagedCompany, simulation?: SavedSimestAnalysis) => void;
+  onNewSimestSimulation?: (company: ManagedCompany) => void;
+  onViewMccRating?: (company: ManagedCompany) => void;
+  onResumeMccRatingCalculation?: (company: ManagedCompany) => void;
+  onViewCompanySize?: (company: ManagedCompany) => void;
+  onResumeCompanySizeCalculation?: (company: ManagedCompany) => void;
   onViewChecklist?: (company: ManagedCompany) => void;
+  onViewDnsh?: (company: ManagedCompany) => void;
+  onSaveCurrentSessionAsCompany?: () => void;
   onAddCompany: (company: ManagedCompany) => void;
   onUpdateCompany?: (company: ManagedCompany) => void;
-  onOpenDashboard?: (company: ManagedCompany) => void; // Dashboard Cliente dell'azienda
   onDeleteCompany: (id: string) => void;
+  onImportCompanies?: (companies: ManagedCompany[]) => void;
 }
 
 export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
   currentUser,
   allUsers = [],
   companies,
+  referenceDate,
+  onSelectCompany,
+  onSelectCompanyForSimest,
+  onViewSimestSimulation,
+  onNewSimestSimulation,
+  onViewMccRating,
+  onResumeMccRatingCalculation,
+  onViewCompanySize,
+  onResumeCompanySizeCalculation,
   onViewChecklist,
+  onViewDnsh,
   onAddCompany,
   onUpdateCompany,
   onDeleteCompany,
-  onOpenDashboard,
 }) => {
   const permissions = getCollaboratorPermissions(currentUser);
   const canAddCompanies = permissions.canAddCompanies;
+  const canCreateSimestSimulation = permissions.canCreateSimestSimulation;
+
+  // Un blocco "in corso" diventa "sospeso" (nella card) dopo 20 minuti senza che sia stato
+  // rilasciato: questo tick periodico è l'unica ragione per cui quel calcolo si aggiorna da solo,
+  // senza bisogno di un'azione dell'utente o di un nuovo dato da Firestore.
+  const [nowTick, setNowTick] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowTick(Date.now()), 60 * 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // Quick Add via CODICE FISCALE / P.IVA
   const [cfInput, setCfInput] = useState('');
@@ -106,42 +139,19 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
   // Delete confirmation modal state
   const [companyToDelete, setCompanyToDelete] = useState<ManagedCompany | null>(null);
-  // Azienda di cui si stanno guardando i dati anagrafici.
-  const [registryCompany, setRegistryCompany] = useState<ManagedCompany | null>(null);
 
-  // Finestra dei consulenti dell'azienda (solo admin)
+  // Collaborator sharing modal state (for consultant to grant/revoke access)
   const [sharingCompany, setSharingCompany] = useState<ManagedCompany | null>(null);
 
-  // Tecnici dell'azienda (assegnazione diretta, anche senza progetti): admin e consulenti.
-  const [techCompanyId, setTechCompanyId] = useState<string | null>(null);
-  const [techSaving, setTechSaving] = useState<string | null>(null);
-  const [techError, setTechError] = useState<string | null>(null);
-  const technicians = useMemo(() => {
-    if (!hasFullAccess(currentUser)) return [];
-    return allUsers
-      .filter(u => u.role === 'collaboratore' && u.status !== 'sospeso')
-      .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'it'));
-  }, [allUsers, currentUser]);
-  const techCompany = techCompanyId ? companies.find(c => c.id === techCompanyId) || null : null;
-  const toggleTechnician = async (company: ManagedCompany, technicianId: string) => {
-    const current = company.assignedTechnicianIds || [];
-    const next = current.includes(technicianId) ? current.filter(id => id !== technicianId) : [...current, technicianId];
-    setTechSaving(technicianId);
-    setTechError(null);
-    try {
-      await setCompanyTechnicians(company, next, allUsers);
-    } catch (err: any) {
-      console.error('Assegnazione del tecnico non riuscita', err);
-      setTechError('Assegnazione non riuscita. Riprova.');
-    } finally {
-      setTechSaving(null);
-    }
-  };
+  // SIMEST Simulations modal state
+  const [selectedSimestCompany, setSelectedSimestCompany] = useState<ManagedCompany | null>(null);
 
-  // Consulenti a cui l'admin può assegnare le aziende
-  const consultants = useMemo(() => {
-    if (!canAssignConsultants(currentUser)) return [];
-    return allUsers.filter(u => u.role === 'consulente' && u.status !== 'sospeso');
+  // My collaborators list (if consultant or admin)
+  const myCollaborators = useMemo(() => {
+    if (currentUser.role !== 'consulente' && currentUser.role !== 'admin') return [];
+    return allUsers.filter(u => 
+      u.role === 'collaboratore' && (u.parentConsultantId === currentUser.id || u.createdByUserId === currentUser.id)
+    );
   }, [allUsers, currentUser]);
 
   // Filter companies accessible by current user's role and hierarchy (centralized RBAC policy)
@@ -180,25 +190,66 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
     }) || null;
   };
 
-  // Consulenti dell'azienda (solo admin): salva l'azienda e riallinea fasi e progetti, così i
-  // consulenti tolti non li vedono più e quelli aggiunti sì.
-  const saveConsultants = (assignedIds: string[]) => {
-    if (!sharingCompany || !onUpdateCompany || !canAssignConsultants(currentUser)) return;
+  // Handle granting / revoking access for a specific collaborator
+  const handleToggleCollaboratorAccess = (collaboratorId: string) => {
+    if (!sharingCompany || !onUpdateCompany) return;
+
+    const currentShared = sharingCompany.sharedWithCollaboratorIds || [];
+    const isCurrentlyShared = currentShared.includes(collaboratorId);
+    
+    let updatedSharedIds: string[];
+    let updatedChecklists = sharingCompany.documentChecklists || [];
+
+    if (isCurrentlyShared) {
+      // Revoking access from collaborator
+      updatedSharedIds = currentShared.filter(id => id !== collaboratorId);
+      // Unassign collaborator from any checklists on this company so access is completely revoked
+      updatedChecklists = updatedChecklists.map(chk => ({
+        ...chk,
+        assignedCollaboratorIds: (chk.assignedCollaboratorIds || []).filter(id => id !== collaboratorId),
+      }));
+    } else {
+      updatedSharedIds = [...currentShared, collaboratorId];
+    }
+
     const updatedCompany: ManagedCompany = {
       ...sharingCompany,
-      assignedConsultantIds: Array.from(new Set(assignedIds)),
+      sharedWithCollaboratorIds: updatedSharedIds,
+      documentChecklists: updatedChecklists,
+      updatedAt: new Date().toISOString(),
+    };
+
+    onUpdateCompany(updatedCompany);
+    setSharingCompany(updatedCompany);
+  };
+
+  // Grant access to all of consultant's collaborators
+  const handleGrantAllAccess = () => {
+    if (!sharingCompany || !onUpdateCompany) return;
+    const allCollabIds = myCollaborators.map(c => c.id);
+    const updatedCompany: ManagedCompany = {
+      ...sharingCompany,
+      sharedWithCollaboratorIds: allCollabIds,
       updatedAt: new Date().toISOString(),
     };
     onUpdateCompany(updatedCompany);
     setSharingCompany(updatedCompany);
-    syncCompanyConsultantsAccess(updatedCompany, allUsers)
-      .catch(err => console.error('Aggiornamento dei progetti per i consulenti non riuscito', err));
   };
 
-  const handleToggleConsultant = (consultantId: string) => {
-    if (!sharingCompany) return;
-    const current = sharingCompany.assignedConsultantIds || [];
-    saveConsultants(current.includes(consultantId) ? current.filter(id => id !== consultantId) : [...current, consultantId]);
+  // Revoke access from all collaborators
+  const handleRevokeAllAccess = () => {
+    if (!sharingCompany || !onUpdateCompany) return;
+    const updatedCompany: ManagedCompany = {
+      ...sharingCompany,
+      sharedWithCollaboratorIds: [],
+      documentChecklists: (sharingCompany.documentChecklists || []).map(chk => ({
+        ...chk,
+        assignedCollaboratorIds: [],
+      })),
+      updatedAt: new Date().toISOString(),
+    };
+    onUpdateCompany(updatedCompany);
+    setSharingCompany(updatedCompany);
   };
 
   // Perform lookup on Codice Fiscale / Partita IVA / Ragione Sociale
@@ -256,14 +307,14 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
         setCfFoundCompany(null);
         setDuplicateInPortfolio(null);
         if (clean.length >= 8 || raw.length >= 4) {
-          setCfError('Nessuna azienda trovata');
+          setCfError(getLastLookupFailureReason() || 'Nessuna azienda trovata');
         }
       }
     } catch (err) {
       if (latestCfQueryRef.current !== raw) return;
       setCfFoundCompany(null);
       setDuplicateInPortfolio(null);
-      setCfError('Nessuna azienda trovata');
+      setCfError(getLastLookupFailureReason() || 'Nessuna azienda trovata');
     } finally {
       if (latestCfQueryRef.current === raw) {
         setIsCfSearching(false);
@@ -304,28 +355,12 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
 
     setIsAddingCompany(true);
 
-    // Il consulente non vede le aziende degli altri: se la P.IVA è già in AgevolyDoc non si crea un
-    // doppione, la assegna l'amministratore.
-    if (currentUser.role !== 'admin') {
-      try {
-        if (await companyVatExists(clean)) {
-          setCfError("Questa azienda è già in AgevolyDoc ma non è assegnata a te: chiedi all'amministratore di assegnartela.");
-          setIsAddingCompany(false);
-          return;
-        }
-      } catch (err: any) {
-        setCfError(err?.message || 'Verifica della partita IVA non riuscita: riprova.');
-        setIsAddingCompany(false);
-        return;
-      }
-    }
-
     try {
       const applicantEntity: EnterpriseEntity = {
         id: 'ent_' + clean,
         companyName: cfFoundCompany.companyName,
         vatNumber: clean,
-        city: cfFoundCompany.city || '',
+        city: cfFoundCompany.city || 'Italia',
         atecoCode: (cfFoundCompany.atecoCode && cfFoundCompany.atecoCode.trim() !== '' && cfFoundCompany.atecoCode !== 'Non trovato') ? cfFoundCompany.atecoCode : '',
         relationship: 'richiedente',
         isMainApplicant: true,
@@ -391,10 +426,30 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
     setTimeout(() => setCopiedVat(null), 2000);
   };
 
-  const companiesWithMetrics = useMemo(
-    () => accessibleCompanies.map(c => ({ company: c })),
-    [accessibleCompanies]
-  );
+  // Calculate calculations for accessible companies for instant statistics
+  const companiesWithMetrics = useMemo(() => {
+    return accessibleCompanies.map(c => {
+      const allEnts = [c.applicant, ...(c.relatedEntities || [])];
+      // Il regime applicabile è quello salvato sull'azienda stessa (agricoltura/pesca/SIEG/
+      // generale). Il fallback per le aziende che non ne hanno ancora uno salvato deve essere un
+      // valore FISSO (il regime generale), non `currentRegulation` — che è lo stato mutabile del
+      // regime attualmente in lavorazione nel modulo De Minimis: usarlo come fallback qui aveva
+      // di fatto solo spostato il bug, non risolto, perché ogni azienda ancora priva di
+      // `regulationId` seguiva comunque il cambio globale, tranne quella appena salvata (che da
+      // quel momento aveva il proprio valore fisso e restava quindi l'unica a non muoversi).
+      const companyRegulation = (c.regulationId && DE_MINIMIS_REGULATIONS[c.regulationId]) || DE_MINIMIS_REGULATIONS.reg_2023_2831_generale;
+      const calc = calculateDeMinimis(
+        c.aids || [],
+        allEnts,
+        companyRegulation,
+        referenceDate
+      );
+      return {
+        company: c,
+        calc,
+      };
+    });
+  }, [accessibleCompanies, referenceDate]);
 
   // Filtered companies based on search and owner selection
   const filteredCompanies = useMemo(() => {
@@ -406,11 +461,21 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
             return false;
           }
         } else if (ownerFilter === 'shared') {
-          // Consulente: aziende che l'admin gli ha assegnato
-          if (!(company.assignedConsultantIds || []).includes(currentUser.id)) return false;
+          if (currentUser.role === 'collaboratore') {
+            const isShared = Array.isArray(company.sharedWithCollaboratorIds) && company.sharedWithCollaboratorIds.includes(currentUser.id);
+            if (!isShared) return false;
+          } else {
+            // For consultant/admin: companies shared with at least one collaborator
+            const hasShared = Array.isArray(company.sharedWithCollaboratorIds) && company.sharedWithCollaboratorIds.length > 0;
+            if (!hasShared) return false;
+          }
         } else {
-          // Admin: aziende di un consulente (create da lui o assegnate a lui)
-          if (!companyConsultantIds(company).includes(ownerFilter)) return false;
+          // Specific user ID
+          const isOwner = company.ownerId === ownerFilter || company.ownerEmail === ownerFilter;
+          const isSharedWithUser = Array.isArray(company.sharedWithCollaboratorIds) && company.sharedWithCollaboratorIds.includes(ownerFilter);
+          if (!isOwner && !isSharedWithUser) {
+            return false;
+          }
         }
       }
 
@@ -686,7 +751,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
             >
               <option value="all">Tutti i professionisti ({accessibleCompanies.length})</option>
               <option value="mine">Solo caricate da me ({accessibleCompanies.filter(c => c.ownerId === currentUser.id || c.ownerEmail === currentUser.email).length})</option>
-              {allUsers.filter(u => u.id !== currentUser.id && u.role === 'consulente').map(user => (
+              {allUsers.filter(u => u.id !== currentUser.id).map(user => (
                 <option key={user.id} value={user.id}>
                   {user.name} ({user.role})
                 </option>
@@ -695,7 +760,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
           </div>
         )}
 
-        {currentUser.role === 'consulente' && (
+        {currentUser.role === 'consulente' && myCollaborators.length > 0 && (
           <div className="flex items-center gap-1.5 shrink-0">
             <Users className="w-3.5 h-3.5 text-slate-500" />
             <select
@@ -703,18 +768,35 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
               onChange={e => setOwnerFilter(e.target.value)}
               className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 outline-none focus:border-blue-500 cursor-pointer font-medium"
             >
-              <option value="all">Tutte le mie aziende ({accessibleCompanies.length})</option>
-              <option value="mine">Create da me ({accessibleCompanies.filter(c => c.ownerId === currentUser.id || c.ownerEmail === currentUser.email).length})</option>
-              <option value="shared">Assegnate dall'amministratore ({accessibleCompanies.filter(c => (c.assignedConsultantIds || []).includes(currentUser.id)).length})</option>
+              <option value="all">Tutte le aziende del team ({accessibleCompanies.length})</option>
+              <option value="mine">Solo mie aziende dirette ({accessibleCompanies.filter(c => c.ownerId === currentUser.id || c.ownerEmail === currentUser.email).length})</option>
+              <option value="shared">Aziende condivise con collaboratori ({accessibleCompanies.filter(c => (c.sharedWithCollaboratorIds || []).length > 0).length})</option>
+              {myCollaborators.map(collab => (
+                <option key={collab.id} value={collab.id}>
+                  Collaboratore: {collab.name}
+                </option>
+              ))}
             </select>
           </div>
         )}
 
         {currentUser.role === 'collaboratore' && (
           <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#F0F2EF] text-slate-700 border border-[#D6DCD4]" title="Il tecnico vede le aziende assegnate a lui (anche quelle che aggiunge) e quelle dei progetti a cui è assegnato; le elimina solo l'amministratore.">
+            <div className="flex items-center gap-1.5 shrink-0">
+              <Users className="w-3.5 h-3.5 text-slate-500" />
+              <select
+                value={ownerFilter}
+                onChange={e => setOwnerFilter(e.target.value)}
+                className="text-xs bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 outline-none focus:border-blue-500 cursor-pointer font-medium"
+              >
+                <option value="all">Tutte le aziende accessibili ({accessibleCompanies.length})</option>
+                <option value="mine">Aggiunte da me ({accessibleCompanies.filter(c => c.addedByUserId === currentUser.id || c.ownerId === currentUser.id).length})</option>
+                <option value="shared">Assegnate dal Consulente ({accessibleCompanies.filter(c => Array.isArray(c.sharedWithCollaboratorIds) && c.sharedWithCollaboratorIds.includes(currentUser.id)).length})</option>
+              </select>
+            </div>
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#F0F2EF] text-slate-700 border border-[#D6DCD4]" title="I collaboratori non possono eliminare le aziende dal portfolio: l'eliminazione definitiva è riservata esclusivamente al consulente referente e all'amministratore.">
               <Lock className="w-3 h-3 text-[#1F3A5F]" />
-              <span>Vedi le aziende assegnate a te e quelle dei tuoi progetti</span>
+              <span>Eliminazione aziende non consentita ai collaboratori</span>
             </div>
           </div>
         )}
@@ -767,7 +849,11 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
-          {filteredCompanies.map(({ company }) => {
+          {filteredCompanies.map(({ company, calc }) => {
+            const relatedCount = (company.relatedEntities || []).length;
+            const usagePercent = Math.min(calc.usagePercentage, 100);
+            const isOver = calc.isOverLimit;
+            const isCalculated = Boolean(company.lastAnalysisDate || (company.aids && company.aids.length > 0));
             const isMyCompany = company.ownerId === currentUser.id || company.ownerEmail === currentUser.email;
 
             return (
@@ -780,7 +866,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {/* Ownership / Assignment Badges */}                        {/* Ownership / Assignment Badges */}
+                        {/* Ownership / Assignment Badges */}
                         {currentUser.role === 'collaboratore' ? (
                           company.addedByUserId === currentUser.id ? (
                             <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-[#F0F2EF] text-[#1F3A5F] border border-[#D6DCD4]" title={`Aggiunta da te per il portfolio del consulente ${company.ownerName || ''}`}>
@@ -813,8 +899,8 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                               </span>
                             )}
 
-                            {/* Consulenti dell'azienda: li assegna solo l'admin */}
-                            {canAssignConsultants(currentUser) && consultants.length > 0 && (
+                            {/* Share Badge/Button for Consultant & Admin */}
+                            {(currentUser.role === 'consulente' || currentUser.role === 'admin') && myCollaborators.length > 0 && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -822,42 +908,17 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                                   setSharingCompany(company);
                                 }}
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer ${
-                                  (company.assignedConsultantIds || []).length > 0
+                                  (company.sharedWithCollaboratorIds || []).length > 0
                                     ? 'bg-[#F0F2EF] text-[#1F3A5F] border-[#1F3A5F]/30 hover:bg-[#E5E9E4]'
                                     : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
                                 }`}
-                                title="Assegna l'azienda ai consulenti (la vedono con i suoi progetti)"
+                                title="Gestisci concessione o revoca accesso per i collaboratori"
                               >
                                 <Share2 className="w-3 h-3" />
                                 <span>
-                                  {(company.assignedConsultantIds || []).length > 0
-                                    ? `Consulenti (${company.assignedConsultantIds?.length})`
-                                    : 'Assegna consulenti'}
-                                </span>
-                              </button>
-                            )}
-
-                            {/* Tecnici dell'azienda (anche senza progetti): admin e consulenti */}
-                            {technicians.length > 0 && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setTechError(null);
-                                  setTechCompanyId(company.id);
-                                }}
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold border transition cursor-pointer ${
-                                  (company.assignedTechnicianIds || []).length > 0
-                                    ? 'bg-[#F0F2EF] text-[#1F3A5F] border-[#1F3A5F]/30 hover:bg-[#E5E9E4]'
-                                    : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200'
-                                }`}
-                                title="Assegna l'azienda ai tecnici (la vedono anche senza progetti)"
-                              >
-                                <HardHat className="w-3 h-3" />
-                                <span>
-                                  {(company.assignedTechnicianIds || []).length > 0
-                                    ? `Tecnici (${company.assignedTechnicianIds?.length})`
-                                    : 'Assegna tecnici'}
+                                  {(company.sharedWithCollaboratorIds || []).length > 0
+                                    ? `Condivisa (${company.sharedWithCollaboratorIds?.length})`
+                                    : 'Condividi'}
                                 </span>
                               </button>
                             )}
@@ -915,69 +976,342 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                     )}
                   </div>
 
+                  {/* Group structure */}
+                  <div className="flex items-center justify-end text-[11px] text-slate-500">
+                    {relatedCount > 0 ? (
+                      <span className="text-[#1F3A5F] font-semibold bg-[#1F3A5F]/10 px-1.5 py-0.5 rounded border border-[#1F3A5F]/20">
+                        {relatedCount + 1} Imprese collegate
+                      </span>
+                    ) : (
+                      <span className="text-slate-400">Impresa Singola</span>
+                    )}
+                  </div>
                 </div>
 
-                {/* Note scritte dall'utente: esclude la nota automatica "Aggiunta da ... il [data]" */}
-                {company.notes && !/^Aggiunta (da|dal collaboratore)/.test(company.notes) && (
-                  <div className="p-3.5 bg-[#F0F2EF]/40">
-                    <p className="text-[11px] text-slate-500 italic line-clamp-2">
+                {/* Card Body: De Minimis State & Gauges */}
+                <div className="p-3.5 bg-[#F0F2EF]/40 space-y-2.5">
+                  {!isCalculated ? (
+                    <div className="py-0.5 space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-600 font-medium">Capienza De Minimis:</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
+                          Da Calcolare
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500 leading-snug">
+                        Clicca su &quot;De Minimis&quot; per verificare il Registro Nazionale Aiuti (RNA).
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-slate-600 font-medium">Capienza De Minimis:</span>
+                        <span className={`font-mono font-bold text-xs ${
+                          isOver 
+                            ? 'text-rose-600' 
+                            : calc.remainingCapacity > 100000 
+                            ? 'text-[#3C6E47]' 
+                            : 'text-amber-600'
+                        }`}>
+                          {isOver ? `-${formatEuro(calc.overLimitAmount)}` : formatEuro(calc.remainingCapacity)}
+                        </span>
+                      </div>
+
+                      {/* Progress Bar */}
+                      <div className="space-y-1">
+                        <div className="w-full h-1.5 bg-[#D6DCD4] rounded-full overflow-hidden flex">
+                          <div
+                            className={`h-full rounded-full transition-all duration-300 ${
+                              isOver
+                                ? 'bg-rose-600'
+                                : usagePercent > 80
+                                ? 'bg-amber-500'
+                                : 'bg-[#3C6E47]'
+                            }`}
+                            style={{ width: `${usagePercent}%` }}
+                          />
+                        </div>
+                        <div className="flex justify-between text-[10px] text-slate-500 font-mono">
+                          <span>Impegnato: {formatEuro(calc.totalEslUsed)}</span>
+                          <span>Max: {formatEuro(calc.totalCeiling)}</span>
+                        </div>
+                      </div>
+
+                      {/* Calculation Timestamp: subito dopo i dati del calcolo, non dopo il divisore.
+                          Se un calcolo è in corso da un altro utente, l'avviso prende il posto
+                          della data (per un primo calcolo, invece, è l'unica riga mostrata qui).
+                          Un calcolo De Minimis dura tipicamente pochi secondi: se il blocco risulta
+                          più vecchio di 2 minuti, la scrittura di rilascio è quasi certamente
+                          fallita in silenzio (o la sessione è stata abbandonata) — si ignora e si
+                          torna a mostrare la data, invece di restare bloccati a tempo indefinito. */}
+                      {company.deMinimisLock && (nowTick - new Date(company.deMinimisLock.startedAt).getTime() <= 2 * 60 * 1000) ? (
+                        <div className="flex items-center justify-end text-[10px]">
+                          <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                            Calcolo in corso da {company.deMinimisLock.byUserEmail}
+                          </span>
+                        </div>
+                      ) : company.lastAnalysisDate && (
+                        <div className="flex items-center justify-end text-[10px] text-slate-500">
+                          <span className="text-slate-400">
+                            Calcolato: {new Date(company.lastAnalysisDate).toLocaleDateString('it-IT')}
+                          </span>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {/* MCC Rating Summary Pill: sempre visibile, "Da Calcolare" se non ancora fatto */}
+                  {(() => {
+                    const isDelegatedToClient = company.mccRatingRequest && company.mccRatingRequest.status !== 'confirmed';
+                    const isSuspended = Boolean(company.mccRatingLock) && (
+                      Boolean(company.mccRatingDraft) ||
+                      (nowTick - new Date(company.mccRatingLock!.startedAt).getTime() > 20 * 60 * 1000)
+                    );
+                    return (
+                      <div className="pt-1.5 border-t border-[#D6DCD4]/60 space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-700 font-medium flex items-center gap-1 text-[11px]">
+                            <Gauge className="w-3.5 h-3.5 text-[#1F3A5F]" />
+                            <span>Rating MCC:</span>
+                          </span>
+                          {company.mccRatingAnalysis ? (
+                            <span className={`font-mono font-bold text-[10px] px-2 py-0.5 rounded border ${
+                              company.mccRatingAnalysis.finalFascia <= 2
+                                ? 'bg-[#ECF4EE] text-[#3C6E47] border-[#88B792]'
+                                : company.mccRatingAnalysis.finalFascia === 3
+                                ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                : 'bg-rose-50 text-rose-800 border-rose-200'
+                            }`}>
+                              Classe {company.mccRatingAnalysis.finalClass} (Fascia {company.mccRatingAnalysis.finalFascia})
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
+                              Da Calcolare
+                            </span>
+                          )}
+                        </div>
+                        {isDelegatedToClient ? (
+                          <div className="flex items-center justify-end text-[10px]">
+                            <span className="font-semibold text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-1.5 py-0.5 rounded">
+                              Calcolo richiesto al cliente
+                            </span>
+                          </div>
+                        ) : isSuspended ? (
+                          <div className="flex items-center justify-end gap-1.5 text-[10px]">
+                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                              Calcolo sospeso
+                            </span>
+                            {onResumeMccRatingCalculation && (
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); onResumeMccRatingCalculation(company); }}
+                                className="font-bold text-[#1F3A5F] hover:text-[#12202F] underline cursor-pointer"
+                              >
+                                Riprendi
+                              </button>
+                            )}
+                          </div>
+                        ) : company.mccRatingLock ? (
+                          <div className="flex items-center justify-end text-[10px]">
+                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                              Calcolo in corso da {company.mccRatingLock.byUserEmail}
+                            </span>
+                          </div>
+                        ) : company.mccRatingAnalysis?.date && (
+                          <div className="flex items-center justify-end text-[10px] text-slate-500">
+                            <span className="text-slate-400">
+                              Calcolato: {company.mccRatingAnalysis.date}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Company Size (Dimensione d'Impresa) Summary Pill: sempre visibile */}
+                  {(() => {
+                    const isDelegatedToClient = company.companySizeRequest && company.companySizeRequest.status !== 'confirmed';
+                    // "Sospeso" quando il blocco è più vecchio di 20 minuti (con o senza bozza
+                    // salvata: se la scheda del browser è stata chiusa prima che scattasse il
+                    // salvataggio automatico, non c'è una bozza da recuperare, ma il blocco va
+                    // comunque liberato per il resto del team) oppure quando esiste già una bozza
+                    // sospesa esplicita, anche se il blocco è più recente di 20 minuti.
+                    const isSuspended = Boolean(company.companySizeLock) && (
+                      Boolean(company.companySizeDraft) ||
+                      (nowTick - new Date(company.companySizeLock!.startedAt).getTime() > 20 * 60 * 1000)
+                    );
+                    return (
+                      <div className="pt-1.5 border-t border-[#D6DCD4]/60 space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-700 font-medium flex items-center gap-1 text-[11px]">
+                            <Ruler className="w-3.5 h-3.5 text-[#1F3A5F]" />
+                            <span>Dimensione:</span>
+                          </span>
+                          {company.companySizeAnalysis ? (
+                            <span className="font-mono font-bold text-[10px] px-2 py-0.5 rounded border bg-[#F0F2EF] text-[#1F3A5F] border-[#D6DCD4]">
+                              {company.companySizeAnalysis.categoryLabel}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-2 py-0.5 rounded">
+                              Da Calcolare
+                            </span>
+                          )}
+                        </div>
+                        {isDelegatedToClient ? (
+                          <div className="flex items-center justify-end text-[10px]">
+                            <span className="font-semibold text-[#1F3A5F] bg-[#1F3A5F]/10 border border-[#1F3A5F]/25 px-1.5 py-0.5 rounded">
+                              Calcolo richiesto al cliente
+                            </span>
+                          </div>
+                        ) : isSuspended ? (
+                          <div className="flex items-center justify-end gap-1.5 text-[10px]">
+                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                              Calcolo sospeso
+                            </span>
+                            {onResumeCompanySizeCalculation && (
+                              <button
+                                type="button"
+                                onClick={(e) => { e.stopPropagation(); onResumeCompanySizeCalculation(company); }}
+                                className="font-bold text-[#1F3A5F] hover:text-[#12202F] underline cursor-pointer"
+                              >
+                                Riprendi
+                              </button>
+                            )}
+                          </div>
+                        ) : company.companySizeLock ? (
+                          <div className="flex items-center justify-end text-[10px]">
+                            <span className="font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded">
+                              Calcolo in corso da {company.companySizeLock.byUserEmail}
+                            </span>
+                          </div>
+                        ) : company.companySizeAnalysis?.date && (
+                          <div className="flex items-center justify-end text-[10px] text-slate-500">
+                            <span className="text-slate-400">
+                              Calcolato: {company.companySizeAnalysis.date}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
+
+                  {/* Notes snippet: esclude la nota automatica "Aggiunta da ... il [data]" generata alla
+                      creazione dell'azienda, che non e' un appunto scritto dall'utente ma solo la
+                      data di inserimento nel portfolio - non deve comparire qui. */}
+                  {company.notes && !/^Aggiunta (da|dal collaboratore)/.test(company.notes) && (
+                    <p className="text-[11px] text-slate-500 italic line-clamp-2 pt-0.5 border-t border-[#D6DCD4]/60">
                       &quot;{company.notes}&quot;
                     </p>
-                  </div>
-                )}
+                  )}
+                </div>
 
                 {/* Card Footer: Quick Actions */}
                 <div className="p-2.5 bg-white border-t border-[#D6DCD4] grid grid-cols-2 gap-1.5">
+                  {isCalculated ? (
+                    <button
+                      id={`btn-view-deminimis-${company.id}`}
+                      type="button"
+                      onClick={() => onSelectCompany(company)}
+                      className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] active:bg-[#0F1E33] text-white transition shadow-2xs cursor-pointer truncate"
+                      title="Visualizza il calcolo De Minimis precedentemente eseguito"
+                    >
+                      <Eye className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">De Minimis</span>
+                    </button>
+                  ) : (
+                    <button
+                      id={`btn-calc-deminimis-${company.id}`}
+                      type="button"
+                      onClick={() => onSelectCompany(company)}
+                      className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] active:bg-[#0F1E33] text-white transition shadow-2xs cursor-pointer truncate"
+                      title="Avvia il calcolo De Minimis per questa azienda"
+                    >
+                      <Calculator className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">De Minimis</span>
+                    </button>
+                  )}
+
+                  {/* Rating MCC Action Button */}
+                  <button
+                    id={`btn-mcc-rating-${company.id}`}
+                    type="button"
+                    onClick={() => onViewMccRating && onViewMccRating(company)}
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#12202F] hover:bg-[#1C3249] active:bg-black text-white transition shadow-2xs cursor-pointer truncate"
+                    title="Visualizza o calcola il Rating Mediocredito Centrale (MCC L. 662/96)"
+                  >
+                    <Gauge className="w-3.5 h-3.5 text-[#B8862E] shrink-0" />
+                    <span className="truncate">Rating MCC</span>
+                  </button>
+
+                  <button
+                    id={`btn-simest-simulations-${company.id}`}
+                    type="button"
+                    onClick={() => {
+                      if (onSelectCompanyForSimest) {
+                        onSelectCompanyForSimest(company);
+                      } else if (onViewSimestSimulation) {
+                        onViewSimestSimulation(company);
+                      }
+                    }}
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white transition shadow-2xs cursor-pointer truncate"
+                    title="Visualizza e gestisci le valutazioni SIMEST Fondo 394 per questa azienda"
+                  >
+                    <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      SIMEST
+                      {(() => {
+                        const count = getSimestAnalysesList(company).length;
+                        return count > 0 ? ` (${count})` : '';
+                      })()}
+                    </span>
+                  </button>
+
+                  {/* Check-list documentale Button */}
                   <button
                     id={`btn-checklist-${company.id}`}
                     type="button"
                     onClick={() => onViewChecklist && onViewChecklist(company)}
                     className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#3C6E47] hover:bg-[#2F5637] active:bg-[#223E28] text-white transition shadow-2xs cursor-pointer truncate"
-                    title="Progetti dell'azienda e relativi documenti"
+                    title="Fascicolo e check-list documentale per questa azienda"
                   >
                     <ClipboardCheck className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Progetti</span>
+                    <span className="truncate">Check-list</span>
                   </button>
 
-                  {/* Dati anagrafici: ATECO, PEC, codice destinatario, sedi e contatti */}
+                  {/* Calcolo Dimensione d'Impresa Button */}
                   <button
-                    id={`btn-registry-${company.id}`}
+                    id={`btn-company-size-${company.id}`}
                     type="button"
-                    onClick={() => setRegistryCompany(company)}
-                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate"
-                    title="ATECO, PEC, codice destinatario, sedi e contatti dell'azienda"
+                    onClick={() => onViewCompanySize && onViewCompanySize(company)}
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] active:bg-[#0F1E33] text-white transition shadow-2xs cursor-pointer truncate"
+                    title="Visualizza o calcola la Dimensione d'Impresa (Racc. 2003/361/CE) per questa azienda"
                   >
-                    <IdCard className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">Dati anagrafici</span>
+                    <Ruler className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Calcolo Dimensione</span>
                   </button>
 
-                  {/* Dashboard Cliente: progetti e importi dell'azienda */}
-                  {onOpenDashboard && (
-                    <button
-                      type="button"
-                      onClick={() => onOpenDashboard(company)}
-                      className="col-span-2 inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-white hover:bg-[#F8F3EA] text-[#1F3A5F] border border-[#A6BFDC] transition shadow-2xs cursor-pointer truncate"
-                      title="Progetti e importi dell'azienda"
-                    >
-                      <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">Dashboard</span>
-                    </button>
-                  )}
+                  {/* Check List DNSH Button */}
+                  <button
+                    id={`btn-dnsh-${company.id}`}
+                    type="button"
+                    onClick={() => onViewDnsh && onViewDnsh(company)}
+                    className="inline-flex items-center justify-center gap-1 px-1.5 py-2 rounded-lg text-xs font-bold bg-[#3C6E47] hover:bg-[#2F5637] active:bg-[#223E28] text-white transition shadow-2xs cursor-pointer truncate"
+                    title="Check list DNSH (Do No Significant Harm) per questa azienda"
+                  >
+                    <Leaf className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      DNSH
+                      {(() => {
+                        const count = Object.keys(company.dnshAssessments || {}).length;
+                        return count > 0 ? ` (${count})` : '';
+                      })()}
+                    </span>
+                  </button>
                 </div>
               </div>
             );
           })}
         </div>
-      )}
-
-      {registryCompany && (
-        <CompanyRegistryModal
-          company={companies.find(c => c.id === registryCompany.id) || registryCompany}
-          currentUser={currentUser}
-          allUsers={allUsers}
-          onSave={updated => onUpdateCompany && onUpdateCompany(updated)}
-          onClose={() => setRegistryCompany(null)}
-        />
       )}
 
       {/* Modal Conferma Eliminazione Azienda */}
@@ -1026,63 +1360,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
         </div>
       )}
 
-      {/* Finestra dei consulenti dell'azienda (solo admin) */}
-      {techCompany && (
-        <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 animate-in fade-in duration-150">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden">
-            <div className="px-5 py-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-lg bg-[#EBF1F8] text-[#1F3A5F] flex items-center justify-center">
-                  <HardHat className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Tecnici dell'azienda</h3>
-                  <p className="text-[11px] text-slate-500 font-medium">
-                    {techCompany.companyName} &bull; <span className="font-mono">{techCompany.vatNumber}</span>
-                  </p>
-                </div>
-              </div>
-              <button type="button" onClick={() => setTechCompanyId(null)} className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer" aria-label="Chiudi">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-5 space-y-3">
-              <p className="text-xs text-slate-600">
-                Il tecnico assegnato vede l'azienda nel suo portfolio anche senza progetti. Dei progetti vede solo le fasi a cui è assegnato.
-              </p>
-              <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-72 overflow-y-auto">
-                {technicians.map(t => {
-                  const assigned = (techCompany.assignedTechnicianIds || []).includes(t.id);
-                  const fromProjects = (techCompany.documentChecklists || []).some(chk => (chk.assignedCollaboratorIds || []).includes(t.id));
-                  return (
-                    <label key={t.id} className="flex items-center justify-between gap-3 px-3 py-2.5 hover:bg-slate-50 cursor-pointer">
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <input
-                          type="checkbox"
-                          checked={assigned}
-                          disabled={techSaving !== null}
-                          onChange={() => toggleTechnician(techCompany, t.id)}
-                          className="w-4 h-4 accent-[#1F3A5F]"
-                        />
-                        <span className="min-w-0">
-                          <span className="block text-xs font-bold text-slate-900 truncate">{t.name || t.email}</span>
-                          <span className="block text-[11px] text-slate-400 font-mono truncate">{t.email}{fromProjects ? ' · la vede già da un progetto' : ''}</span>
-                        </span>
-                      </span>
-                      {techSaving === t.id && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F3A5F] shrink-0" />}
-                    </label>
-                  );
-                })}
-              </div>
-              {techError && <div className="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">{techError}</div>}
-            </div>
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">
-              <button type="button" onClick={() => setTechCompanyId(null)} className="px-4 py-2 rounded-lg text-xs font-bold bg-[#1F3A5F] hover:bg-[#162B47] text-white cursor-pointer">Fatto</button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Modal Gestione Accesso e Condivisione Collaboratori */}
       {sharingCompany && (
         <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-3 animate-in fade-in duration-150">
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-150">
@@ -1094,7 +1372,7 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 text-sm">
-                    Consulenti dell'azienda
+                    Accesso Collaboratori
                   </h3>
                   <p className="text-[11px] text-slate-500 font-medium">
                     {sharingCompany.companyName} &bull; <span className="font-mono">{sharingCompany.vatNumber}</span>
@@ -1116,39 +1394,64 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                 <ShieldCheck className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
                 <div>
                   <p className="font-medium">
-                    Assegna questa azienda ai consulenti: la vedono nel portfolio insieme ai suoi progetti.
+                    Concedi o revoca l'accesso a questa azienda ai collaboratori del tuo studio.
                   </p>
                   <p className="text-[11px] text-indigo-700/80 mt-0.5">
-                    Chi ha creato l'azienda la vede sempre. I tecnici si assegnano con "Tecnici" sulla card o dalle fasi dei progetti.
+                    I collaboratori selezionati potranno visualizzare la pratica, eseguire il calcolo De Minimis e predisporre le domande agevolative.
                   </p>
                 </div>
               </div>
 
-              {consultants.length > 0 && (
-                <div className="text-xs font-semibold text-slate-600 pt-1">
-                  Consulenti assegnati:{' '}
-                  <span className="text-indigo-600 font-bold">
-                    {(sharingCompany.assignedConsultantIds || []).filter(id => consultants.some(c => c.id === id)).length}
-                  </span>{' '}
-                  su {consultants.length}
+              {/* Batch Actions & Counter */}
+              {myCollaborators.length > 0 && (
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <div className="text-xs font-semibold text-slate-600">
+                    Collaboratori abilitati:{' '}
+                    <span className="text-indigo-600 font-bold">
+                      {((sharingCompany.sharedWithCollaboratorIds || []).filter(id => myCollaborators.some(c => c.id === id))).length}
+                    </span>{' '}
+                    su {myCollaborators.length}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleGrantAllAccess}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition cursor-pointer"
+                      title="Concedi accesso a tutti i collaboratori"
+                    >
+                      <UserPlus className="w-3 h-3" />
+                      <span>Concedi a Tutti</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleRevokeAllAccess}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition cursor-pointer"
+                      title="Revoca accesso a tutti i collaboratori"
+                    >
+                      <UserMinus className="w-3 h-3" />
+                      <span>Revoca a Tutti</span>
+                    </button>
+                  </div>
                 </div>
               )}
 
-              {/* Elenco dei consulenti */}
-              {consultants.length === 0 ? (
+              {/* Collaborators List */}
+              {myCollaborators.length === 0 ? (
                 <div className="p-6 text-center rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                   <Users className="w-8 h-8 text-slate-400 mx-auto" />
-                  <p className="text-xs font-semibold text-slate-700">Nessun consulente attivo</p>
+                  <p className="text-xs font-semibold text-slate-700">Nessun collaboratore registrato nello studio</p>
                   <p className="text-[11px] text-slate-500 max-w-xs mx-auto">
-                    Crea i consulenti dal pannello &quot;Utenti&quot; per potergli assegnare le aziende.
+                    Aggiungi dei collaboratori dal pannello &quot;Collaboratori&quot; per poter condividere le aziende del tuo portfolio.
                   </p>
                 </div>
               ) : (
                 <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
-                  {consultants.map(collab => {
-                    // Il creatore dell'azienda la vede comunque: non si può togliere.
-                    const isCreator = collab.id === sharingCompany.ownerId || collab.id === sharingCompany.addedByUserId;
-                    const hasAccess = isCreator || (sharingCompany.assignedConsultantIds || []).includes(collab.id);
+                  {myCollaborators.map(collab => {
+                    const hasAccess = Boolean(
+                      sharingCompany.sharedWithCollaboratorIds &&
+                      sharingCompany.sharedWithCollaboratorIds.includes(collab.id)
+                    );
 
                     return (
                       <div
@@ -1175,34 +1478,30 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
                           </div>
                         </div>
 
-                        {isCreator ? (
-                          <span className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">Ha creato l'azienda</span>
-                        ) : (
                         <button
                           type="button"
-                          onClick={() => handleToggleConsultant(collab.id)}
+                          onClick={() => handleToggleCollaboratorAccess(collab.id)}
                           className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
                             hasAccess
                               ? 'bg-emerald-600 text-white hover:bg-rose-600 shadow-2xs group'
                               : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 border border-slate-200'
                           }`}
-                          title={hasAccess ? "Clicca per togliere l'azienda al consulente" : "Clicca per assegnare l'azienda al consulente"}
+                          title={hasAccess ? 'Clicca per revocare la concessione' : 'Clicca per concedere l\'accesso'}
                         >
                           {hasAccess ? (
                             <>
                               <CheckCircle2 className="w-3.5 h-3.5 group-hover:hidden" />
                               <UserMinus className="w-3.5 h-3.5 hidden group-hover:inline" />
-                              <span className="group-hover:hidden">Assegnata</span>
-                              <span className="hidden group-hover:inline">Togli</span>
+                              <span className="group-hover:hidden">Accesso Concesso</span>
+                              <span className="hidden group-hover:inline">Revoca Accesso</span>
                             </>
                           ) : (
                             <>
                               <Plus className="w-3.5 h-3.5 text-slate-500" />
-                              <span>Assegna</span>
+                              <span>Concedi Accesso</span>
                             </>
                           )}
                         </button>
-                        )}
                       </div>
                     );
                   })}
@@ -1223,6 +1522,24 @@ export const CompaniesModule: React.FC<CompaniesModuleProps> = ({
           </div>
         </div>
       )}
+
+      {/* Modal Simulazioni SIMEST */}
+      <SimestSimulationsModal
+        company={selectedSimestCompany}
+        isOpen={Boolean(selectedSimestCompany)}
+        onClose={() => setSelectedSimestCompany(null)}
+        onViewSimulation={(comp, sim) => {
+          if (onViewSimestSimulation) {
+            onViewSimestSimulation(comp, sim);
+          }
+        }}
+        onNewSimulation={(comp) => {
+          if (onNewSimestSimulation) {
+            onNewSimestSimulation(comp);
+          }
+        }}
+        canCreateSimestSimulation={canCreateSimestSimulation}
+      />
     </div>
   );
 };

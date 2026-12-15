@@ -2,8 +2,11 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import {
   getAuth,
   signInWithEmailAndPassword,
-  sendPasswordResetEmail,
+  signInWithCustomToken,
+  createUserWithEmailAndPassword,
   signOut,
+  onAuthStateChanged,
+  updateProfile,
   User as FirebaseUser,
   Auth
 } from 'firebase/auth';
@@ -25,16 +28,11 @@ import {
   deleteDoc,
   deleteField,
   arrayRemove,
-  runTransaction,
-  orderBy,
-  Timestamp
+  runTransaction
 } from 'firebase/firestore';
-import { getStorage, ref as storageRef, uploadBytes, getDownloadURL, FirebaseStorage } from 'firebase/storage';
-import { AppUser, PdfBrandingData, ManagedCompany, ChecklistCustomTemplate, CompanyDocumentChecklist, ChecklistDocumentItem, DocumentAttachedFile, CompanyOperationLock, SavedSimestAnalysis, SimestVerificationInput, ProjectRecord, BandoRecord, BandoScheda, BandoPhaseKey, BandoTemplate, BandoProposal, BandoChange, ChecklistCustomTemplateItem, ContractRecord, ContractStatus, ContractEvent, CompanyMasterDocument, CompensationStatement, StatementItem, CompensationPlan, ToscanaInternazSimulation, ProjectUploadNotify } from './types';
-import type { LifecycleResult } from './utils/projectLifecycle';
-import { computeCompanyVisibleUserIds, computeChecklistVisibleUserIds, hasFullAccess, isStaff, readsEverything, companyConsultantIds, toChecklistRefs } from './utils/accessControl';
-import { describeChecklistChanges } from './utils/checklistActivity';
-import type { DashboardProjectRow } from './utils/clientDashboard';
+import { AppUser, ManagedCompany, CreditTransaction, ChecklistCustomTemplate, CompanyDocumentChecklist, ChecklistDocumentItem, DocumentAttachedFile, CompanyOperationLock, SavedSimestAnalysis, SimestVerificationInput, SavedDnshAssessment, DnshClientRequest, DnshAssessmentDraft } from './types';
+import { computeCompanyVisibleUserIds, computeChecklistVisibleUserIds, resolveTemplateStudioOwnerId } from './utils/accessControl';
+import appletConfig from '../firebase-applet-config.json';
 
 /**
  * Firestore rifiuta in blocco (l'intera scrittura, non solo il campo incriminato) qualunque
@@ -96,7 +94,7 @@ export interface FirestoreErrorInfo {
 
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null): never {
   const errorMessage = error instanceof Error ? error.message : String(error);
-  const isOffline = errorMessage.toLowerCase().includes('offline') ||
+  const isOffline = errorMessage.toLowerCase().includes('offline') || 
                     errorMessage.toLowerCase().includes('unavailable') ||
                     (error as any)?.code === 'unavailable';
 
@@ -126,18 +124,19 @@ export function handleFirestoreError(error: unknown, operationType: OperationTyp
   throw new Error(JSON.stringify(errInfo));
 }
 
-// Configurazione Firebase letta dalle variabili d'ambiente (.env)
+// Resolves Firebase configuration prioritizing environment variables, falling back to applet config
 const firebaseConfig = {
-  apiKey: (import.meta as any).env?.VITE_FIREBASE_API_KEY || '',
-  authDomain: (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN || '',
-  projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || '',
-  storageBucket: (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET || '',
-  messagingSenderId: (import.meta as any).env?.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
-  appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID || '',
+  apiKey: (import.meta as any).env?.VITE_FIREBASE_API_KEY || appletConfig.apiKey || '',
+  authDomain: (import.meta as any).env?.VITE_FIREBASE_AUTH_DOMAIN || appletConfig.authDomain || '',
+  projectId: (import.meta as any).env?.VITE_FIREBASE_PROJECT_ID || appletConfig.projectId || '',
+  storageBucket: (import.meta as any).env?.VITE_FIREBASE_STORAGE_BUCKET || appletConfig.storageBucket || '',
+  messagingSenderId: (import.meta as any).env?.VITE_FIREBASE_MESSAGING_SENDER_ID || appletConfig.messagingSenderId || '',
+  appId: (import.meta as any).env?.VITE_FIREBASE_APP_ID || appletConfig.appId || '',
 };
 
-export const firestoreDatabaseId: string =
-  (import.meta as any).env?.VITE_FIREBASE_FIRESTORE_DATABASE_ID ||
+export const firestoreDatabaseId: string = 
+  (import.meta as any).env?.VITE_FIREBASE_FIRESTORE_DATABASE_ID || 
+  appletConfig.firestoreDatabaseId || 
   '(default)';
 
 // Initialize Firebase App instance
@@ -150,289 +149,6 @@ export const auth: Auth = getAuth(app);
 export const db: Firestore = firestoreDatabaseId && firestoreDatabaseId !== '(default)'
   ? getFirestore(app, firestoreDatabaseId)
   : getFirestore(app);
-
-// Archivio file (Firebase Storage): documenti aziendali come la visura camerale.
-export const storage: FirebaseStorage = getStorage(app);
-
-/**
- * Carica un documento dell'azienda in Storage (companies/{id}/documents/{chiave}/...) e ne restituisce
- * il riferimento da salvare su Firestore. Le regole di Storage consentono il caricamento solo al
- * personale con accesso all'azienda.
- */
-export async function uploadCompanyDocumentFile(
-  companyId: string,
-  documentKey: string,
-  file: File,
-  uploadedBy: string
-): Promise<DocumentAttachedFile> {
-  const safeName = file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 120);
-  const storagePath = `companies/${companyId}/documents/${documentKey}/${Date.now()}_${safeName}`;
-  const fileRef = storageRef(storage, storagePath);
-  await uploadBytes(fileRef, file, { contentType: file.type || 'application/pdf' });
-  return {
-    name: file.name,
-    size: file.size,
-    type: file.type || 'application/pdf',
-    uploadedAt: new Date().toISOString(),
-    uploadedBy,
-    storagePath,
-    url: await getDownloadURL(fileRef),
-  };
-}
-
-/**
- * File di un documento di una fase (caricato dal personale o dal cliente) in Firebase Storage:
- * checklists/{fase}/{documento}/. Nel documento resta solo il riferimento (percorso e indirizzo).
- * Le regole di Storage lo consentono all'admin e a chi vede la fase (visibleToUserIds).
- */
-// ---------------------------------------------------------------------------------------------
-// Archiviazione dei documenti (vedi server.ts): i nuovi file vanno su Firebase Storage oppure su
-// un cloud collegato dall'amministratore (Google Drive, Dropbox), a seconda della destinazione attiva.
-// ---------------------------------------------------------------------------------------------
-
-export type StorageProviderName = 'google_drive' | 'dropbox';
-export type ActiveStorage = 'firebase' | StorageProviderName;
-export const STORAGE_PROVIDER_LABELS: Record<StorageProviderName, string> = { google_drive: 'Google Drive', dropbox: 'Dropbox' };
-
-export interface StorageProviderStatus {
-  configured: boolean;
-  connected: boolean;
-  revoked: boolean;
-  accountEmail?: string;
-  connectedAt?: string;
-  connectedByName?: string;
-}
-
-export interface StorageStatus {
-  activeProvider: ActiveStorage;
-  providers: Record<StorageProviderName, StorageProviderStatus>;
-}
-
-let storageStatusCache: { at: number; value: StorageStatus } | null = null;
-
-async function authedFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error('Sessione scaduta: accedi di nuovo per continuare.');
-  return fetch(path, { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${idToken}` } });
-}
-
-async function storageApi<T>(path: string, body: unknown): Promise<T> {
-  const res = await authedFetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.success) throw new Error(data?.error || `Operazione non riuscita (HTTP ${res.status}).`);
-  return data as T;
-}
-
-const emptyProviderStatus = (): StorageProviderStatus => ({ configured: false, connected: false, revoked: false });
-
-export async function getStorageStatus(force = false): Promise<StorageStatus> {
-  if (!force && storageStatusCache && Date.now() - storageStatusCache.at < 60_000) return storageStatusCache.value;
-  const res = await authedFetch('/api/storage/status');
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.success) throw new Error(data?.error || "Stato dell'archiviazione non disponibile.");
-  const value: StorageStatus = {
-    activeProvider: data.activeProvider === 'google_drive' || data.activeProvider === 'dropbox' ? data.activeProvider : 'firebase',
-    providers: {
-      google_drive: { ...emptyProviderStatus(), ...(data.providers?.google_drive || {}) },
-      dropbox: { ...emptyProviderStatus(), ...(data.providers?.dropbox || {}) },
-    },
-  };
-  storageStatusCache = { at: Date.now(), value };
-  return value;
-}
-
-/** Indirizzo della pagina di consenso del servizio per collegare l'account (solo admin). */
-export async function startStorageConnection(provider: StorageProviderName): Promise<string> {
-  const slug = provider === 'dropbox' ? 'dropbox' : 'google';
-  return (await storageApi<{ url: string }>(`/api/storage/${slug}/connect`, {})).url;
-}
-
-export async function disconnectStorage(provider: StorageProviderName): Promise<void> {
-  await storageApi('/api/storage/disconnect', { provider });
-  storageStatusCache = null;
-}
-
-/** Sceglie dove vanno i nuovi file: Firebase Storage oppure un cloud già collegato (solo admin). */
-export async function setActiveStorage(provider: ActiveStorage): Promise<void> {
-  await storageApi('/api/storage/active', { provider });
-  storageStatusCache = null;
-}
-
-/** Riallinea le condivisioni delle cartelle su Google Drive: di alcune fasi o (solo admin) di tutte. */
-export async function syncStorageAccess(params: { checklistIds?: string[]; all?: boolean }): Promise<{ folders?: number; added?: number; removed?: number; skipped?: boolean }> {
-  return storageApi('/api/storage/sync-access', params);
-}
-
-/**
- * Crea la cartella della fase appena creata sul cloud attivo (su Google Drive già condivisa). La
- * fase si salva in modo asincrono: se il server non la trova ancora, riprova qualche volta.
- * Un errore non blocca nulla.
- */
-export async function initChecklistStorageFolder(checklistId: string): Promise<void> {
-  const status = await getStorageStatus().catch(() => null);
-  if (!status || status.activeProvider === 'firebase' || !status.providers[status.activeProvider]?.connected) return;
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await new Promise(r => setTimeout(r, 1500 * (attempt + 1)));
-    try {
-      await storageApi('/api/storage/checklist-init', { checklistId });
-      return;
-    } catch (err: any) {
-      if (!/non trovato/i.test(err?.message || '') || attempt === 3) {
-        console.warn('Cartella della fase non creata', err);
-        return;
-      }
-    }
-  }
-}
-
-/** Riallinea la condivisione delle cartelle di alcune fasi dopo che sono state salvate. */
-export function syncStorageAccessLater(checklistIds: string[], delayMs = 2500): void {
-  if (checklistIds.length === 0) return;
-  setTimeout(() => {
-    getStorageStatus()
-      .then(s => (s.providers.google_drive.connected ? syncStorageAccess({ checklistIds }) : undefined))
-      .catch(err => console.warn('Condivisioni non riallineate', err));
-  }, delayMs);
-}
-
-/** Apre un file caricato: dal cloud (tramite il server), da Storage (url) o incorporato (dataUrl). */
-export async function openAttachedFile(file: DocumentAttachedFile, context: { checklistId?: string; companyId?: string }): Promise<void> {
-  if (file.provider && file.externalId) {
-    // La finestra si apre subito (dentro il clic), altrimenti il browser la blocca dopo l'attesa.
-    const win = window.open('', '_blank');
-    try {
-      const params = new URLSearchParams({ provider: file.provider, fileId: file.externalId });
-      const checklistId = context.checklistId || file.externalChecklistId;
-      if (checklistId) params.set('checklistId', checklistId);
-      if (context.companyId) params.set('companyId', context.companyId);
-      const res = await authedFetch(`/api/storage/file?${params.toString()}`);
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data?.error || `Download non riuscito (HTTP ${res.status}).`);
-      }
-      const url = URL.createObjectURL(await res.blob());
-      if (win) {
-        win.location.href = url;
-      } else {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = file.name;
-        a.click();
-      }
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch (err) {
-      win?.close();
-      throw err;
-    }
-    return;
-  }
-  if (file.url) {
-    window.open(file.url, '_blank', 'noopener,noreferrer');
-  } else if (file.dataUrl) {
-    const a = document.createElement('a');
-    a.href = file.dataUrl;
-    a.download = file.name;
-    a.click();
-  } else {
-    throw new Error(`Il file "${file.name}" non è disponibile.`);
-  }
-}
-
-/**
- * File di un documento di una fase: sul cloud attivo se l'amministratore ne ha scelto uno,
- * altrimenti su Firebase Storage. Se il cloud attivo è collegato ma l'accesso è stato revocato il
- * caricamento si ferma (nessun ripiego silenzioso su Storage).
- */
-export async function uploadChecklistFile(checklistId: string, itemId: string, file: File, uploadedBy: string, isP7m = false): Promise<DocumentAttachedFile> {
-  const status = await getStorageStatus().catch(() => null);
-  const active = status && status.activeProvider !== 'firebase' ? status.activeProvider : null;
-  const provider = active ? status!.providers[active] : null;
-  if (active && provider?.revoked) {
-    throw new Error(`L'accesso di AgevolyDoc a ${STORAGE_PROVIDER_LABELS[active]} è stato revocato: l'amministratore deve ricollegarlo.`);
-  }
-  if (active && provider?.connected) {
-    const type = file.type || (isP7m ? 'application/pkcs7-mime' : 'application/octet-stream');
-    const params = new URLSearchParams({ checklistId, itemId, name: file.name, type });
-    const res = await authedFetch(`/api/storage/upload?${params.toString()}`, { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data?.success || !data.file) throw new Error(data?.error || `Caricamento non riuscito (HTTP ${res.status}).`);
-    return { ...data.file, uploadedBy, ...(isP7m ? { isP7m: true } : {}) } as DocumentAttachedFile;
-  }
-  return uploadChecklistFileToStorage(checklistId, itemId, file, uploadedBy, isP7m);
-}
-
-async function uploadChecklistFileToStorage(checklistId: string, itemId: string, file: File, uploadedBy: string, isP7m = false): Promise<DocumentAttachedFile> {
-  const safeName = file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 120);
-  const storagePath = `checklists/${checklistId}/${itemId.replace(/[^\w-]+/g, '_')}/${Date.now()}_${safeName}`;
-  const fileRef = storageRef(storage, storagePath);
-  const type = file.type || (isP7m ? 'application/pkcs7-mime' : 'application/octet-stream');
-  await uploadBytes(fileRef, file, { contentType: type });
-  return {
-    name: file.name,
-    size: file.size,
-    type,
-    uploadedAt: new Date().toISOString(),
-    uploadedBy,
-    storagePath,
-    url: await getDownloadURL(fileRef),
-    ...(isP7m ? { isP7m: true } : {}),
-  };
-}
-
-/**
- * Un file "caricato" con un indirizzo blob: non è mai stato salvato (ne esisteva solo un
- * riferimento temporaneo nel browser di chi l'ha caricato): va caricato di nuovo.
- */
-export const isLostFile = (file?: DocumentAttachedFile | null) =>
-  Boolean(file && !file.url && !file.externalId && (!file.dataUrl || file.dataUrl.startsWith('blob:')));
-
-/**
- * Mette un documento societario appena caricato (es. la visura) nelle fasi APERTE dei progetti
- * dell'azienda in cui quel documento è ancora vuoto (o ha un file mai salvato): stato "Da verificare", con la scadenza. Non
- * sostituisce file già presenti e non tocca le fasi chiuse. Restituisce quante fasi ha aggiornato.
- */
-export async function attachMasterDocumentToOpenChecklists(
-  company: ManagedCompany,
-  documentKey: string,
-  file: DocumentAttachedFile,
-  expiryDate: string | undefined,
-  currentUser: AppUser,
-  allUsers: AppUser[]
-): Promise<number> {
-  const rawVats = [company.vatNumber, company.applicant?.vatNumber].filter(Boolean) as string[];
-  const vats = Array.from(new Set(rawVats.flatMap(v => [v, v.trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '')]))).filter(Boolean);
-  if (vats.length === 0) return 0;
-  // I tecnici possono leggere solo le fasi a cui sono assegnati: la ricerca va filtrata di conseguenza.
-  const q = readsEverything(currentUser)
-    ? query(collection(db, 'checklists'), where('companyVat', 'in', vats.slice(0, 10)))
-    : query(collection(db, 'checklists'), where('companyVat', 'in', vats.slice(0, 10)), where('visibleToUserIds', 'array-contains', currentUser.id));
-  const snap = await getDocs(q);
-  const now = new Date().toISOString();
-  let updated = 0;
-  for (const d of snap.docs) {
-    const chk = d.data() as CompanyDocumentChecklist & { _deleted?: boolean };
-    if (chk._deleted || chk.status === 'chiusa') continue;
-    // Solo documenti vuoti o con un file mai salvato: un file presente (verificato o no) non si
-    // sostituisce mai, così i progetti già avviati restano come sono.
-    const idx = (chk.items || []).findIndex(i => i.key === documentKey && (
-      (!i.uploadedFile && i.status === 'da_compilare') || (!!i.uploadedFile && isLostFile(i.uploadedFile))));
-    if (idx < 0) continue;
-    const items = chk.items.map((item, i) => (i !== idx ? item : {
-      ...item,
-      uploadedFile: file,
-      status: 'da_verificare' as const,
-      // La scadenza è quella del file nuovo (nessuna = nessuna): mai quella del file precedente.
-      expiryDate,
-      isMasterCompanyDoc: true,
-      isVerifiedByConsultant: false,
-      notes: item.notes || 'Documento societario caricato nei dati anagrafici dell\'azienda (da verificare)',
-      updatedAt: now,
-    }));
-    await saveChecklistToFirestore({ ...chk, items, updatedAt: now }, allUsers, currentUser);
-    updated++;
-  }
-  return updated;
-}
 
 // Connection test on boot
 export async function testConnection(): Promise<void> {
@@ -625,6 +341,324 @@ export function validateEmailFormat(email: string): { isValid: boolean; cleaned:
 }
 
 /**
+ * Check whether a VAT number is already registered in local state or Firestore registered_vats index.
+ * If the VAT belongs to the current user (same UID or same email), it returns isOwnVat: true and exists: false.
+ */
+export async function checkVatExists(
+  vatNumber: string, 
+  localUsers?: AppUser[],
+  currentUserId?: string,
+  currentUserEmail?: string
+): Promise<{ exists: boolean; message?: string; isOwnVat?: boolean; existingData?: any }> {
+  const { cleanedVat, isValid, error } = validateVatNumber(vatNumber);
+  if (!isValid) {
+    return { exists: false, message: error };
+  }
+
+  const cleanCurrentEmail = (currentUserEmail || '').trim().toLowerCase();
+  const isAdminUser = cleanCurrentEmail === 'c.gabriele@gmail.com' || currentUserId === 'user_admin_gabriele';
+
+  // Master Admin is never blocked by duplicate VAT
+  if (isAdminUser) {
+    return { exists: false, isOwnVat: true };
+  }
+
+  // 1. Check in local users state (only consultants, avoid false positive collisions with company VATs)
+  if (localUsers && localUsers.length > 0) {
+    const duplicate = localUsers.find(u => 
+      u.role === 'consulente' &&
+      Boolean(u.partitaIva && u.partitaIva.replace(/\s+/g, '').toUpperCase() === cleanedVat)
+    );
+    if (duplicate) {
+      const dupEmail = (duplicate.email || '').trim().toLowerCase();
+      const isSame = 
+        (currentUserId && duplicate.id === currentUserId) ||
+        (cleanCurrentEmail && dupEmail && dupEmail === cleanCurrentEmail);
+      if (isSame) {
+        return { exists: false, isOwnVat: true, existingData: duplicate };
+      }
+      return {
+        exists: true,
+        isOwnVat: false,
+        message: `La Partita IVA ${cleanedVat} risulta già registrata nella piattaforma (associata a ${duplicate.name || duplicate.email}).`,
+        existingData: duplicate
+      };
+    }
+  }
+
+  // 2. Check in Firestore registered_vats index with strict timeout guard
+  try {
+    const vatDocRef = doc(db, 'registered_vats', cleanedVat);
+    const snap = await Promise.race([
+      getDoc(vatDocRef),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500))
+    ]);
+    if (snap && snap.exists()) {
+      const vatData = snap.data();
+      const vatEmail = (vatData.userEmail || vatData.email || '').trim().toLowerCase();
+      const isSame = 
+        (currentUserId && (vatData.userId === currentUserId || vatData.uid === currentUserId)) ||
+        (cleanCurrentEmail && vatEmail && vatEmail === cleanCurrentEmail);
+      
+      if (isSame) {
+        return { exists: false, isOwnVat: true, existingData: vatData };
+      }
+
+      return {
+        exists: true,
+        isOwnVat: false,
+        message: `La Partita IVA ${cleanedVat} risulta già registrata nella piattaforma (associata all'account di ${vatData.userName || vatEmail || 'un altro studio'}).`,
+        existingData: vatData
+      };
+    }
+  } catch (err) {
+    console.warn('Firestore registered_vats check warning:', err);
+  }
+
+  return { exists: false };
+}
+
+/**
+ * Provisions a real Firebase Auth account (same uid as the Firestore users/{uid} document) for a
+ * collaboratore/client created on someone else's behalf, via server.ts's
+ * POST /api/auth/provision-managed-account. Without this, an invited collaborator/client can only
+ * ever "log in" through the local-array-matching fallback in LoginPage.tsx, which only works from
+ * a browser that already has their account cached (e.g. the inviting admin/consultant's own
+ * session) — a genuinely fresh session (their own device, or an incognito window) gets "Nessun
+ * account trovato". Call this right after writing the new user's Firestore document, passing the
+ * SAME id as `uid` so it lines up with how Firestore security rules resolve `request.auth.uid`
+ * against `users/{uid}` elsewhere in the app. Best-effort: throws only on a genuine failure the
+ * caller should surface (e.g. so credits can be refunded); network/transient issues are still
+ * thrown, but the caller decides how to react — this function does not silently swallow errors,
+ * unlike most other Firestore sync calls in this file, because an account that never gets
+ * provisioned is unable to log in at all, not just unsynced across devices.
+ */
+export async function provisionManagedAccount(params: {
+  uid: string;
+  email: string;
+  password: string;
+  name?: string;
+  role?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    const res = await fetch('/api/auth/provision-managed-account', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
+      },
+      body: JSON.stringify(params)
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      return { success: false, error: data?.error || `Errore HTTP ${res.status}` };
+    }
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Errore di rete durante la creazione dell\'account.' };
+  }
+}
+
+/**
+ * Da chiamare subito dopo un login riuscito con la password Firebase Auth "vera": invalida
+ * un'eventuale password provvisoria pendente per la stessa email, generata da un invito a un
+ * profilo diverso (altro consulente) mai utilizzato. Best-effort: un suo fallimento non deve mai
+ * bloccare il login già avvenuto.
+ */
+export async function clearPendingTemporaryPassword(): Promise<void> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) return;
+    await fetch('/api/auth/clear-temp-password', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${idToken}` }
+    });
+  } catch {
+    // Non critico: la password provvisoria, se non usata, scade comunque da sola entro 24h.
+  }
+}
+
+export interface SimestCircularChange {
+  measureId: string;
+  title: string;
+  url: string;
+  lastChangedAt: string;
+}
+
+export async function getUnacknowledgedSimestCircularChanges(): Promise<SimestCircularChange[]> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) return [];
+    const res = await fetch('/api/simest/circular-changes', {
+      headers: { Authorization: `Bearer ${idToken}` }
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) return [];
+    return data.changes || [];
+  } catch {
+    return [];
+  }
+}
+
+export async function acknowledgeSimestCircularChanges(measureIds: string[]): Promise<boolean> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) return false;
+    const res = await fetch('/api/simest/acknowledge-circular-changes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`
+      },
+      body: JSON.stringify({ measureIds })
+    });
+    const data = await res.json();
+    return res.ok && data.success;
+  } catch {
+    return false;
+  }
+}
+
+export async function triggerSimestCircularCheck(): Promise<{ success: boolean; error?: string }> {
+  try {
+    const idToken = await auth.currentUser?.getIdToken();
+    if (!idToken) return { success: false, error: 'Sessione non valida: effettua di nuovo il login.' };
+    const res = await fetch('/api/simest/check-circulars', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${idToken}` }
+    });
+    const data = await res.json();
+    if (!res.ok || !data.success) {
+      return { success: false, error: data?.error || `Errore HTTP ${res.status}` };
+    }
+    return { success: true };
+  } catch (err: any) {
+    return { success: false, error: err?.message || 'Errore di rete durante la verifica delle circolari.' };
+  }
+}
+
+/**
+ * Look up a registered VAT record in Firestore registered_vats index by email or userId
+ */
+export async function getRegisteredVatByEmailOrUid(
+  email?: string | null,
+  userId?: string | null
+): Promise<{ vatNumber: string; userName?: string; userEmail?: string; userId?: string; registeredAt?: string } | null> {
+  const cleanEmail = (email || '').trim().toLowerCase();
+  if (!cleanEmail && !userId) return null;
+
+  try {
+    // 1. If cleanEmail is provided, query registered_vats by userEmail or email
+    if (cleanEmail) {
+      const q = query(
+        collection(db, 'registered_vats'),
+        where('userEmail', '==', cleanEmail),
+        limit(1)
+      );
+      const snap = await Promise.race([
+        getDocs(q),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500))
+      ]);
+      if (snap && !snap.empty) {
+        const d = snap.docs[0].data();
+        if (d && d.vatNumber) {
+          return {
+            vatNumber: d.vatNumber,
+            userName: d.userName,
+            userEmail: d.userEmail || d.email,
+            userId: d.userId,
+            registeredAt: d.registeredAt
+          };
+        }
+      }
+
+      // Fallback query by 'email' field in registered_vats
+      try {
+        const qEmail = query(
+          collection(db, 'registered_vats'),
+          where('email', '==', cleanEmail),
+          limit(1)
+        );
+        const snapEmail = await Promise.race([
+          getDocs(qEmail),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000))
+        ]);
+        if (snapEmail && !snapEmail.empty) {
+          const d = snapEmail.docs[0].data();
+          if (d && d.vatNumber) {
+            return {
+              vatNumber: d.vatNumber,
+              userName: d.userName,
+              userEmail: d.userEmail || d.email,
+              userId: d.userId,
+              registeredAt: d.registeredAt
+            };
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+
+      // Also check if any existing user doc in 'users' has this email and a partitaIva
+      try {
+        const qUsers = query(
+          collection(db, 'users'),
+          where('email', '==', cleanEmail),
+          limit(1)
+        );
+        const snapUsers = await Promise.race([
+          getDocs(qUsers),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000))
+        ]);
+        if (snapUsers && !snapUsers.empty) {
+          const u = snapUsers.docs[0].data();
+          if (u && u.partitaIva) {
+            return {
+              vatNumber: u.partitaIva,
+              userName: u.name,
+              userEmail: u.email,
+              userId: u.id,
+              registeredAt: u.b2bVerifiedAt || u.createdAt
+            };
+          }
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    // 2. If userId is provided, query registered_vats by userId
+    if (userId) {
+      const qUser = query(
+        collection(db, 'registered_vats'),
+        where('userId', '==', userId),
+        limit(1)
+      );
+      const snapUser = await Promise.race([
+        getDocs(qUser),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500))
+      ]);
+      if (snapUser && !snapUser.empty) {
+        const d = snapUser.docs[0].data();
+        if (d && d.vatNumber) {
+          return {
+            vatNumber: d.vatNumber,
+            userName: d.userName,
+            userEmail: d.userEmail || d.email,
+            userId: d.userId,
+            registeredAt: d.registeredAt
+          };
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('getRegisteredVatByEmailOrUid warning:', err);
+  }
+  return null;
+}
+
+/**
  * Sign in with email and password using Firebase Authentication
  */
 export async function loginWithEmail(email: string, password: string): Promise<FirebaseUser> {
@@ -632,81 +666,239 @@ export async function loginWithEmail(email: string, password: string): Promise<F
   return credential.user;
 }
 
-// ==================== ACCOUNT UTENTE (via server) ====================
-//
-// Gli account non si registrano da soli: li crea il personale autorizzato tramite il server, che
-// crea l'utente Firebase Auth, scrive il profilo users/{uid} con il ruolo e invia all'utente un
-// link per impostare la propria password. Nessuna password passa mai dal browser di chi crea.
+/**
+ * Register a new user with email, password, and custom role in Firebase Authentication + Firestore.
+ * Self-registration is strictly reserved for 'consulente'.
+ */
+export async function registerWithEmail(
+  email: string, 
+  password: string, 
+  name: string, 
+  partitaIva: string,
+  extraData: Partial<AppUser> = {}
+): Promise<{ firebaseUser: FirebaseUser; appUser: AppUser }> {
+  const cleanEmail = email.trim().toLowerCase();
+  const cleanedVat = (partitaIva || '').replace(/\s+/g, '').toUpperCase();
+  
+  let firebaseUser: any = null;
 
-async function callUsersApi<T>(path: string, body: unknown): Promise<T> {
-  const idToken = await auth.currentUser?.getIdToken();
-  if (!idToken) throw new Error('Sessione scaduta: accedi di nuovo per continuare.');
-  const res = await fetch(path, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok || !data?.success) {
-    throw new Error(data?.error || `Operazione non riuscita (HTTP ${res.status}).`);
+  try {
+    const credential = await createUserWithEmailAndPassword(auth, cleanEmail, password);
+    firebaseUser = credential.user;
+    if (name) {
+      try {
+        await updateProfile(firebaseUser, { displayName: name });
+      } catch (e) {
+        console.warn('Update profile displayName warning:', e);
+      }
+    }
+  } catch (authErr: any) {
+    console.warn('createUserWithEmailAndPassword notice in registerWithEmail:', authErr?.code, authErr?.message);
+
+    // If the email already exists in Firebase Auth (e.g. from previous tests or pre-provisioned accounts)
+    if (authErr?.code === 'auth/email-already-in-use') {
+      try {
+        const signInCred = await signInWithEmailAndPassword(auth, cleanEmail, password);
+        firebaseUser = signInCred.user;
+        if (name && !firebaseUser.displayName) {
+          updateProfile(firebaseUser, { displayName: name }).catch(() => {});
+        }
+      } catch (signInErr: any) {
+        console.log('SignIn fallback after email-already-in-use:', signInErr?.code);
+        // Ensure new user gets their OWN unique UID and NEVER borrows auth.currentUser if that was a different user
+        const isSameUser = auth.currentUser?.email?.toLowerCase() === cleanEmail;
+        firebaseUser = {
+          uid: (isSameUser && auth.currentUser?.uid) ? auth.currentUser.uid : `user_cons_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          email: cleanEmail,
+          displayName: name
+        };
+      }
+    } else if (authErr?.code === 'auth/operation-not-allowed') {
+      const isSameUser = auth.currentUser?.email?.toLowerCase() === cleanEmail;
+      firebaseUser = {
+        uid: (isSameUser && auth.currentUser?.uid) ? auth.currentUser.uid : `user_cons_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        email: cleanEmail,
+        displayName: name
+      };
+    } else {
+      throw authErr;
+    }
   }
-  return data as T;
-}
 
-export interface CreateManagedUserParams {
-  email: string;
-  name: string;
-  role: AppUser['role'];
-  assignedCompanyVat?: string;
-  assignedCompanyName?: string;
-  /** Check-list a cui il nuovo cliente ha accesso fin da subito. */
-  assignedChecklistIds?: string[];
-  /** Contesto mostrato nell'email di invito (es. la check-list o il calcolo richiesto). */
-  inviteContext?: string;
-  /** false per non inviare l'email (il link resta disponibile nella risposta). Default true. */
-  sendEmail?: boolean;
-  phone?: string;
-  /** Solo personale: dipendente sì/no. */
-  isEmployee?: boolean;
-}
+  // Create persistent AppUser record in Firestore (always 'consulente')
+  const newAppUser: AppUser = {
+    id: firebaseUser.uid,
+    email: cleanEmail,
+    name: name || cleanEmail.split('@')[0],
+    role: 'consulente',
+    partitaIva: cleanedVat,
+    password: password, // Retained in session
+    mustChangePassword: false,
+    status: 'attivo',
+    credits: 500, // Initial onboarding credit gift (500 credits by default)
+    createdAt: new Date().toISOString(),
+    lastLoginAt: new Date().toISOString(),
+    ...extraData
+  };
 
-export interface CreateManagedUserResult {
-  user: AppUser;
-  /** true se esisteva già un cliente con questa email ed è stato riutilizzato. */
-  existing: boolean;
-  /** Cliente esistente: true se l'azienda dell'invito è stata aggiunta alle sue. */
-  companyAdded?: boolean;
-  emailSent: boolean;
-  /** Link per impostare la password, restituito solo se l'email non è partita. */
-  accessLink?: string;
-}
+  // Register credentials on server-side password registry so future logins & password verification work seamlessly
+  try {
+    const idToken = firebaseUser?.getIdToken ? await firebaseUser.getIdToken() : await auth.currentUser?.getIdToken();
+    await fetch('/api/auth/register-user', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(idToken ? { Authorization: `Bearer ${idToken}` } : {})
+      },
+      body: JSON.stringify({
+        email: cleanEmail,
+        password: password,
+        name: newAppUser.name,
+        role: 'consulente',
+        partitaIva: cleanedVat,
+        userId: newAppUser.id
+      })
+    });
+  } catch (regApiErr) {
+    console.warn('Note registering user credentials on server API:', regApiErr);
+  }
 
-export async function createManagedUser(params: CreateManagedUserParams): Promise<CreateManagedUserResult> {
-  return callUsersApi<CreateManagedUserResult>('/api/users/create', params);
+  // Save to LocalStorage immediately so client state is immediately populated
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const stored = localStorage.getItem('fa_suite_users_v1');
+      const list: AppUser[] = stored ? JSON.parse(stored) : [];
+      // Filtra solo per id, MAI per email: la stessa email può avere altre "personas" (un
+      // profilo collaboratore o cliente per un altro consulente) che vanno preservate, non
+      // cancellate silenziosamente perché ci si è appena registrati come consulente.
+      const updatedList = [newAppUser, ...list.filter(u => u.id !== newAppUser.id)];
+      localStorage.setItem('fa_suite_users_v1', JSON.stringify(updatedList));
+      window.dispatchEvent(new CustomEvent('fa_users_updated', { detail: newAppUser }));
+    }
+  } catch (lsErr) {
+    console.warn('Note saving new user to localStorage:', lsErr);
+  }
+
+  // Save to Firestore with timeout guard to prevent UI blocking
+  try {
+    await Promise.race([
+      saveUserToFirestore(newAppUser),
+      new Promise((resolve) => setTimeout(resolve, 3000))
+    ]);
+  } catch (err) {
+    console.warn('saveUserToFirestore notice in registerWithEmail:', err);
+  }
+
+  // Record initial welcome credit transaction (+500 credits)
+  try {
+    const welcomeTx: CreditTransaction = {
+      id: `tx_welcome_${firebaseUser.uid}_${Date.now()}`,
+      consultantId: firebaseUser.uid,
+      consultantName: newAppUser.name,
+      performedByUserId: firebaseUser.uid,
+      performedByUserName: newAppUser.name,
+      performedByUserRole: 'consulente',
+      isCollaborator: false,
+      operation: 'bonus_benvenuto_registrazione',
+      operationLabel: 'Bonus Benvenuto Nuova Registrazione (+500 Crediti)',
+      creditsCost: 0,
+      remainingCredits: 500,
+      date: new Date().toISOString(),
+      notes: 'Accredito automatico di default di 500 crediti per la nuova registrazione dello Studio',
+    };
+
+    saveCreditTransactionToFirestore(welcomeTx).catch(err => {
+      console.warn('Welcome credit transaction save to Firestore warning:', err);
+    });
+
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = localStorage.getItem('agevoly_credit_transactions_v1');
+      const list = raw ? JSON.parse(raw) : [];
+      list.unshift(welcomeTx);
+      localStorage.setItem('agevoly_credit_transactions_v1', JSON.stringify(list));
+    }
+  } catch (e) {
+    console.warn('Welcome credit recording warning:', e);
+  }
+
+  // Register in the unique registered_vats registry
+  if (cleanedVat) {
+    saveRegisteredVatToFirestore(cleanedVat, firebaseUser.uid, cleanEmail, name).catch(e => console.warn(e));
+  }
+
+  return { firebaseUser, appUser: newAppUser };
 }
 
 /**
- * Link per impostare la password: con send (predefinito) lo invia di nuovo per email; senza, lo crea
- * soltanto e lo restituisce perché chi lo chiede lo inoltri a mano ("Copia link di accesso").
+ * Register a VAT number into the unique registered_vats index in Firestore
  */
-export async function resendAccessLink(userId: string, send = true): Promise<{ emailSent: boolean; accessLink?: string }> {
-  return callUsersApi('/api/users/access-link', { userId, send });
+export async function saveRegisteredVatToFirestore(
+  vatNumber: string,
+  userId: string,
+  userEmail: string,
+  userName?: string
+): Promise<void> {
+  const { cleanedVat, isValid } = validateVatNumber(vatNumber);
+  if (!isValid || !cleanedVat) return;
+  try {
+    const vatDocRef = doc(db, 'registered_vats', cleanedVat);
+    await Promise.race([
+      setDoc(vatDocRef, {
+        vatNumber: cleanedVat,
+        userId,
+        userEmail: (userEmail || '').trim().toLowerCase(),
+        userName: userName || '',
+        registeredAt: new Date().toISOString(),
+        role: 'consulente'
+      }, { merge: true }),
+      new Promise((resolve) => setTimeout(resolve, 3000))
+    ]);
+  } catch (e) {
+    console.warn('Error saving to registered_vats:', e);
+  }
 }
 
-/** Elimina definitivamente account di accesso e profilo (riservato agli amministratori). */
-export async function deleteManagedUser(userId: string): Promise<void> {
-  await callUsersApi('/api/users/delete', { userId });
-}
+/**
+ * Match a FirebaseUser to an AppUser (ensuring administrator privileges and ID mapping)
+ */
+export function resolveAppUserFromFirebaseUser(
+  firebaseUser: FirebaseUser, 
+  existingUsers: AppUser[]
+): AppUser {
+  const userEmail = (firebaseUser.email || '').trim().toLowerCase();
 
-/** True se in AgevolyDoc c'è già un'azienda con questa P.IVA, anche non visibile a chi chiede. */
-export async function companyVatExists(vat: string): Promise<boolean> {
-  const data = await callUsersApi<{ exists: boolean }>('/api/companies/vat-exists', { vat });
-  return Boolean(data.exists);
-}
+  // 1. Try to find existing matching user in local state by exact email or UID
+  const existing = existingUsers.find(u => 
+    u.id === firebaseUser.uid ||
+    u.email.toLowerCase() === userEmail
+  );
 
-/** Email di Firebase per reimpostare la password dimenticata. */
-export async function requestPasswordReset(email: string): Promise<void> {
-  await sendPasswordResetEmail(auth, email.trim().toLowerCase());
+  const now = new Date().toISOString();
+
+  if (existing) {
+    return {
+      ...existing,
+      email: userEmail || existing.email,
+      name: existing.name || firebaseUser.displayName || existing.name,
+      role: existing.role || 'consulente',
+      mustChangePassword: false,
+      lastLoginAt: now,
+    };
+  }
+
+  // 2. New user profile: default to consulente
+  return {
+    id: firebaseUser.uid,
+    email: userEmail,
+    name: firebaseUser.displayName || (userEmail.split('@')[0] || 'Utente'),
+    role: 'consulente',
+    isB2BVerified: false,
+    password: '••••••••',
+    mustChangePassword: false,
+    status: 'attivo',
+    createdAt: now,
+    lastLoginAt: now,
+  };
 }
 
 /**
@@ -733,9 +925,14 @@ export async function saveUserToFirestore(user: AppUser): Promise<void> {
       ...stripUndefinedDeep(user),
       updatedAt: serverTimestamp()
     };
-    // Le password vivono solo in Firebase Auth: non vanno mai scritte nel profilo.
-    delete dataToSave.password;
-    delete dataToSave.initialPassword;
+    // The real password is never persisted to Firestore (broadcast to every authenticated
+    // session via subscribeToUsers). The hashed server-side registry is the source of truth
+    // for authentication; only a placeholder is stored here for display purposes.
+    if (user.password) {
+      dataToSave.password = '••••••••';
+    } else {
+      delete dataToSave.password;
+    }
     await Promise.race([
       setDoc(userRef, dataToSave, { merge: true }),
       new Promise((resolve) => setTimeout(resolve, 3000))
@@ -754,10 +951,12 @@ export async function getUserFromFirestore(userId: string): Promise<AppUser | nu
   }
   const path = `users/${userId}`;
   try {
-    // Nessun timeout: un profilo "non trovato" per lentezza di rete verrebbe scambiato per un
-    // account non abilitato e l'utente sarebbe disconnesso.
-    const snap = await getDoc(doc(db, 'users', userId));
-    if (snap.exists()) {
+    const userRef = doc(db, 'users', userId);
+    const snap = await Promise.race([
+      getDoc(userRef),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 2500))
+    ]);
+    if (snap && snap.exists()) {
       return snap.data() as AppUser;
     }
     return null;
@@ -772,14 +971,152 @@ export async function getUserFromFirestore(userId: string): Promise<AppUser | nu
 }
 
 /**
+ * Trova tutti i profili (documenti users/) associati a un'email, anche presso consulenti del
+ * tutto scollegati tra loro: la stessa persona può avere un profilo collaboratore/cliente presso
+ * più consulenti, oltre a un eventuale account consulente proprio. Le regole Firestore permettono
+ * questa query solo per la PROPRIA email autenticata (vedi firestore.rules, match /users/), quindi
+ * non espone mai i profili di qualcun altro. Usato dal login per mostrare il selettore di profilo.
+ */
+export async function getAllPersonasByEmail(email: string): Promise<AppUser[]> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !auth.currentUser) return [];
+  const path = 'users';
+  try {
+    const q = query(collection(db, path), where('email', '==', cleanEmail));
+    const snap = await getDocs(q);
+    return snap.docs.map(d => d.data() as AppUser);
+  } catch (err: any) {
+    handleFirestoreError(err, OperationType.LIST, path);
+    return [];
+  }
+}
+
+// ----------------------------------------------------------------------------------------------
+// PROFILI della stessa persona (stessa email, più documenti users: collaboratore di più consulenti,
+// cliente di più aziende, consulente...). Firebase Auth ha un solo account per email, ma ogni profilo
+// ha un proprio uid: il server apre una sessione PER IL PROFILO scelto (custom token), così regole
+// Firestore e server vedono il profilo giusto. Cambiare profilo = nuova sessione + ricaricamento.
+// ----------------------------------------------------------------------------------------------
+export interface PersonaSummary {
+  id: string;
+  name: string;
+  email: string;
+  role: AppUser['role'];
+  status?: string;
+  parentConsultantId?: string;
+  parentConsultantName?: string;
+  assignedCompanyName?: string;
+  assignedCompanyVat?: string;
+}
+
+/** Tutti i profili della persona autenticata (vuoto se la sessione non c'è o il server non risponde). */
+export async function fetchMyPersonas(): Promise<PersonaSummary[]> {
+  try {
+    if (!auth.currentUser) return [];
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/auth/personas', { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const data = await res.json().catch(() => ({}));
+    return res.ok && data?.success && Array.isArray(data.personas) ? data.personas as PersonaSummary[] : [];
+  } catch {
+    return [];
+  }
+}
+
+const lastPersonaKey = (email: string) => 'agevoly_last_persona_' + (email || '').trim().toLowerCase();
+export function rememberLastPersona(email: string, personaId: string): void {
+  try { if (email && personaId) localStorage.setItem(lastPersonaKey(email), personaId); } catch { /* storage non disponibile */ }
+}
+export function getLastPersonaId(email: string): string | null {
+  try { return email ? localStorage.getItem(lastPersonaKey(email)) : null; } catch { return null; }
+}
+
+/** Apre la sessione Firebase del profilo indicato (deve avere la stessa email dell'utenza autenticata). */
+export async function switchToPersona(personaId: string): Promise<void> {
+  const token = await requireIdToken();
+  const res = await fetch('/api/auth/switch-persona', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ personaId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success || !data.customToken) {
+    throw new Error(data?.error || 'Impossibile passare a questo profilo.');
+  }
+  await signInWithCustomToken(auth, data.customToken);
+}
+
+/** Dopo il cambio di sessione si riparte da zero: l'app entra da sola con il profilo della nuova sessione. */
+export function reloadAsPersona(): void {
+  try { sessionStorage.removeItem('fa_manual_logout'); } catch { /* ignora */ }
+  // L'app ricorda in locale l'ultimo profilo mostrato e al ricaricamento lo riprende al posto di quello
+  // della nuova sessione (restava l'interfaccia del profilo precedente con la sessione dell'altro).
+  try { localStorage.removeItem('fa_suite_current_user_v1'); } catch { /* ignora */ }
+  window.location.reload();
+}
+
+/**
+ * Fetch all users from Firestore
+ */
+export async function getAllUsersFromFirestore(): Promise<AppUser[]> {
+  if (!auth.currentUser) {
+    return [];
+  }
+  const path = 'users';
+  try {
+    const snap = await Promise.race([
+      getDocs(collection(db, path)),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000))
+    ]);
+    if (snap) {
+      return snap.docs.map(d => d.data() as AppUser);
+    }
+    return [];
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.toLowerCase().includes('offline') || err?.code === 'unavailable') {
+      console.warn('Firestore offline: recupero elenco utenti fallback su cache locale.');
+      return [];
+    }
+    handleFirestoreError(err, OperationType.LIST, path);
+    return [];
+  }
+}
+
+/**
+ * Delete a user profile from Firestore
+ */
+export async function deleteUserFromFirestore(userId: string): Promise<void> {
+  if (!auth.currentUser) {
+    return;
+  }
+  const path = `users/${userId}`;
+  try {
+    const userRef = doc(db, 'users', userId);
+    await deleteDoc(userRef);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, path);
+  }
+}
+
+/**
+ * Delete a registered VAT record from Firestore
+ */
+export async function deleteRegisteredVatFromFirestore(vatNumber: string): Promise<void> {
+  if (!auth.currentUser || !vatNumber) return;
+  const cleaned = vatNumber.replace(/\s+/g, '').toUpperCase();
+  try {
+    const vatDocRef = doc(db, 'registered_vats', cleaned);
+    await deleteDoc(vatDocRef);
+  } catch (err) {
+    console.warn('Error deleting from registered_vats:', err);
+  }
+}
+
+/**
  * Listen to real-time users list updates from Firestore
  */
 export function subscribeToUsers(callback: (users: AppUser[]) => void, currentUser?: AppUser | null): () => void {
   const path = 'users';
-  if (!currentUser?.id) {
-    callback([]);
-    return () => {};
-  }
 
   const onErr = (error: any) => {
     const msg = error?.message || String(error);
@@ -790,21 +1127,56 @@ export function subscribeToUsers(callback: (users: AppUser[]) => void, currentUs
     handleFirestoreError(error, OperationType.LIST, path);
   };
 
-  // Il personale vede l'elenco completo (assegnazioni, inviti ai clienti); un cliente solo sé stesso.
-  if (isStaff(currentUser)) {
-    return onSnapshot(collection(db, path), (snapshot) => {
+  // Admin (or no user context yet): full directory
+  if (!currentUser || currentUser.role === 'admin' || !currentUser.id) {
+    const q = collection(db, path);
+    return onSnapshot(q, (snapshot) => {
       const usersList: AppUser[] = [];
       snapshot.forEach(docSnap => {
         const data = docSnap.data() as any;
-        if (!data._deleted) usersList.push(data as AppUser);
+        if (!data._deleted) {
+          usersList.push(data as AppUser);
+        }
       });
       callback(usersList);
     }, onErr);
   }
 
-  return onSnapshot(doc(db, path, currentUser.id), snap => {
-    callback(snap.exists() ? [snap.data() as AppUser] : []);
-  }, onErr);
+  // Non-admin: merge own profile + directly managed users (rule-compliant, no blanket read)
+  const uid = currentUser.id;
+  const resultMap = new Map<string, AppUser>();
+  const emit = () => callback(Array.from(resultMap.values()).filter(u => !(u as any)._deleted));
+
+  const unsubs: Array<() => void> = [
+    onSnapshot(doc(db, path, uid), snap => {
+      if (snap.exists()) resultMap.set(uid, snap.data() as AppUser);
+      else resultMap.delete(uid);
+      emit();
+    }, onErr)
+  ];
+
+  if (currentUser.role === 'consulente') {
+    const applySnapshot = (snapshot: any) => {
+      snapshot.docChanges().forEach((change: any) => {
+        if (change.type === 'removed') resultMap.delete(change.doc.id);
+        else resultMap.set(change.doc.id, change.doc.data() as AppUser);
+      });
+      emit();
+    };
+    unsubs.push(onSnapshot(query(collection(db, path), where('parentConsultantId', '==', uid)), applySnapshot, onErr));
+    unsubs.push(onSnapshot(query(collection(db, path), where('createdByUserId', '==', uid)), applySnapshot, onErr));
+  }
+
+  // Collaboratore/client: also resolve their managing consultant's basic profile
+  const managerId = (currentUser as any).parentConsultantId || (currentUser as any).createdByUserId;
+  if (managerId && managerId !== uid) {
+    unsubs.push(onSnapshot(doc(db, path, managerId), snap => {
+      if (snap.exists()) resultMap.set(managerId, snap.data() as AppUser);
+      emit();
+    }, onErr));
+  }
+
+  return () => unsubs.forEach(u => u());
 }
 
 /**
@@ -817,86 +1189,316 @@ export async function saveCompanyToFirestore(company: ManagedCompany, allUsers: 
   const path = `companies/${company.id}`;
   try {
     const compRef = doc(db, 'companies', company.id);
-    const previous = await getDoc(compRef).catch(() => null);
-    // Un'azienda eliminata (_deleted) non torna: una copia rimasta in memoria o nella cache del
-    // browser non deve riscriverla.
-    if (previous?.exists() && previous.data()?._deleted) {
-      console.warn(`Azienda ${company.id} eliminata: salvataggio ignorato.`);
-      return;
-    }
-    const previousTechnicians: string[] = (previous?.exists() ? previous.data()?.sharedWithCollaboratorIds : undefined) || [];
     await setDoc(compRef, stripUndefinedDeep({
       ...company,
-      // Nel documento azienda (letto da tutti i suoi tecnici) solo riferimenti minimi ai progetti:
-      // i progetti veri stanno in `checklists`, ciascuno visibile solo ai tecnici assegnati.
-      documentChecklists: company.documentChecklists ? toChecklistRefs(company.documentChecklists) : undefined,
       visibleToUserIds: computeCompanyVisibleUserIds(company, allUsers),
-      // La fase del funnel si scrive solo con saveCompanySalesStage: da una copia non aggiornata
-      // qui la si riporterebbe indietro (e per i tecnici le regole rifiuterebbero l'intero salvataggio).
-      salesStage: undefined,
-      salesStageChangedAt: undefined,
-      salesStageChangedById: undefined,
-      salesStageChangedByName: undefined,
-      _deleted: undefined, // mai scritto qui: lo imposta solo l'eliminazione
+      _deleted: false,
       updatedAt: new Date().toISOString()
     }), { merge: true });
-
-    // Un tecnico tolto dall'azienda viene tolto anche dai progetti dell'azienda (e perde l'accesso).
-    const currentTechnicians = company.sharedWithCollaboratorIds || [];
-    const removedTechnicians = previousTechnicians.filter(id => !currentTechnicians.includes(id));
-    if (removedTechnicians.length > 0) {
-      await unassignTechniciansFromCompanyChecklists(company, removedTechnicians, allUsers);
-    }
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }
 }
 
 /**
- * Tecnici assegnati direttamente all'azienda (anche senza progetti): scrive solo quel campo e
- * l'elenco di accesso. Lo fanno admin e consulenti dell'azienda (anche nelle regole). Togliere un
- * tecnico da qui non lo toglie dalle fasi dei progetti a cui è assegnato.
+ * Rimuove esplicitamente uno o più campi (companySizeRequest, companySizeDraft) dal documento
+ * azienda su Firestore. Un merge:true di setDoc con la chiave semplicemente assente (es. spread
+ * di un oggetto da cui è stata tolta con destructuring) NON cancella il campo lato server — lo
+ * lascia invariato. Serve il sentinel deleteField() per farlo sparire davvero: usato quando il
+ * consulente annulla la richiesta al cliente (scarta anche l'eventuale bozza) o quando il
+ * calcolo viene confermato definitivamente (la bozza non serve più).
  */
-export async function setCompanyTechnicians(company: ManagedCompany, technicianIds: string[], allUsers: AppUser[] = []): Promise<void> {
-  const ids = Array.from(new Set(technicianIds.filter(Boolean)));
-  await updateDoc(doc(db, 'companies', company.id), {
-    assignedTechnicianIds: ids,
-    visibleToUserIds: computeCompanyVisibleUserIds({ ...company, assignedTechnicianIds: ids }, allUsers),
-    updatedAt: new Date().toISOString(),
-  });
+export async function clearCompanySizeFieldsInFirestore(
+  companyId: string,
+  fields: Array<'companySizeRequest' | 'companySizeDraft' | 'mccRatingRequest' | 'mccRatingDraft'>
+): Promise<void> {
+  if (!auth.currentUser || fields.length === 0) {
+    return;
+  }
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    const clearedFields: Record<string, any> = {};
+    fields.forEach(f => { clearedFields[f] = deleteField(); });
+    await setDoc(compRef, {
+      ...clearedFields,
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
 }
 
 /**
- * Toglie uno o più tecnici dai progetti di un'azienda quando vengono tolti dall'azienda. Passa da
- * saveChecklistToFirestore, così ricalcola l'elenco di accesso e scrive la voce nel registro
- * attività. Lo esegue chi assegna (admin o consulente), che può leggere e scrivere ogni progetto.
+ * Salva un singolo progetto/analisi SIMEST scrivendo SOLO la sua chiave dentro la mappa
+ * `simestAnalyses` (notazione a punto, merge:true) — mai l'intero oggetto azienda o l'intero
+ * storico. Così due progetti diversi della stessa azienda salvati in concorrenza da utenti
+ * diversi non si sovrascrivono più a vicenda (era il bug: l'array `simestAnalysesHistory`
+ * veniva riscritto per intero da uno snapshot locale potenzialmente stale).
  */
-async function unassignTechniciansFromCompanyChecklists(
-  company: ManagedCompany,
-  technicianIds: string[],
-  allUsers: AppUser[]
+export async function saveSimestAnalysisToFirestore(
+  companyId: string,
+  analysis: SavedSimestAnalysis,
+  extraFields?: { simestInput?: SimestVerificationInput; lastAnalysisDate?: string }
 ): Promise<void> {
-  const rawVats = [company.vatNumber, company.applicant?.vatNumber].filter(Boolean) as string[];
-  const vats = Array.from(new Set(rawVats.flatMap(v => [v, normalizeVat(v)]))).filter(Boolean);
-  if (vats.length === 0) return;
-  const snap = await getDocs(query(collection(db, 'checklists'), where('companyVat', 'in', vats.slice(0, 10))));
-  await Promise.all(snap.docs.map(d => {
-    const chk = d.data() as CompanyDocumentChecklist;
-    if ((chk as any)._deleted) return Promise.resolve();
-    const ids = chk.assignedCollaboratorIds || [];
-    if (!ids.some(id => technicianIds.includes(id))) return Promise.resolve();
-    const names = chk.assignedCollaboratorNames || [];
-    const keep = ids.map((id, i) => ({ id, name: names[i] })).filter(t => !technicianIds.includes(t.id));
-    return saveChecklistToFirestore({
-      ...chk,
-      assignedCollaboratorIds: keep.map(t => t.id),
-      assignedCollaboratorNames: keep.map(t => t.name).filter((n): n is string => Boolean(n)),
-    }, allUsers);
-  }));
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    // updateDoc, non setDoc+merge: solo updateDoc interpreta una chiave a notazione puntata
+    // ("simestAnalyses.<id>") come percorso annidato e crea le mappe intermedie mancanti.
+    // setDoc con {merge:true} tratta quella stessa stringa come nome di campo letterale (con il
+    // punto dentro), creando un campo fantasma invece di annidare — bug reale scoperto in
+    // produzione, vedi migrazione dei dati già scritti così.
+    await updateDoc(compRef, {
+      [`simestAnalyses.${analysis.id}`]: stripUndefinedDeep(analysis),
+      ...(extraFields?.simestInput !== undefined ? { simestInput: stripUndefinedDeep(extraFields.simestInput) } : {}),
+      ...(extraFields?.lastAnalysisDate !== undefined ? { lastAnalysisDate: extraFields.lastAnalysisDate } : {}),
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
 }
 
-function normalizeVat(vat: string): string {
-  return vat.trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
+/**
+ * Elimina un singolo progetto/analisi SIMEST: deleteField() sulla sua chiave nella mappa
+ * `simestAnalyses` (se già migrato) e arrayRemove(analysis) sul vecchio array
+ * `simestAnalysesHistory` (se ancora lì, dato che una parte delle aziende in produzione non è
+ * mai stata toccata dopo la migrazione a mappa). Entrambe le operazioni sono no-op innocue se il
+ * progetto non è presente in quel campo.
+ */
+export async function deleteSimestAnalysisFromFirestore(
+  companyId: string,
+  analysis: SavedSimestAnalysis,
+  fallbackSimestInput?: SimestVerificationInput
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    const updates: Record<string, any> = {
+      [`simestAnalyses.${analysis.id}`]: deleteField(),
+      simestAnalysesHistory: arrayRemove(analysis),
+      updatedAt: new Date().toISOString(),
+    };
+    if (fallbackSimestInput !== undefined) {
+      updates.simestInput = fallbackSimestInput;
+    }
+    await updateDoc(compRef, updates);
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Imposta o rilascia (lock = null) il blocco di "operazione in corso" su un'azienda per uno dei
+ * tre calcoli a pagamento. Scrive SOLO questo campo (mai l'intero oggetto azienda) proprio per
+ * evitare che due utenti che salvano quasi in contemporanea si sovrascrivano a vicenda campi non
+ * correlati con una copia locale non ancora aggiornata.
+ */
+export async function setCompanyOperationLock(
+  companyId: string,
+  lockField: 'deMinimisLock' | 'mccRatingLock' | 'companySizeLock',
+  lock: CompanyOperationLock | null
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await setDoc(compRef, {
+      [lockField]: lock ?? deleteField(),
+      updatedAt: new Date().toISOString()
+    }, { merge: true });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Imposta o rilascia (lock = null) il blocco di "in uso" su una singola LINEA/misura SIMEST per
+ * un'azienda (notazione a punto su `simestMeasureLocks`, scrittura mirata alla sola misura
+ * coinvolta). A differenza degli altri 3 calcoli il blocco qui non è sull'intera azienda: due
+ * utenti possono lavorare in parallelo su misure diverse della stessa azienda, ma non sulla
+ * stessa misura contemporaneamente (altrimenti due persone potrebbero avviare la stessa
+ * simulazione "nuova" senza saperlo, ottenendo due progetti paralleli sulla stessa linea).
+ */
+export async function setSimestMeasureLock(
+  companyId: string,
+  measureId: string,
+  lock: CompanyOperationLock | null
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`simestMeasureLocks.${measureId}`]: lock ?? deleteField(),
+      updatedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Salva una singola valutazione DNSH: scrittura mirata via dot-notation sulla sua chiave nella
+ * mappa `dnshAssessments` (mai l'intero campo), stesso principio di `saveSimestAnalysisToFirestore`
+ * — una stessa azienda può avere più valutazioni salvate in parallelo da utenti diversi senza
+ * sovrascriversi a vicenda.
+ */
+export async function saveDnshAssessmentToFirestore(
+  companyId: string,
+  assessment: SavedDnshAssessment
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`dnshAssessments.${assessment.id}`]: stripUndefinedDeep(assessment),
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Elimina una singola valutazione DNSH (deleteField() sulla sua chiave nella mappa).
+ */
+export async function deleteDnshAssessmentFromFirestore(
+  companyId: string,
+  assessmentId: string
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`dnshAssessments.${assessmentId}`]: deleteField(),
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Imposta o rilascia (lock = null) il blocco di "in uso" su una singola valutazione DNSH per
+ * un'azienda — stesso principio di `setSimestMeasureLock`, ma qui la chiave è l'id della
+ * valutazione (non esiste un elenco fisso di "misure": ogni valutazione è un'istanza a sé).
+ */
+export async function setDnshAssessmentLock(
+  companyId: string,
+  assessmentId: string,
+  lock: CompanyOperationLock | null
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`dnshAssessmentLocks.${assessmentId}`]: lock ?? deleteField(),
+      updatedAt: new Date().toISOString()
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Delega al cliente la compilazione di UNA specifica valutazione DNSH: crea la richiesta
+ * (status 'pending'), scrittura mirata via dot-notation come le altre funzioni DNSH sopra —
+ * MAI saveCompanyToFirestore (sovrascriverebbe l'intero documento, rischiando di perdere
+ * scritture concorrenti su altri progetti DNSH della stessa azienda). visibleToUserIds va
+ * ricalcolato e scritto nella stessa chiamata: se il cliente è nuovo per questa azienda, le
+ * regole di sicurezza Firestore gli negherebbero altrimenti l'accesso al documento.
+ */
+export async function saveDnshClientRequestToFirestore(companyId: string, request: DnshClientRequest, visibleToUserIds: string[]): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`dnshAssessmentRequests.${request.id}`]: stripUndefinedDeep(request),
+      visibleToUserIds,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Il cliente invia la propria bozza di compilazione: scrive dnshAssessmentDrafts.<id> e porta la
+ * richiesta a status 'submitted' nella stessa chiamata (due chiavi puntate distinte, nessuna
+ * collisione — vedi la lezione imparata sul bug di migrazione dei dati SIMEST).
+ */
+export async function saveDnshClientDraftToFirestore(
+  companyId: string,
+  assessmentId: string,
+  draft: DnshAssessmentDraft,
+  updatedRequest: DnshClientRequest
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`dnshAssessmentDrafts.${assessmentId}`]: stripUndefinedDeep(draft),
+      [`dnshAssessmentRequests.${assessmentId}`]: stripUndefinedDeep(updatedRequest),
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Il consulente conferma la valutazione DNSH delegata: porta la richiesta a 'confirmed' ed
+ * elimina la bozza (la valutazione ufficiale viene scritta a parte da
+ * saveDnshAssessmentToFirestore, stesso schema già usato da handleSaveAssessment).
+ */
+export async function confirmDnshClientRequestInFirestore(
+  companyId: string,
+  assessmentId: string,
+  confirmedRequest: DnshClientRequest
+): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`dnshAssessmentRequests.${assessmentId}`]: stripUndefinedDeep(confirmedRequest),
+      [`dnshAssessmentDrafts.${assessmentId}`]: deleteField(),
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Il consulente annulla una richiesta ancora 'pending'/'submitted': cancella sia la richiesta sia
+ * l'eventuale bozza, revocando l'accesso del cliente — visibleToUserIds va ricalcolato DOPO la
+ * rimozione (passato già pronto dal chiamante, che lo calcola su company senza questa richiesta)
+ * perché il cliente potrebbe non avere più alcun accesso valido a questa azienda.
+ */
+export async function cancelDnshClientRequestInFirestore(companyId: string, assessmentId: string, visibleToUserIds: string[]): Promise<void> {
+  if (!auth.currentUser) return;
+  const path = `companies/${companyId}`;
+  try {
+    const compRef = doc(db, 'companies', companyId);
+    await updateDoc(compRef, {
+      [`dnshAssessmentRequests.${assessmentId}`]: deleteField(),
+      [`dnshAssessmentDrafts.${assessmentId}`]: deleteField(),
+      visibleToUserIds,
+      updatedAt: new Date().toISOString(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
 }
 
 /**
@@ -920,14 +1522,9 @@ export async function deleteCompanyFromFirestore(companyId: string): Promise<voi
  */
 export function subscribeToCompanies(callback: (companies: ManagedCompany[]) => void, currentUser?: AppUser | null): () => void {
   const path = 'companies';
-  if (!currentUser?.id) {
-    callback([]);
-    return () => {};
-  }
-  // L'admin legge tutto; tutti gli altri solo i documenti in cui compaiono (visibleToUserIds).
-  const q = readsEverything(currentUser)
-    ? collection(db, path)
-    : query(collection(db, path), where('visibleToUserIds', 'array-contains', currentUser.id));
+  const q = currentUser && currentUser.role !== 'admin' && currentUser.id
+    ? query(collection(db, path), where('visibleToUserIds', 'array-contains', currentUser.id))
+    : collection(db, path);
   return onSnapshot(q, (snapshot) => {
     const list: ManagedCompany[] = [];
     snapshot.forEach(docSnap => {
@@ -944,6 +1541,203 @@ export function subscribeToCompanies(callback: (companies: ManagedCompany[]) => 
       return;
     }
     handleFirestoreError(error, OperationType.LIST, path);
+  });
+}
+
+/**
+ * Save AI chat or analysis interaction history to Firestore
+ */
+export async function saveAiInteractionToFirestore(interaction: {
+  id?: string;
+  userId: string;
+  userEmail?: string;
+  queryType: string;
+  input: any;
+  result: any;
+  timestamp?: string;
+}): Promise<void> {
+  if (!auth.currentUser) {
+    return;
+  }
+  const id = interaction.id || `ai_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+  const path = `ai_history/${id}`;
+  try {
+    const historyRef = doc(db, 'ai_history', id);
+    await setDoc(historyRef, {
+      ...stripUndefinedDeep(interaction),
+      id,
+      timestamp: interaction.timestamp || new Date().toISOString()
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Save a CreditTransaction audit record to Firestore
+ */
+export async function saveCreditTransactionToFirestore(transaction: CreditTransaction): Promise<void> {
+  if (!auth.currentUser) {
+    return;
+  }
+  const path = `credit_transactions/${transaction.id}`;
+  try {
+    const txRef = doc(db, 'credit_transactions', transaction.id);
+    await setDoc(txRef, {
+      ...stripUndefinedDeep(transaction),
+      createdAt: serverTimestamp(),
+    }, { merge: true });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Listen to real-time credit transactions list from Firestore
+ */
+export function subscribeToCreditTransactions(callback: (transactions: CreditTransaction[]) => void): () => void {
+  const path = 'credit_transactions';
+  const q = collection(db, path);
+  return onSnapshot(q, (snapshot) => {
+    const list: CreditTransaction[] = [];
+    snapshot.forEach(docSnap => {
+      list.push(docSnap.data() as CreditTransaction);
+    });
+    // Sort descending by date
+    list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    callback(list);
+  }, (error) => {
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || (error as any)?.code === 'unavailable') {
+      console.warn('Firestore offline: sottoscrizione transazioni crediti in attesa di connessione.');
+      return;
+    }
+    handleFirestoreError(error, OperationType.LIST, path);
+  });
+}
+
+/**
+ * Fetch all credit transactions from Firestore
+ */
+export async function getAllCreditTransactionsFromFirestore(): Promise<CreditTransaction[]> {
+  if (!auth.currentUser) {
+    return [];
+  }
+  const path = 'credit_transactions';
+  try {
+    const snap = await getDocs(collection(db, path));
+    const list: CreditTransaction[] = snap.docs.map(d => d.data() as CreditTransaction);
+    list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return list;
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.toLowerCase().includes('offline') || err?.code === 'unavailable') {
+      console.warn('Firestore offline: impossibile recuperare transazioni crediti dal cloud.');
+      return [];
+    }
+    handleFirestoreError(err, OperationType.LIST, path);
+  }
+}
+
+/**
+ * Fetch credit transactions for one consultant from Firestore, scoped by consultantId so the
+ * query is permitted by firestore.rules for a non-admin caller reading their own wallet (unlike
+ * an unfiltered collection read, which only admins are allowed). Used to pick up fields written
+ * server-side (e.g. an admin-uploaded invoice PDF flag) that the browser's local cache of
+ * credit_transactions has no other way of learning about.
+ */
+export async function getCreditTransactionsForConsultant(consultantId: string): Promise<CreditTransaction[]> {
+  if (!auth.currentUser || !consultantId) {
+    return [];
+  }
+  const path = 'credit_transactions';
+  try {
+    const q = query(collection(db, path), where('consultantId', '==', consultantId));
+    const snap = await getDocs(q);
+    return snap.docs.map(d => d.data() as CreditTransaction);
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.toLowerCase().includes('offline') || err?.code === 'unavailable') {
+      console.warn('Firestore offline: impossibile recuperare le transazioni del consulente dal cloud.');
+      return [];
+    }
+    console.warn('getCreditTransactionsForConsultant warning:', err);
+    return [];
+  }
+}
+
+/**
+ * Save credit pricing configuration to Firestore
+ */
+export async function saveCreditPricingToFirestore(costs: Record<string, number>, adminEmail?: string): Promise<void> {
+  if (!auth.currentUser) {
+    return;
+  }
+  const path = 'system_settings/credit_costs';
+  try {
+    const docRef = doc(db, 'system_settings', 'credit_costs');
+    await setDoc(docRef, {
+      id: 'credit_costs',
+      costs,
+      updatedAt: serverTimestamp(),
+      updatedBy: adminEmail || auth.currentUser.email || 'admin'
+    }, { merge: true });
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.toLowerCase().includes('offline') || err?.code === 'unavailable') {
+      console.warn('Firestore offline: salvataggio costi crediti differito.');
+      return;
+    }
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
+/**
+ * Fetch credit pricing configuration from Firestore
+ */
+export async function getCreditPricingFromFirestore(): Promise<Record<string, number> | null> {
+  if (!auth.currentUser) {
+    return null;
+  }
+  const path = 'system_settings/credit_costs';
+  try {
+    const docRef = doc(db, 'system_settings', 'credit_costs');
+    const snap = await getDoc(docRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      return data?.costs || null;
+    }
+    return null;
+  } catch (err: any) {
+    const msg = err?.message || String(err);
+    if (msg.toLowerCase().includes('offline') || err?.code === 'unavailable') {
+      console.warn('Firestore offline: impossibile recuperare configurazione costi crediti dal cloud, utilizzo configurazione locale.');
+      return null;
+    }
+    handleFirestoreError(err, OperationType.GET, path);
+  }
+}
+
+/**
+ * Real-time subscription to credit pricing configuration from Firestore
+ */
+export function subscribeToCreditPricing(callback: (costs: Record<string, number>) => void): () => void {
+  const path = 'system_settings/credit_costs';
+  const docRef = doc(db, 'system_settings', 'credit_costs');
+  return onSnapshot(docRef, (snapshot) => {
+    if (snapshot.exists()) {
+      const data = snapshot.data();
+      if (data?.costs && typeof data.costs === 'object') {
+        callback(data.costs);
+      }
+    }
+  }, (error) => {
+    const msg = error?.message || String(error);
+    if (msg.toLowerCase().includes('offline') || error?.code === 'unavailable') {
+      console.warn('Firestore offline: sottoscrizione costi crediti in attesa di connessione.');
+      return;
+    }
+    handleFirestoreError(error, OperationType.GET, path);
   });
 }
 
@@ -996,24 +1790,51 @@ export function subscribeToChecklistTemplates(
   currentUser?: AppUser | null
 ): () => void {
   const path = 'checklist_templates';
-  // I modelli sono condivisi da tutto il personale della società; i clienti non li vedono.
-  if (!isStaff(currentUser)) {
+  if (!currentUser || !currentUser.id || currentUser.role === 'client') {
     callback([]);
     return () => {};
   }
-  return onSnapshot(collection(db, path), (snapshot) => {
-    const list: ChecklistCustomTemplate[] = [];
-    snapshot.forEach(docSnap => list.push(docSnap.data() as ChecklistCustomTemplate));
-    list.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
-    callback(list);
-  }, (error) => {
+
+  const onError = (error: any) => {
     const msg = error?.message || String(error);
-    if (msg.toLowerCase().includes('offline') || (error as any)?.code === 'unavailable') {
+    if (msg.toLowerCase().includes('offline') || error?.code === 'unavailable') {
       console.warn('Firestore offline: sottoscrizione template check-list in attesa di connessione.');
       return;
     }
     handleFirestoreError(error, OperationType.LIST, path);
-  });
+  };
+
+  const emit = (maps: Map<string, ChecklistCustomTemplate>[]) => {
+    const merged = new Map<string, ChecklistCustomTemplate>();
+    maps.forEach(m => m.forEach((t, id) => merged.set(id, t)));
+    const list = Array.from(merged.values());
+    list.sort((a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime());
+    callback(list);
+  };
+
+  if (currentUser.role === 'admin') {
+    return onSnapshot(collection(db, path), (snapshot) => {
+      const m = new Map<string, ChecklistCustomTemplate>();
+      snapshot.forEach(docSnap => m.set(docSnap.id, docSnap.data() as ChecklistCustomTemplate));
+      emit([m]);
+    }, onError);
+  }
+
+  const queries = [query(collection(db, path), where('createdByUserId', '==', currentUser.id))];
+  const studioOwnerId = resolveTemplateStudioOwnerId(currentUser);
+  if (studioOwnerId) {
+    queries.push(query(collection(db, path), where('studioOwnerId', '==', studioOwnerId)));
+  }
+
+  const results = queries.map(() => new Map<string, ChecklistCustomTemplate>());
+  const unsubs = queries.map((q, idx) => onSnapshot(q, (snapshot) => {
+    const m = new Map<string, ChecklistCustomTemplate>();
+    snapshot.forEach(docSnap => m.set(docSnap.id, docSnap.data() as ChecklistCustomTemplate));
+    results[idx] = m;
+    emit(results);
+  }, onError));
+
+  return () => unsubs.forEach(u => u());
 }
 
 /**
@@ -1049,21 +1870,197 @@ export async function backfillChecklistTemplateStudioOwner(templateId: string, s
  * un item è un'azione amministrativa rara, non la casistica di editing concorrente che questa
  * funzione mira a risolvere (verifica/upload/note su item differenti in contemporanea).
  */
-export async function saveChecklistToFirestore(
-  checklist: CompanyDocumentChecklist,
-  allUsers: AppUser[] = [],
-  actor?: Pick<AppUser, 'id' | 'name' | 'role'>
-): Promise<void> {
+
+/**
+ * Carica su Firebase Storage il file di un documento di una check-list (bozza, documento
+ * definitivo o file firmato .p7m — caricati sia dal consulente/collaboratore sia dal cliente), in
+ * checklists/{checklistId}/{itemId}/{timestamp}_{nome}. Nel documento Firestore resta solo il
+ * riferimento (storagePath + url), mai il contenuto.
+ *
+ * Passa dal server (POST /api/checklist/upload-file) invece di scrivere su Storage direttamente
+ * dal browser: le regole di Cloud Storage possono verificare l'autorizzazione via Firestore SOLO
+ * sul database "(default)" (limite della piattaforma), mentre questo progetto usa un database
+ * Firestore con nome proprio — quelle regole non potrebbero mai validare l'appartenenza alla
+ * check-list. Il server, con l'Admin SDK, non ha questa restrizione.
+ */
+export async function uploadChecklistFile(
+  checklistId: string,
+  itemId: string,
+  file: File,
+  uploadedBy: string,
+  isP7m = false
+): Promise<DocumentAttachedFile> {
   if (!auth.currentUser) {
-    return;
+    throw new Error('Sessione scaduta: accedi di nuovo per continuare.');
+  }
+  const token = await auth.currentUser.getIdToken();
+  const type = file.type || (isP7m ? 'application/pkcs7-mime' : 'application/octet-stream');
+
+  const res = await fetch('/api/checklist/upload-file', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/octet-stream',
+      'X-Checklist-Id': checklistId,
+      'X-Item-Id': itemId,
+      'X-File-Name': encodeURIComponent(file.name),
+      'X-File-Type': type,
+      'X-Is-P7m': isP7m ? 'true' : 'false',
+    },
+    body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) {
+    const err: any = new Error(data?.error || 'Caricamento del file non riuscito.');
+    err.code = data?.code;
+    throw err;
+  }
+  return data.file as DocumentAttachedFile;
+}
+
+/**
+ * Apre un file di check-list salvato sul Google Drive del consulente: passa dal server (che
+ * verifica i permessi) e lo mostra in una nuova scheda. Il file viene scaricato con il token
+ * dell'utente, quindi non si può aprire con un semplice link.
+ */
+export async function openExternalChecklistFile(file: DocumentAttachedFile, checklistId: string): Promise<void> {
+  if (!file.externalId) throw new Error('Riferimento al file mancante.');
+  const token = await requireIdToken();
+  const res = await fetch(`/api/checklist/file?checklistId=${encodeURIComponent(checklistId)}&fileId=${encodeURIComponent(file.externalId)}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data?.error || 'Impossibile aprire il file.');
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  // Sempre un download col nome del file: aprire il blob in una scheda lo mostrerebbe, ma salvandolo da
+  // lì il browser userebbe il nome casuale del blob (un hash, senza estensione per i tipi non
+  // visualizzabili come i .p7m) invece del nome del documento.
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = file.name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * Sposta nel cestino del Drive del consulente i file eliminati o sostituiti. Best effort: non
+ * blocca mai l'azione dell'utente (se fallisce, il file resta nel Drive e va tolto a mano).
+ */
+export async function trashChecklistDriveFiles(checklistId: string, files: (DocumentAttachedFile | undefined | null)[]): Promise<void> {
+  const cloudFiles = files
+    .filter((f): f is DocumentAttachedFile => Boolean(f && f.provider && f.externalId))
+    .map(f => ({ provider: f.provider!, externalId: f.externalId! }));
+  if (cloudFiles.length === 0) return;
+  try {
+    const token = await requireIdToken();
+    await fetch('/api/checklist/drive-file-trash', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ checklistId, files: cloudFiles }),
+    });
+  } catch (e) {
+    console.warn('Eliminazione dal Drive non riuscita:', e);
+  }
+}
+
+/**
+ * Alla creazione di una check-list crea subito la cartella sul Drive del consulente e copia al suo
+ * interno i documenti societari già esistenti. Restituisce per ogni documento il nuovo id file.
+ * Non blocca mai la creazione: in caso di errore o Drive non attivo restituisce null.
+ */
+export async function initChecklistDriveFolder(params: {
+  checklistId: string;
+  checklistName: string;
+  companyName?: string;
+  companyVat?: string;
+  inherited: { itemId: string; provider?: 'google_drive' | 'dropbox'; externalId?: string; storagePath?: string; sourceChecklistId?: string; name?: string }[];
+}): Promise<{ active: boolean; provider?: 'google_drive' | 'dropbox'; copies: Record<string, string> } | null> {
+  try {
+    const token = await requireIdToken();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 25000);
+    try {
+      const res = await fetch('/api/checklist/drive-init', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify(params),
+        signal: controller.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.success) return null;
+      return { active: Boolean(data.active), provider: data.provider, copies: data.copies || {} };
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (e) {
+    console.warn('Preparazione cartella Drive non riuscita:', e);
+    return null;
+  }
+}
+
+export type CloudProviderName = 'google_drive' | 'dropbox';
+
+export interface CloudProviderStatus {
+  configured: boolean;
+  connected: boolean;
+  revoked: boolean;
+  accountEmail: string;
+  connectedAt: string;
+}
+
+export interface StorageConnectionStatus {
+  providers: Record<CloudProviderName, CloudProviderStatus>;
+  activeProvider: CloudProviderName | null;
+  mode: 'cloud' | 'agevoly';
+}
+
+// Dopo un ricaricamento (es. il ritorno da Google) la sessione Firebase viene ripristinata in modo
+// asincrono: si attende che sia pronta prima di concludere che l'utente non è autenticato.
+async function requireIdToken(): Promise<string> {
+  try {
+    await Promise.race([auth.authStateReady(), new Promise(resolve => setTimeout(resolve, 6000))]);
+  } catch { /* si valuta comunque currentUser */ }
+  if (!auth.currentUser) {
+    throw new Error('Sessione Firebase non attiva: esci e accedi di nuovo con email e password (un accesso di prova senza sessione cloud non può usare questa funzione).');
+  }
+  return auth.currentUser.getIdToken();
+}
+
+async function storageApi(path: string, init?: RequestInit): Promise<any> {
+  const token = await requireIdToken();
+  const res = await fetch(path, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...(init?.headers || {}) },
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.success) throw new Error(data?.error || 'Operazione non riuscita.');
+  return data;
+}
+
+export const getStorageConnection = (): Promise<StorageConnectionStatus> => storageApi('/api/storage/connection');
+export const startStorageConnection = async (provider: CloudProviderName): Promise<string> =>
+  (await storageApi(`/api/storage/${provider === 'dropbox' ? 'dropbox' : 'google'}/start`, { method: 'POST' })).url;
+export const setStorageMode = (mode: 'cloud' | 'agevoly', provider?: CloudProviderName): Promise<unknown> =>
+  storageApi('/api/storage/mode', { method: 'POST', body: JSON.stringify({ mode, provider }) });
+export const disconnectStorage = (provider: CloudProviderName): Promise<unknown> =>
+  storageApi('/api/storage/disconnect', { method: 'POST', body: JSON.stringify({ provider }) });
+
+export async function saveChecklistToFirestore(checklist: CompanyDocumentChecklist, allUsers: AppUser[] = []): Promise<void> {
+  if (!auth.currentUser) {
+    // Senza sessione non si scrive nulla sul cloud: tacere farebbe credere il fascicolo salvato (resta solo
+    // nella copia locale, e caricamenti e cliente non lo trovano). L'errore fa comparire l'avviso al consulente.
+    throw new Error('Sessione scaduta: esci e accedi di nuovo per salvare il fascicolo sul cloud.');
   }
   const path = `checklists/${checklist.id}`;
   try {
     const docRef = doc(db, 'checklists', checklist.id);
     await runTransaction(db, async (tx) => {
       const snap = await tx.get(docRef);
-      // Fase eliminata (_deleted): una copia rimasta in memoria non deve ricrearla.
-      if (snap.exists() && (snap.data() as any)?._deleted) return;
       const serverItems: ChecklistDocumentItem[] = (snap.exists() ? (snap.data() as any)?.items : undefined) || [];
       const serverItemsById = new Map(serverItems.map(si => [si.id, si]));
 
@@ -1077,26 +2074,24 @@ export async function saveChecklistToFirestore(
 
       const finalChecklist: CompanyDocumentChecklist = { ...checklist, items: finalItems };
 
-      // Registro attività: le differenze rispetto alla versione sul server, nella stessa transazione.
-      const serverData = snap.exists() && !(snap.data() as any)?._deleted ? snap.data() : null;
-      const uid = auth.currentUser!.uid;
-      for (const entry of describeChecklistChanges(serverData, finalChecklist)) {
-        // L'ora va aggiunta dopo stripUndefinedDeep, che altrimenti smonterebbe il segnaposto serverTimestamp.
-        tx.set(doc(collection(db, 'checklists', checklist.id, 'activity')), {
-          ...stripUndefinedDeep({
-            ...entry,
-            userId: uid,
-            userName: actor?.name || auth.currentUser!.displayName || auth.currentUser!.email || 'Utente',
-            userRole: actor?.role,
-          }),
-          at: serverTimestamp(),
-        });
-      }
+      // L'ACL si ricalcola dalla lista utenti di CHI SALVA: se in quella lista manca un cliente (utente
+      // creato da un altro account, lista non ancora caricata) il suo id verrebbe tolto e la check-list
+      // sparirebbe dalla sua vista fino al riallineamento. Gli id già presenti sul server che questa
+      // sessione non sa riconoscere si conservano; si scartano solo se in questo salvataggio è stata
+      // tolta un'email cliente (revoca), perché allora non si può sapere di chi fosse l'id.
+      const normEmail = (e: string) => (e || '').toLowerCase().trim();
+      const serverData: any = snap.exists() ? snap.data() : {};
+      const serverAcl: string[] = Array.isArray(serverData?.visibleToUserIds) ? serverData.visibleToUserIds : [];
+      const localEmails = (finalChecklist.clientEmails || []).map(normEmail);
+      const clientRemoved = (Array.isArray(serverData?.clientEmails) ? serverData.clientEmails : []).some((e: string) => !localEmails.includes(normEmail(e)));
+      const knownUserIds = new Set(allUsers.map(u => u.id));
+      const preservedAcl = clientRemoved ? [] : serverAcl.filter(id => id && !knownUserIds.has(id));
+      const visibleToUserIds = Array.from(new Set([...computeChecklistVisibleUserIds(finalChecklist, allUsers), ...preservedAcl]));
 
       tx.set(docRef, stripUndefinedDeep({
         ...finalChecklist,
-        visibleToUserIds: computeChecklistVisibleUserIds(finalChecklist, allUsers),
-        _deleted: undefined, // mai scritto qui: lo imposta solo l'eliminazione
+        visibleToUserIds,
+        _deleted: false,
         updatedAt: new Date().toISOString()
       }), { merge: true });
     });
@@ -1142,147 +2137,23 @@ export async function applyClientChecklistItemOperation(
   }
 }
 
-// ==================== PROGETTI (fasi, eventi, importi) ====================
-
-/**
- * Progetti visibili all'utente: tutti per admin e consulenti, per i tecnici quelli in cui hanno
- * almeno una fase assegnata (visibleToUserIds).
- */
-export function subscribeToProjects(
-  callback: (projects: ProjectRecord[]) => void,
-  currentUser?: AppUser | null
-): () => void {
-  if (!currentUser?.id || !isStaff(currentUser)) {
-    callback([]);
-    return () => {};
-  }
-  const q = readsEverything(currentUser)
-    ? collection(db, 'projects')
-    : query(collection(db, 'projects'), where('visibleToUserIds', 'array-contains', currentUser.id));
-  return onSnapshot(q, snapshot => {
-    callback(snapshot.docs.map(d => d.data() as ProjectRecord).filter(p => !(p as any)._deleted));
-  }, error => {
-    const msg = error?.message || String(error);
-    if (msg.toLowerCase().includes('offline') || (error as any)?.code === 'unavailable') return;
-    handleFirestoreError(error, OperationType.LIST, 'projects');
-  });
-}
-
-/** Salva un progetto appena creato (la sua fase Domanda è la check-list con id phases[0].id). */
-export async function createProjectInFirestore(project: ProjectRecord): Promise<void> {
-  await setDoc(doc(db, 'projects', project.id), stripUndefinedDeep(project));
-}
-
-/** Avviso via email dei caricamenti dei clienti nelle fasi del progetto (solo admin e consulenti). */
-export async function setProjectUploadNotify(projectId: string, value: ProjectUploadNotify): Promise<void> {
-  await updateDoc(doc(db, 'projects', projectId), {
-    uploadNotify: stripUndefinedDeep(value),
-    updatedAt: new Date().toISOString(),
-  });
-}
-
-/**
- * Applica un'azione del ciclo di vita (vedi utils/projectLifecycle) sulla versione più recente del
- * progetto, in una transazione: se nel frattempo qualcun altro ha cambiato lo stato, l'azione viene
- * rivalutata sul nuovo stato (e rifiutata se non è più consentita). Restituisce il progetto salvato.
- */
-export async function runProjectAction(
-  projectId: string,
-  action: (current: ProjectRecord) => LifecycleResult
-): Promise<ProjectRecord> {
-  const ref = doc(db, 'projects', projectId);
-  return runTransaction(db, async tx => {
-    const snap = await tx.get(ref);
-    if (!snap.exists()) throw new Error('Progetto non trovato.');
-    const result = action(snap.data() as ProjectRecord);
-    if ('error' in result) throw new Error(result.error);
-    const next = stripUndefinedDeep(result.project);
-    tx.set(ref, next);
-    return next;
-  });
-}
-
-/**
- * Chi vede il progetto = i tecnici assegnati ad almeno una sua fase + i consulenti dell'azienda.
- * Da chiamare dopo aver cambiato le assegnazioni di una fase (lo fanno admin e consulenti, che
- * leggono tutte le fasi dei progetti delle proprie aziende).
- */
-export async function syncProjectAccess(projectId: string, phaseChecklists: CompanyDocumentChecklist[]): Promise<void> {
-  const ids = Array.from(new Set(phaseChecklists
-    .flatMap(c => [...(c.assignedCollaboratorIds || []), ...(c.companyConsultantIds || [])])
-    .filter(Boolean)));
-  await setDoc(doc(db, 'projects', projectId), { visibleToUserIds: ids, updatedAt: new Date().toISOString() }, { merge: true });
-}
-
-/**
- * Dopo che l'admin ha cambiato i consulenti di un'azienda: li riporta su tutte le fasi (check-list)
- * e su tutti i progetti dell'azienda, così i consulenti tolti non li vedono più e i nuovi sì.
- * Solo l'admin: è l'unico che legge tutte le fasi dell'azienda.
- */
-export async function syncCompanyConsultantsAccess(company: ManagedCompany, allUsers: AppUser[]): Promise<void> {
-  const consultants = companyConsultantIds(company);
-  const vats = Array.from(new Set([company.vatNumber, company.applicant?.vatNumber]
-    .filter(Boolean)
-    .flatMap(v => [v as string, (v as string).trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '')])))
-    .filter(Boolean).slice(0, 10);
-  if (vats.length === 0) return;
-  const phases = (await getDocs(query(collection(db, 'checklists'), where('companyVat', 'in', vats)))).docs;
-  const byProject = new Map<string, CompanyDocumentChecklist[]>();
-  for (const d of phases) {
-    const chk = { ...(d.data() as CompanyDocumentChecklist), companyConsultantIds: consultants };
-    await updateDoc(d.ref, {
-      companyConsultantIds: consultants,
-      visibleToUserIds: computeChecklistVisibleUserIds(chk, allUsers),
+// Chiede al server di aggiungere l'id del cliente all'ACL delle check-list in cui la sua email è
+// abilitata ma il suo id manca (vedi /api/checklist/sync-client-access). Best-effort: un errore non
+// deve bloccare l'ingresso; le check-list riallineate arrivano da sole tramite subscribeToChecklists.
+export async function syncClientChecklistAccess(): Promise<number> {
+  if (!auth.currentUser) return 0;
+  try {
+    const token = await auth.currentUser.getIdToken();
+    const res = await fetch('/api/checklist/sync-client-access', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: '{}',
     });
-    if (chk.projectId) byProject.set(chk.projectId, [...(byProject.get(chk.projectId) || []), chk]);
+    const data = await res.json().catch(() => ({}));
+    return res.ok && data?.success ? Number(data.added) || 0 : 0;
+  } catch {
+    return 0;
   }
-  for (const [projectId, list] of byProject) await syncProjectAccess(projectId, list);
-  syncStorageAccessLater(phases.map(d => d.id), 0);
-  // Contratti dell'azienda: li vedono il commerciale e i consulenti dell'azienda.
-  for (const d of (await getDocs(query(collection(db, 'contracts'), where('companyId', '==', company.id)))).docs) {
-    const c = d.data() as ContractRecord;
-    const ids = Array.from(new Set([c.salesUserId, ...consultants]));
-    if (ids.join() !== (c.visibleToUserIds || []).join()) await updateDoc(d.ref, { visibleToUserIds: ids, updatedAt: new Date().toISOString() });
-  }
-}
-
-/** Voce del registro attività di una check-list (vedi utils/checklistActivity). */
-export interface ChecklistActivityEntry {
-  id: string;
-  at: Date | null; // null per un attimo, finché il server non assegna l'ora
-  userId: string;
-  userName: string;
-  userRole?: string;
-  itemId?: string;
-  itemTitle?: string;
-  changes: string[];
-}
-
-/** Registro attività di una check-list, dal più recente. Leggibile solo da admin e consulenti. */
-export function subscribeToChecklistActivity(
-  checklistId: string,
-  callback: (entries: ChecklistActivityEntry[]) => void,
-  onError?: (message: string) => void
-): () => void {
-  const q = query(collection(db, 'checklists', checklistId, 'activity'), orderBy('at', 'desc'), limit(1000));
-  return onSnapshot(q, (snapshot) => {
-    callback(snapshot.docs.map(d => {
-      const data = d.data({ serverTimestamps: 'estimate' }) as any;
-      return {
-        id: d.id,
-        at: data.at instanceof Timestamp ? data.at.toDate() : null,
-        userId: data.userId,
-        userName: data.userName || 'Utente',
-        userRole: data.userRole,
-        itemId: data.itemId,
-        itemTitle: data.itemTitle,
-        changes: Array.isArray(data.changes) ? data.changes : [],
-      };
-    }));
-  }, (error) => {
-    console.error('Lettura del registro attività non riuscita:', error);
-    onError?.('Impossibile leggere il registro attività.');
-  });
 }
 
 /**
@@ -1294,27 +2165,11 @@ export async function deleteChecklistFromFirestore(checklistId: string): Promise
   }
   const path = `checklists/${checklistId}`;
   try {
-    // Resta marcata come eliminata (nascosta ovunque) invece di sparire: così una copia rimasta in
-    // memoria a un altro utente non la ricrea salvando.
-    const now = new Date().toISOString();
-    await updateDoc(doc(db, 'checklists', checklistId), { _deleted: true, deletedAt: now, updatedAt: now });
+    const docRef = doc(db, 'checklists', checklistId);
+    await deleteDoc(docRef);
   } catch (err) {
     handleFirestoreError(err, OperationType.DELETE, path);
   }
-}
-
-/**
- * Elimina un progetto con tutte le sue fasi (check-list). Solo l'admin: è l'unico che legge tutte
- * le fasi. Restituisce gli id delle fasi eliminate, da togliere dai riferimenti dell'azienda. I file
- * in Storage restano (es. la visura, che appartiene all'azienda).
- */
-export async function deleteProjectWithPhases(projectId: string): Promise<string[]> {
-  const phases = (await getDocs(query(collection(db, 'checklists'), where('projectId', '==', projectId)))).docs;
-  const now = new Date().toISOString();
-  // Le fasi restano marcate come eliminate (vedi deleteChecklistFromFirestore).
-  for (const d of phases) await updateDoc(d.ref, { _deleted: true, deletedAt: now, updatedAt: now });
-  await deleteDoc(doc(db, 'projects', projectId));
-  return phases.map(d => d.id);
 }
 
 /**
@@ -1322,13 +2177,9 @@ export async function deleteProjectWithPhases(projectId: string): Promise<string
  */
 export function subscribeToChecklists(callback: (checklists: CompanyDocumentChecklist[]) => void, currentUser?: AppUser | null): () => void {
   const path = 'checklists';
-  if (!currentUser?.id) {
-    callback([]);
-    return () => {};
-  }
-  const q = readsEverything(currentUser)
-    ? collection(db, path)
-    : query(collection(db, path), where('visibleToUserIds', 'array-contains', currentUser.id));
+  const q = currentUser && currentUser.role !== 'admin' && currentUser.id
+    ? query(collection(db, path), where('visibleToUserIds', 'array-contains', currentUser.id))
+    : collection(db, path);
   return onSnapshot(q, (snapshot) => {
     const list: CompanyDocumentChecklist[] = [];
     snapshot.forEach(docSnap => {
@@ -1348,202 +2199,52 @@ export function subscribeToChecklists(callback: (checklists: CompanyDocumentChec
   });
 }
 
-// ==================== IMPOSTAZIONI DELLA SOCIETÀ ====================
-
-const ORGANIZATION_SETTINGS_PATH = ['settings', 'organization'] as const;
-
-// =============================================================================================
-// BANDI (vedi utils/bandi.ts): bandi/{id}, modelli per fase in bandi/{id}/templates/{fase},
-// modifiche proposte dalle fasi chiuse in bandi/{id}/proposals/{id}. Tutto il personale legge i
-// bandi (serve per creare i progetti); admin e consulenti li ingegnerizzano.
-// =============================================================================================
-
-/** Dati di una scheda di Incentivi Italia, letti dal server. */
-export async function fetchIncentiviScheda(url: string): Promise<{ scheda: BandoScheda; url: string }> {
-  return callUsersApi<{ scheda: BandoScheda; url: string }>('/api/bandi/scheda', { url });
-}
-
-export function subscribeToBandi(callback: (bandi: BandoRecord[]) => void, currentUser?: AppUser | null): () => void {
-  if (!currentUser?.id || !isStaff(currentUser)) {
-    callback([]);
-    return () => {};
-  }
-  return onSnapshot(collection(db, 'bandi'), snap => {
-    callback(snap.docs.map(d => d.data() as BandoRecord).filter(b => !b._deleted));
-  }, err => {
-    console.warn('Lettura dei bandi non riuscita', err);
-    callback([]);
-  });
-}
-
-export async function saveBando(bando: BandoRecord): Promise<void> {
-  await setDoc(doc(db, 'bandi', bando.id), stripUndefinedDeep(bando), { merge: true });
-}
-
-/** Aggiorna solo i campi indicati (es. la scadenza), senza riscrivere il bando; undefined toglie il campo. */
-export async function updateBandoFields(bandoId: string, fields: Partial<BandoRecord>): Promise<void> {
-  const payload: Record<string, unknown> = { updatedAt: new Date().toISOString() };
-  for (const [key, value] of Object.entries(fields)) payload[key] = value === undefined ? deleteField() : stripUndefinedDeep(value);
-  await updateDoc(doc(db, 'bandi', bandoId), payload);
-}
-
 /**
- * Bozza (format / fac-simile) di un documento della check-list modello di un bando, in Firebase
- * Storage (bandi/{id}/drafts/): nel modello resta solo il riferimento, così il documento Firestore
- * non cresce. Le fasi create dal modello ne copiano il riferimento e la scaricano dall'indirizzo.
+ * Request password recovery: generates a secure temporary password, updates
+ * user record with mustChangePassword flag, and dispatches an email notification.
  */
-export async function uploadBandoDraftFile(bandoId: string, file: File, uploadedBy: string): Promise<DocumentAttachedFile> {
-  const safeName = file.name.replace(/[^\w.\- ]+/g, '_').slice(0, 120);
-  const storagePath = `bandi/${bandoId}/drafts/${Date.now()}_${safeName}`;
-  const fileRef = storageRef(storage, storagePath);
-  const type = file.type || 'application/octet-stream';
-  await uploadBytes(fileRef, file, { contentType: type });
+export async function requestPasswordRecovery(
+  email: string,
+  appUrl?: string
+): Promise<{
+  success: boolean;
+  message: string;
+  isSimulated?: boolean;
+  userFound?: boolean;
+  note?: string;
+}> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes('@')) {
+    throw new Error('Inserisci un indirizzo e-mail valido.');
+  }
+
+  const resolvedAppUrl = appUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://agevoly.it');
+
+  const res = await fetch('/api/auth/recover-password', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: cleanEmail,
+      appUrl: resolvedAppUrl,
+    }),
+  });
+
+  const data = await res.json();
+
+  if (!res.ok || !data.success) {
+    throw new Error(data.error || 'Impossibile completare il recupero della password.');
+  }
+
   return {
-    name: file.name,
-    size: file.size,
-    type,
-    uploadedAt: new Date().toISOString(),
-    uploadedBy,
-    storagePath,
-    url: await getDownloadURL(fileRef),
+    success: true,
+    message: data.message || `Password temporanea inviata con successo all'indirizzo ${cleanEmail}.`,
+    isSimulated: data.isSimulated,
+    userFound: data.userFound,
+    note: data.note
   };
 }
 
-export function subscribeToBandoTemplates(
-  bandoId: string,
-  callback: (templates: Partial<Record<BandoPhaseKey, BandoTemplate>>) => void
-): () => void {
-  return onSnapshot(collection(db, 'bandi', bandoId, 'templates'), snap => {
-    const map: Partial<Record<BandoPhaseKey, BandoTemplate>> = {};
-    snap.docs.forEach(d => { map[d.id as BandoPhaseKey] = d.data() as BandoTemplate; });
-    callback(map);
-  }, err => {
-    console.warn('Lettura dei modelli del bando non riuscita', err);
-    callback({});
-  });
-}
 
-export async function getBandoTemplate(bandoId: string, phase: BandoPhaseKey): Promise<BandoTemplate | null> {
-  const snap = await getDoc(doc(db, 'bandi', bandoId, 'templates', phase));
-  return snap.exists() ? (snap.data() as BandoTemplate) : null;
-}
 
-/** Salva il modello di una fase e segna sul bando che quella fase ha un modello. */
-export async function saveBandoTemplate(bandoId: string, template: BandoTemplate): Promise<void> {
-  const bandoRef = doc(db, 'bandi', bandoId);
-  await runTransaction(db, async tx => {
-    const bando = await tx.get(bandoRef);
-    const phases = new Set<BandoPhaseKey>((bando.data() as BandoRecord | undefined)?.templatePhases || []);
-    if (template.items.length > 0) phases.add(template.phase); else phases.delete(template.phase);
-    tx.set(doc(db, 'bandi', bandoId, 'templates', template.phase), stripUndefinedDeep(template));
-    tx.update(bandoRef, { templatePhases: Array.from(phases), updatedAt: new Date().toISOString() });
-  });
-}
-
-export async function addBandoProposal(proposal: BandoProposal): Promise<void> {
-  await setDoc(doc(db, 'bandi', proposal.bandoId, 'proposals', proposal.id), stripUndefinedDeep(proposal));
-}
-
-/** Proposte già inviate da una fase (solo admin e consulenti possono leggerle). */
-export async function getBandoProposalsForChecklist(bandoId: string, checklistId: string): Promise<BandoProposal[]> {
-  const snap = await getDocs(query(collection(db, 'bandi', bandoId, 'proposals'), where('checklistId', '==', checklistId)));
-  return snap.docs.map(d => d.data() as BandoProposal);
-}
-
-/**
- * Prima di inviare di nuovo le modifiche di una fase: le proposte precedenti ancora da decidere
- * si tolgono (una proposta tutta da decidere si elimina, nelle altre restano solo le modifiche già
- * decise), così le nuove differenze le sostituiscono senza doppioni.
- */
-export async function clearPendingBandoProposals(bandoId: string, proposals: BandoProposal[]): Promise<void> {
-  for (const p of proposals) {
-    const decided = p.changes.filter(c => c.status !== 'pending');
-    if (decided.length === p.changes.length) continue;
-    const ref = doc(db, 'bandi', bandoId, 'proposals', p.id);
-    if (decided.length === 0) await deleteDoc(ref);
-    else await updateDoc(ref, { changes: decided.map(c => stripUndefinedDeep(c)) });
-  }
-}
-
-export function subscribeToBandoProposals(bandoId: string, callback: (proposals: BandoProposal[]) => void): () => void {
-  return onSnapshot(collection(db, 'bandi', bandoId, 'proposals'), snap => {
-    callback(snap.docs.map(d => d.data() as BandoProposal).sort((a, b) => b.closedAt.localeCompare(a.closedAt)));
-  }, err => {
-    console.warn('Lettura delle modifiche proposte non riuscita', err);
-    callback([]);
-  });
-}
-
-/**
- * Decide una modifica proposta: se accettata la applica al modello della fase, nella stessa
- * transazione in cui la segna come decisa (così due persone non la applicano due volte).
- */
-export async function decideBandoChange(
-  bandoId: string,
-  proposalId: string,
-  changeId: string,
-  accept: boolean,
-  applyChange: (items: ChecklistCustomTemplateItem[], change: BandoChange) => ChecklistCustomTemplateItem[],
-  actorName: string
-): Promise<void> {
-  const proposalRef = doc(db, 'bandi', bandoId, 'proposals', proposalId);
-  const bandoRef = doc(db, 'bandi', bandoId);
-  await runTransaction(db, async tx => {
-    const proposalSnap = await tx.get(proposalRef);
-    if (!proposalSnap.exists()) throw new Error('Proposta non trovata.');
-    const proposal = proposalSnap.data() as BandoProposal;
-    const change = proposal.changes.find(c => c.id === changeId);
-    if (!change || change.status !== 'pending') return;
-    const now = new Date().toISOString();
-    if (accept) {
-      const templateRef = doc(db, 'bandi', bandoId, 'templates', proposal.phase);
-      const [templateSnap, bandoSnap] = [await tx.get(templateRef), await tx.get(bandoRef)];
-      const current = templateSnap.exists() ? (templateSnap.data() as BandoTemplate).items : [];
-      const items = applyChange(current, change);
-      tx.set(templateRef, stripUndefinedDeep({ phase: proposal.phase, items, updatedAt: now, updatedByName: actorName }));
-      const phases = new Set<BandoPhaseKey>((bandoSnap.data() as BandoRecord | undefined)?.templatePhases || []);
-      if (items.length > 0) phases.add(proposal.phase); else phases.delete(proposal.phase);
-      tx.update(bandoRef, { templatePhases: Array.from(phases), updatedAt: now });
-    }
-    tx.update(proposalRef, {
-      changes: proposal.changes.map(c => (c.id === changeId
-        ? stripUndefinedDeep({ ...c, status: accept ? 'accepted' : 'ignored', decidedAt: now, decidedByName: actorName })
-        : c)),
-    });
-  });
-}
-
-// =============================================================================================
-// CONTRATTI (vedi utils/contracts.ts): contracts/{id}, numerati con il contatore counters/contracts.
-// Li vede l'admin (tutti) e il consulente commerciale (i suoi, tramite visibleToUserIds).
-// =============================================================================================
-
-/**
- * Documenti societari dell'azienda: scrive solo questi campi (mai l'intera azienda). Con
- * removedMasterFiles registra anche i file eliminati, che non devono tornare.
- */
-export async function saveCompanyMasterDocuments(
-  companyId: string,
-  masterDocuments: CompanyMasterDocument[],
-  removedMasterFiles?: Array<{ name: string; uploadedAt: string }>
-): Promise<void> {
-  await updateDoc(doc(db, 'companies', companyId), {
-    masterDocuments: stripUndefinedDeep(masterDocuments),
-    ...(removedMasterFiles ? { removedMasterFiles } : {}),
-    updatedAt: new Date().toISOString(),
-  });
-}
-
-/** True se il file è stato eliminato dai documenti societari dell'azienda. */
-export const isRemovedMasterFile = (company: Pick<ManagedCompany, 'removedMasterFiles'> | null | undefined, file?: DocumentAttachedFile) =>
-  Boolean(file && (company?.removedMasterFiles || []).some(r => r.name === file.name && r.uploadedAt === file.uploadedAt));
-
-/** Dashboard Cliente per un utente cliente: i progetti della sua azienda, preparati dal server. */
-export async function fetchClientDashboard(vat?: string): Promise<{ companyName: string; companyVat?: string; projects: DashboardProjectRow[] }> {
-  return callUsersApi('/api/client/dashboard', vat ? { vat } : {});
-}
-
-// =============================================================================================
-// ESTRATTI CONTO DEI COMPENSI (statements/{id}): li gestisce solo l'admin; l'utente legge i propri
-// emessi o pagati. Il numero (EC001/2026) nasce all'emissione dal contatore counters/statements.
-// =============================================================================================

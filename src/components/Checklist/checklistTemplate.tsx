@@ -3,7 +3,18 @@ import {
   FileText, 
   Building2, 
 } from 'lucide-react';
-import { ChecklistDocumentItem } from '../../types';
+import { ChecklistDocumentItem, DocumentAttachedFile } from '../../types';
+
+// Un file con un dataUrl "blob:" (o senza né url né dataUrl) non è mai stato salvato davvero: era
+// solo un riferimento temporaneo al browser di chi lo caricava, perso dopo un ricaricamento o su
+// un altro dispositivo. Il contenuto non è recuperabile: va ricaricato.
+export const isLostFile = (file?: DocumentAttachedFile | null): boolean => {
+  if (!file) return false;
+  if (file.url) return false;
+  if (file.externalId) return false;
+  if (file.dataUrl && file.dataUrl.startsWith('data:')) return false;
+  return true;
+};
 
 // Helper per normalizzare eventuali vecchie categorie nelle due categorie unificate
 export const normalizeCategory = (category?: string): 'SOCIETARI' | 'PROGETTO' => {

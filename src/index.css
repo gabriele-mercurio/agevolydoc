@@ -8,7 +8,6 @@
   --color-paper-card: #FFFFFF;
   --color-paper-muted: #E4E8E2;
   --color-paper-border: #D6DCD4;
-  /* "gold" è l'accento oro del marchio Agevoly */
   --color-gold: #B8862E;
   --color-gold-hover: #9E7124;
   --color-gold-muted: #F8F3EA;
@@ -79,7 +78,7 @@
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #E5E9E4;
+    background: #E4E8E2;
   }
   ::-webkit-scrollbar-thumb {
     background: #B6C0B4;

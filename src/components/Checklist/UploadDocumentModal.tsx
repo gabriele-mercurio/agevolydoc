@@ -1,27 +1,28 @@
 import React, { useState, useRef, useEffect } from 'react';
-import {
-  Upload,
-  X,
-  FileCheck,
-  FileText,
-  ShieldCheck,
-  Check,
+import { 
+  Upload, 
+  X, 
+  FileCheck, 
+  FileText, 
+  ShieldCheck, 
+  Check, 
   AlertCircle,
   FileCode,
   Download,
   Calendar,
   MessageSquare,
   Trash2,
-  Loader2,
+  Loader2
 } from 'lucide-react';
 import { ChecklistDocumentItem, DocumentAttachedFile } from '../../types';
-import { isLostFile, uploadChecklistFile } from '../../firebase';
+import { isLostFile } from './checklistTemplate';
+import { uploadChecklistFile, trashChecklistDriveFiles } from '../../firebase';
 
 export type FileUploadTarget = 'draft' | 'uploaded' | 'signed';
 
 interface UploadDocumentModalProps {
   isOpen: boolean;
-  checklistId: string;   // il file va in Storage sotto questa fase
+  checklistId: string; // il file va salvato in Storage sotto checklists/{checklistId}/{itemId}/
   onClose: () => void;
   documentItem: ChecklistDocumentItem | null;
   checklistName: string;
@@ -190,8 +191,9 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
       return;
     }
 
-    // Il file va salvato davvero (Firebase Storage). Senza un file scelto si aggiornano solo nome e
-    // note di quello già presente; se non c'è, bisogna sceglierlo: nessun file "segnaposto".
+    // Il file va salvato davvero (Firebase Storage), mai un segnaposto: senza un file scelto si
+    // aggiornano solo nome/note del file già presente (se esiste ed è un contenuto vero); se non
+    // c'è nulla di valido da riproporre, va scelto un file.
     const currentFile = uploadMode === 'draft' ? documentItem.draftFile : uploadMode === 'signed' ? documentItem.signedFile : documentItem.uploadedFile;
     let attached: DocumentAttachedFile;
     if (selectedFile) {
@@ -200,12 +202,18 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
       try {
         const stored = await uploadChecklistFile(checklistId, documentItem.id, selectedFile, isConsultant ? 'Consulente' : 'Cliente', isP7m);
         attached = { ...stored, name: finalName };
+        // Il file sostituito non serve più: se era sul Drive del consulente va nel cestino (per il
+        // cliente lo fa il server dentro l'aggiornamento del documento).
+        if (isConsultant && currentFile?.externalId && currentFile.externalId !== stored.externalId) {
+          trashChecklistDriveFiles(checklistId, [currentFile]);
+        }
       } catch (err: any) {
-        setFileError(`Caricamento del file non riuscito${err?.code ? ` (${err.code})` : ''}: riprova.`);
-        return;
-      } finally {
+        const driveIssue = typeof err?.code === 'string' && err.code.startsWith('storage_');
+        setFileError(driveIssue ? err.message : `Caricamento del file non riuscito: ${err?.message || 'riprova.'}${err?.code ? ` (${err.code})` : ''}`);
         setIsUploading(false);
+        return;
       }
+      setIsUploading(false);
     } else if (currentFile && !isLostFile(currentFile)) {
       attached = { ...currentFile, name: finalName };
     } else {
@@ -232,10 +240,10 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
           <div className="flex items-center gap-2.5">
             <span className={`p-2 rounded-xl ${
-              uploadMode === 'draft'
-                ? 'bg-amber-100 text-amber-800'
-                : uploadMode === 'signed'
-                ? 'bg-indigo-100 text-indigo-800'
+              uploadMode === 'draft' 
+                ? 'bg-amber-100 text-amber-800' 
+                : uploadMode === 'signed' 
+                ? 'bg-indigo-100 text-indigo-800' 
                 : 'bg-blue-100 text-blue-800'
             }`}>
               {uploadMode === 'draft' && <FileCode className="w-5 h-5" />}
@@ -350,20 +358,23 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
 
           {/* Existing File Notice with Delete action */}
           {(() => {
-            const currentFile = uploadMode === 'draft'
-              ? documentItem.draftFile
-              : uploadMode === 'signed'
-              ? documentItem.signedFile
+            const currentFile = uploadMode === 'draft' 
+              ? documentItem.draftFile 
+              : uploadMode === 'signed' 
+              ? documentItem.signedFile 
               : documentItem.uploadedFile;
-
+            
             if (!currentFile) return null;
+            const lost = isLostFile(currentFile);
 
             return (
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-3">
+              <div className={`p-3 border rounded-xl flex items-center justify-between gap-3 ${lost ? 'bg-rose-50 border-rose-200' : 'bg-slate-50 border-slate-200'}`}>
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                  <FileText className={`w-4 h-4 shrink-0 ${lost ? 'text-rose-600' : 'text-blue-600'}`} />
                   <div className="min-w-0">
-                    <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">File attuale nel documento:</span>
+                    <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider block">
+                      {lost ? 'File non disponibile (va ricaricato):' : 'File attuale nel documento:'}
+                    </span>
                     <span className="font-mono text-xs text-slate-900 font-semibold truncate block" title={currentFile.name}>
                       {currentFile.name}
                     </span>
@@ -397,8 +408,8 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               fileError
                 ? 'border-rose-400 bg-rose-50/40'
                 : isDragOver
-                ? 'border-[#B8862E] bg-[#F8F3EA]/50'
-                : 'border-slate-300 hover:border-[#D8AA57] bg-slate-50/50'
+                ? 'border-amber-500 bg-amber-50/50'
+                : 'border-slate-300 hover:border-amber-400 bg-slate-50/50'
             }`}
           >
             <input
@@ -414,10 +425,10 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               onChange={handleFileChange}
               className="hidden"
             />
-            <Upload className={`w-8 h-8 mx-auto mb-2 ${uploadMode === 'signed' ? 'text-indigo-600' : uploadMode === 'draft' ? 'text-amber-600' : 'text-[#B8862E]'}`} />
+            <Upload className={`w-8 h-8 mx-auto mb-2 ${uploadMode === 'signed' ? 'text-indigo-600' : 'text-amber-600'}`} />
             <div className="font-bold text-slate-800">
-              {uploadMode === 'signed'
-                ? 'Trascina qui il file .p7m oppure clicca per selezionarlo'
+              {uploadMode === 'signed' 
+                ? 'Trascina qui il file .p7m oppure clicca per selezionarlo' 
                 : 'Trascina qui il file oppure clicca per selezionarlo'}
             </div>
             <p className="text-[11px] text-slate-500 mt-1">
@@ -448,7 +459,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               className={`w-full px-3 py-2 border rounded-lg text-xs font-mono outline-hidden focus:ring-2 ${
                 fileError
                   ? 'border-rose-400 focus:ring-rose-500 bg-rose-50/20'
-                  : 'border-slate-300 focus:ring-[#B8862E]'
+                  : 'border-slate-300 focus:ring-amber-500'
               }`}
             />
           </div>
@@ -501,7 +512,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
           {!isConsultant ? (
             <div>
               <label className="block font-semibold text-slate-700 mb-1 flex items-center gap-1">
-                <MessageSquare className="w-3.5 h-3.5 text-[#B8862E]" />
+                <MessageSquare className="w-3.5 h-3.5 text-amber-600" />
                 <span>Nota o Messaggio per il Consulente (Facoltativo)</span>
               </label>
               <textarea
@@ -509,7 +520,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                 value={clientNotesInput}
                 onChange={(e) => setClientNotesInput(e.target.value)}
                 placeholder="Es. Documento rinnovato in data odierna, vedi nota a pagina 2..."
-                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-amber-500"
               />
             </div>
           ) : (
@@ -524,7 +535,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                   value={notesInput}
                   onChange={(e) => setNotesInput(e.target.value)}
                   placeholder="Es. Verificare data rilascio, accertarsi della presenza del timbro..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
@@ -538,7 +549,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
                   value={feedbackInput}
                   onChange={(e) => setFeedbackInput(e.target.value)}
                   placeholder="Es. Documento conforme e archiviato, oppure: manca la firma a pagina 3..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-amber-500"
                 />
               </div>
             </>
@@ -572,7 +583,7 @@ export const UploadDocumentModal: React.FC<UploadDocumentModalProps> = ({
               <button
                 type="submit"
                 disabled={!fileNameInput.trim() || isUploading}
-                className="px-4 py-2 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5 text-xs"
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5 text-xs"
               >
                 {isUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                 <span>{isUploading ? 'Caricamento…' : 'Conferma Caricamento'}</span>

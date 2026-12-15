@@ -1,6 +1,6 @@
 /**
  * Security, Anti-Bot Honeypot, Auth Rate-Limiter & API Request Throttler
- * for EdiGest
+ * for Agevoly Platform
  */
 
 // =========================================================================
@@ -48,7 +48,7 @@ export function validateHoneypot(
 // 2. AUTH RATE LIMITER & BRUTE-FORCE PROTECTION
 // =========================================================================
 
-const AUTH_RATE_LIMIT_STORAGE_KEY = 'edigest_auth_rate_limits_v1';
+const AUTH_RATE_LIMIT_STORAGE_KEY = 'agevoly_auth_rate_limits_v1';
 
 export interface AuthRateLimitStatus {
   isLocked: boolean;
@@ -387,8 +387,11 @@ export async function throttledApiRequest<T>(
 
       const data = await response.json();
 
-      // Cache successful response
-      if (cacheTtlMs > 0) {
+      // Cache solo le risposte riuscite: una risposta "success: false" (es. ricerca azienda non
+      // trovata per un guasto transitorio del registro) non va memorizzata, altrimenti ogni
+      // nuovo tentativo nei 3 minuti successivi riceve lo stesso fallimento senza interrogare il server.
+      const isFailureBody = data && typeof data === 'object' && (data as any).success === false;
+      if (cacheTtlMs > 0 && !isFailureBody) {
         apiResponseCache.set(requestKey, {
           timestamp: Date.now(),
           data

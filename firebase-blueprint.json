@@ -1,0 +1,157 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile in Agevoly platform with role and credentials metadata",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "consulente", "collaboratore", "client"] },
+        "status": { "type": "string", "enum": ["attivo", "sospeso", "disattivato"] },
+        "createdAt": { "type": "string" },
+        "lastLoginAt": { "type": "string" },
+        "assignedCompanyName": { "type": "string" },
+        "assignedCompanyVat": { "type": "string" },
+        "parentConsultantName": { "type": "string" },
+        "credits": { "type": "number" }
+      },
+      "required": ["id", "email", "name", "role"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Managed client company portfolio with De Minimis aids and SIMEST history",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "companyName": { "type": "string" },
+        "vatNumber": { "type": "string" },
+        "city": { "type": "string" },
+        "atecoCode": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "ownerEmail": { "type": "string" },
+        "ownerName": { "type": "string" }
+      },
+      "required": ["id", "companyName", "vatNumber"]
+    },
+    "AiHistory": {
+      "title": "AiHistory",
+      "description": "Audit log and history of AI inquiries, RNA scraping, and analyses",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "queryType": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "userId", "timestamp"]
+    },
+    "CreditTransaction": {
+      "title": "CreditTransaction",
+      "description": "Log of credit consumption by consultants and collaborators",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "consultantId": { "type": "string" },
+        "consultantName": { "type": "string" },
+        "performedByUserId": { "type": "string" },
+        "performedByUserName": { "type": "string" },
+        "performedByUserRole": { "type": "string" },
+        "isCollaborator": { "type": "boolean" },
+        "collaboratorName": { "type": "string" },
+        "operation": { "type": "string" },
+        "operationLabel": { "type": "string" },
+        "creditsCost": { "type": "number" },
+        "remainingCredits": { "type": "number" },
+        "companyName": { "type": "string" },
+        "companyVat": { "type": "string" },
+        "date": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "consultantId", "operation", "creditsCost", "date"]
+    },
+    "SystemSetting": {
+      "title": "SystemSetting",
+      "description": "Global application configuration and operation credit pricing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string" },
+        "costs": { "type": "object" }
+      },
+      "required": ["id"]
+    },
+    "ChecklistCustomTemplate": {
+      "title": "ChecklistCustomTemplate",
+      "description": "Saved reusable checklist templates with project name, phase, and document items with draft formats",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "projectName": { "type": "string" },
+        "projectPhase": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" },
+        "createdByUserId": { "type": "string" },
+        "createdByUserName": { "type": "string" },
+        "items": { "type": "array" }
+      },
+      "required": ["id", "name", "projectName", "projectPhase", "items"]
+    },
+    "Checklist": {
+      "title": "Checklist",
+      "description": "Document checklist dossier with items, documents, and verification statuses",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "projectName": { "type": "string" },
+        "projectPhase": { "type": "string" },
+        "companyVat": { "type": "string" },
+        "companyName": { "type": "string" },
+        "status": { "type": "string" },
+        "consultantId": { "type": "string" },
+        "consultantName": { "type": "string" },
+        "createdByUserId": { "type": "string" },
+        "createdByEmail": { "type": "string" },
+        "items": { "type": "array" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["id", "name", "items"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile and permissions collection"
+    },
+    "/companies/{companyId}": {
+      "schema": "Company",
+      "description": "Managed client company records"
+    },
+    "/checklists/{checklistId}": {
+      "schema": "Checklist",
+      "description": "Document checklist dossiers stored directly in Firestore"
+    },
+    "/ai_history/{historyId}": {
+      "schema": "AiHistory",
+      "description": "AI interactions and calculation history"
+    },
+    "/credit_transactions/{transactionId}": {
+      "schema": "CreditTransaction",
+      "description": "Consultant credit transactions and consumption audit log"
+    },
+    "/system_settings/{settingId}": {
+      "schema": "SystemSetting",
+      "description": "System settings such as credit operation pricing"
+    },
+    "/checklist_templates/{templateId}": {
+      "schema": "ChecklistCustomTemplate",
+      "description": "Reusable checklist templates for fast document set initialization"
+    }
+  }
+}

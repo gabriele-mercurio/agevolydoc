@@ -30,8 +30,19 @@ import {
 import { AppUser } from '../../types';
 import {
   validateSecurePassword,
-  validateVatNumber
+  validateVatNumber,
+  validateItalianVat,
+  validateCodiceFiscale,
+  validateSdiCode,
+  validateEmailFormat
 } from '../../firebase';
+import { TermsAndConditionsModal } from './TermsAndConditionsModal';
+import { 
+  CONTRACT_SECTIONS, 
+  TERMS_VERSION, 
+  FULL_CONTRACT_TEXT,
+  TERMS_DECLARATION_INTRO
+} from '../../constants/termsAndConditions';
 
 export interface PersonalDataModalProps {
   user: AppUser;
@@ -39,11 +50,14 @@ export interface PersonalDataModalProps {
   onClose: () => void;
   onUpdateUser: (updatedUser: AppUser) => void;
   onSavePassword: (newPassword: string) => void;
-  // Scheda su cui aprire la modale. Default 'dati'.
+  onDeleteAccount: () => void;
+  onOpenCreditsHistory?: () => void;
+  // Scheda su cui aprire la modale (es. 'fatturazione' quando l'apertura è richiesta per
+  // completare i dati di fatturazione prima di un acquisto di crediti). Default 'dati'.
   initialTab?: TabType;
 }
 
-type TabType = 'dati' | 'password';
+type TabType = 'dati' | 'fatturazione' | 'password' | 'contratto' | 'cancella';
 
 export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
   user,
@@ -51,15 +65,19 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
   onClose,
   onUpdateUser,
   onSavePassword,
+  onDeleteAccount,
+  onOpenCreditsHistory,
   initialTab
 }) => {
-  // Tecnici e clienti non modificano i propri dati anagrafici (li gestisce l'amministratore):
-  // per questi ruoli la modale espone solo la modifica password.
+  // Collaboratori e clienti non gestiscono anagrafica di studio, fatturazione, contratto o
+  // cancellazione utenza (riservate ai consulenti/titolari): per questi ruoli la modale espone
+  // solo la modifica password.
   const isRestrictedRole = user.role === 'collaboratore' || user.role === 'client';
 
   const [activeTab, setActiveTab] = useState<TabType>(isRestrictedRole ? 'password' : (initialTab || 'dati'));
 
-  // Riallinea la scheda attiva a initialTab ogni volta che la modale viene riaperta.
+  // Riallinea la scheda attiva a initialTab ogni volta che la modale viene riaperta
+  // (es. richiamata per completare i Dati di Fatturazione prima di un acquisto crediti).
   React.useEffect(() => {
     if (isOpen) {
       setActiveTab(isRestrictedRole ? 'password' : (initialTab || 'dati'));
@@ -69,8 +87,19 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
 
   // --- Dati Personali States ---
   const [name, setName] = useState(user.name || '');
+  const [partitaIva, setPartitaIva] = useState(user.partitaIva || '');
   const [datiSuccessMsg, setDatiSuccessMsg] = useState<string | null>(null);
   const [datiErrorMsg, setDatiErrorMsg] = useState<string | null>(null);
+
+  // --- Dati di Fatturazione States ---
+  const [billingRagioneSociale, setBillingRagioneSociale] = useState(user.billingRagioneSociale || '');
+  const [billingPartitaIva, setBillingPartitaIva] = useState(user.billingPartitaIva || '');
+  const [billingCodiceFiscale, setBillingCodiceFiscale] = useState(user.billingCodiceFiscale || '');
+  const [billingIndirizzo, setBillingIndirizzo] = useState(user.billingIndirizzo || '');
+  const [billingSdi, setBillingSdi] = useState(user.billingCodiceDestinatarioSdi || '');
+  const [billingPec, setBillingPec] = useState(user.billingPec || '');
+  const [billingSuccessMsg, setBillingSuccessMsg] = useState<string | null>(null);
+  const [billingErrorMsg, setBillingErrorMsg] = useState<string | null>(null);
 
   // --- Modifica Password States ---
   const [newPassword, setNewPassword] = useState('');
@@ -78,6 +107,15 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [passwordSuccessMsg, setPasswordSuccessMsg] = useState<string | null>(null);
   const [passwordErrorMsg, setPasswordErrorMsg] = useState<string | null>(null);
+
+  // --- Terms Modal State ---
+  const [isTermsModalOpen, setIsTermsModalOpen] = useState(false);
+
+  // --- Delete Account States (Strong Confirmation) ---
+  const REQUIRED_CONFIRM_TEXT = "CANCELLA DEFINITIVAMENTE IL MIO ACCOUNT";
+  const [deleteConfirmInput, setDeleteConfirmInput] = useState('');
+  const [hasConfirmedTermsLoss, setHasConfirmedTermsLoss] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   if (!isOpen) return null;
 
@@ -113,18 +151,110 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
 
     const cleanName = name.trim();
     if (!cleanName) {
-      setDatiErrorMsg('Il nome non può essere vuoto.');
+      setDatiErrorMsg('Il nome o la denominazione dello studio non può essere vuoto.');
       return;
+    }
+
+    let cleanVat = partitaIva.trim().toUpperCase().replace(/[\s-]/g, '');
+    if (cleanVat) {
+      const vatVal = validateVatNumber(cleanVat);
+      if (!vatVal.isValid) {
+        setDatiErrorMsg(vatVal.error || 'Partita IVA o Codice Fiscale non valido.');
+        return;
+      }
+      cleanVat = vatVal.cleanedVat;
     }
 
     const updated: AppUser = {
       ...user,
       name: cleanName,
+      partitaIva: cleanVat || undefined,
     };
 
     onUpdateUser(updated);
     setDatiSuccessMsg('Dati personali aggiornati con successo.');
     setTimeout(() => setDatiSuccessMsg(null), 4000);
+  };
+
+  // Copy Ragione Sociale / Partita IVA from "Dati Personali" into the billing form
+  const handleCopyFromPersonalData = () => {
+    setBillingRagioneSociale(name.trim());
+    if (partitaIva.trim()) {
+      const vatVal = validateItalianVat(partitaIva);
+      setBillingPartitaIva(vatVal.isValid ? vatVal.cleaned : partitaIva.trim().toUpperCase());
+    }
+  };
+
+  // Handle Save Billing Data (Dati di Fatturazione)
+  const handleSaveBillingData = (e: React.FormEvent) => {
+    e.preventDefault();
+    setBillingSuccessMsg(null);
+    setBillingErrorMsg(null);
+
+    const cleanRagioneSociale = billingRagioneSociale.trim();
+    if (!cleanRagioneSociale) {
+      setBillingErrorMsg('La Ragione Sociale/Nome e Cognome è obbligatoria.');
+      return;
+    }
+
+    const vatVal = validateItalianVat(billingPartitaIva);
+    if (!vatVal.isValid) {
+      setBillingErrorMsg(vatVal.error || 'Partita IVA non valida.');
+      return;
+    }
+
+    const cfVal = validateCodiceFiscale(billingCodiceFiscale);
+    if (!cfVal.isValid) {
+      setBillingErrorMsg(cfVal.error || 'Codice Fiscale non valido.');
+      return;
+    }
+
+    const cleanIndirizzo = billingIndirizzo.trim();
+    if (!cleanIndirizzo || cleanIndirizzo.length < 8) {
+      setBillingErrorMsg('Inserisci un indirizzo di fatturazione completo (via, numero civico, CAP, città).');
+      return;
+    }
+
+    const cleanSdi = billingSdi.trim();
+    const cleanPec = billingPec.trim();
+    if (!cleanSdi && !cleanPec) {
+      setBillingErrorMsg('Compila almeno uno tra Codice Destinatario SDI e PEC: è richiesto per l\'emissione della fattura elettronica.');
+      return;
+    }
+
+    let finalSdi: string | undefined;
+    if (cleanSdi) {
+      const sdiVal = validateSdiCode(cleanSdi);
+      if (!sdiVal.isValid) {
+        setBillingErrorMsg(sdiVal.error || 'Codice Destinatario SDI non valido.');
+        return;
+      }
+      finalSdi = sdiVal.cleaned;
+    }
+
+    let finalPec: string | undefined;
+    if (cleanPec) {
+      const pecVal = validateEmailFormat(cleanPec);
+      if (!pecVal.isValid) {
+        setBillingErrorMsg(pecVal.error || 'PEC non valida.');
+        return;
+      }
+      finalPec = pecVal.cleaned;
+    }
+
+    const updated: AppUser = {
+      ...user,
+      billingRagioneSociale: cleanRagioneSociale,
+      billingPartitaIva: vatVal.cleaned,
+      billingCodiceFiscale: cfVal.cleaned,
+      billingIndirizzo: cleanIndirizzo,
+      billingCodiceDestinatarioSdi: finalSdi,
+      billingPec: finalPec,
+    };
+
+    onUpdateUser(updated);
+    setBillingSuccessMsg('Dati di fatturazione aggiornati con successo.');
+    setTimeout(() => setBillingSuccessMsg(null), 4000);
   };
 
   // Handle Save Password with Security Criteria
@@ -143,6 +273,11 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
       return;
     }
 
+    if (user.initialPassword && newPassword === user.initialPassword) {
+      setPasswordErrorMsg('La nuova password deve essere diversa dalla password provvisoria assegnata.');
+      return;
+    }
+
     onSavePassword(newPassword);
     setNewPassword('');
     setConfirmPassword('');
@@ -150,12 +285,44 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
     setTimeout(() => setPasswordSuccessMsg(null), 4000);
   };
 
+  // Handle Download Contract
+  const handleDownloadContract = () => {
+    const blob = new Blob([FULL_CONTRACT_TEXT], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Condizioni_Generali_Contratto_Agevoly_v1.0.txt';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  // Handle Print Contract
+  const handlePrintContract = () => {
+    setIsTermsModalOpen(true);
+    setTimeout(() => {
+      window.print();
+    }, 500);
+  };
+
+  // Strong confirmation check for deletion
+  const isDeleteConfirmed = 
+    deleteConfirmInput.trim().toUpperCase() === REQUIRED_CONFIRM_TEXT.toUpperCase() &&
+    hasConfirmedTermsLoss;
+
+  const handleExecuteDeleteAccount = () => {
+    if (!isDeleteConfirmed || isDeleting) return;
+    setIsDeleting(true);
+    onDeleteAccount();
+  };
+
   const getRoleLabel = (role: string) => {
     switch (role) {
       case 'consulente':
-        return 'Consulente';
+        return 'Consulente / Studio Professionale';
       case 'collaboratore':
-        return 'Tecnico';
+        return 'Collaboratore di Studio';
       case 'client':
         return 'Impresa Cliente';
       case 'admin':
@@ -192,7 +359,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-slate-400">
-                  {user.email}
+                  {user.email} {user.partitaIva ? `• P.IVA: ${user.partitaIva}` : ''}
                 </p>
               </div>
             </div>
@@ -206,6 +373,32 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
               <X className="w-5 h-5" />
             </button>
           </div>
+
+          {/* User Credits & Status Strip: riservata ai consulenti, non mostrata per i ruoli
+              con accesso limitato alla sola modifica password */}
+          {!isRestrictedRole && (user.role === 'consulente' || user.credits !== undefined) && (
+            <div className="px-4 sm:px-5 py-2.5 bg-[#081018] border-b border-[#18293B] flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2">
+                <Coins className="w-4 h-4 text-amber-400" />
+                <span className="text-slate-300">Portafoglio Crediti Attivo:</span>
+                <span className="font-bold text-amber-300 font-mono text-sm">
+                  {user.credits ?? 0} crediti
+                </span>
+              </div>
+              {onOpenCreditsHistory && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onClose();
+                    onOpenCreditsHistory();
+                  }}
+                  className="text-[11px] text-[#B8862E] hover:text-[#E7C581] underline cursor-pointer"
+                >
+                  Visualizza Storico & Consumi
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Navigation Tabs: avvolge su più righe invece di scorrere oltre il bordo della
               finestra, così tutte le schede restano sempre visibili e raggiungibili.
@@ -228,6 +421,19 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
 
             <button
               type="button"
+              onClick={() => setActiveTab('fatturazione')}
+              className={`flex items-center gap-2 py-3 px-3 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer ${
+                activeTab === 'fatturazione'
+                  ? 'border-[#B8862E] text-[#E7C581]'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>Dati di Fatturazione</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setActiveTab('password')}
               className={`flex items-center gap-2 py-3 px-3 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer ${
                 activeTab === 'password'
@@ -237,6 +443,32 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
             >
               <KeyRound className="w-3.5 h-3.5" />
               <span>Modifica Password</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('contratto')}
+              className={`flex items-center gap-2 py-3 px-3 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer ${
+                activeTab === 'contratto'
+                  ? 'border-[#B8862E] text-[#E7C581]'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Termini Contrattuali</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab('cancella')}
+              className={`flex items-center gap-2 py-3 px-3 text-xs font-semibold border-b-2 transition whitespace-nowrap cursor-pointer sm:ml-auto ${
+                activeTab === 'cancella'
+                  ? 'border-rose-500 text-rose-400'
+                  : 'border-transparent text-rose-400/70 hover:text-rose-300'
+              }`}
+            >
+              <Trash2 className="w-3.5 h-3.5 text-rose-400" />
+              <span>Cancellazione Utenza</span>
             </button>
           </div>
           )}
@@ -266,7 +498,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                   {/* Name / Studio */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-semibold text-slate-300">
-                      Nome e cognome <span className="text-rose-400">*</span>
+                      Ragione Sociale/Nome e Cognome <span className="text-rose-400">*</span>
                     </label>
                     <div className="relative">
                       <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -275,7 +507,26 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                         required
                         value={name}
                         onChange={e => setName(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition"
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                        placeholder="Es. Studio Dott. Commercialista Mario Rossi"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Partita IVA / CF */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Partita IVA o Codice Fiscale dello Studio
+                    </label>
+                    <div className="relative">
+                      <Building2 className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        maxLength={16}
+                        value={partitaIva}
+                        onChange={e => setPartitaIva(e.target.value.toUpperCase())}
+                        className="w-full pl-10 pr-4 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                        placeholder="11 cifre (P.IVA) o 16 caratteri (C.F.)"
                       />
                     </div>
                   </div>
@@ -309,16 +560,189 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                         {user.createdAt ? new Date(user.createdAt).toLocaleDateString('it-IT') : 'N/D'}
                       </span>
                     </div>
+                    {user.termsAcceptedAt && (
+                      <div className="pt-1 border-t border-[#18293B] text-[11px] text-emerald-400 flex items-center gap-1.5">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>
+                          Condizioni Generali di Contratto approvate il {new Date(user.termsAcceptedAt).toLocaleString('it-IT')} ({user.termsVersion || TERMS_VERSION})
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="pt-2 flex justify-end">
                   <button
                     type="submit"
-                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#B8862E] hover:bg-[#9E7124] text-slate-950 flex items-center gap-2 transition cursor-pointer shadow-md"
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#B8862E] hover:bg-[#A07425] text-slate-950 flex items-center gap-2 transition cursor-pointer shadow-md"
                   >
                     <Save className="w-4 h-4" />
                     <span>Salva Dati Personali</span>
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {/* ========================================================================= */}
+            {/* TAB 1B: DATI DI FATTURAZIONE */}
+            {/* ========================================================================= */}
+            {activeTab === 'fatturazione' && !isRestrictedRole && (
+              <form onSubmit={handleSaveBillingData} className="space-y-4">
+                <div className="p-3 rounded-xl bg-blue-950/30 border border-blue-800/50 text-blue-200 text-xs flex items-start gap-2.5">
+                  <Info className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
+                  <p className="text-slate-300 text-[11px] leading-relaxed">
+                    Questi dati vengono utilizzati per l'emissione della fattura elettronica verso la piattaforma. Sono richiesti tutti i campi; per <strong>Codice Destinatario SDI</strong> e <strong>PEC</strong> è sufficiente compilarne almeno uno dei due.
+                  </p>
+                </div>
+
+                {billingSuccessMsg && (
+                  <div className="p-3 rounded-xl bg-emerald-950/70 border border-emerald-500/60 text-emerald-300 text-xs flex items-center gap-2">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span>{billingSuccessMsg}</span>
+                  </div>
+                )}
+
+                {billingErrorMsg && (
+                  <div className="p-3 rounded-xl bg-rose-950/70 border border-rose-500/60 text-rose-300 text-xs flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />
+                    <span>{billingErrorMsg}</span>
+                  </div>
+                )}
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleCopyFromPersonalData}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#8CB8DE] hover:text-white cursor-pointer"
+                    title="Copia Ragione Sociale e Partita IVA dalla scheda Dati Personali"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copia dati da Dati Personali</span>
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {/* Ragione Sociale / Nome e Cognome */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Ragione Sociale/Nome e Cognome <span className="text-rose-400">*</span>
+                    </label>
+                    <div className="relative">
+                      <User className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        required
+                        value={billingRagioneSociale}
+                        onChange={e => setBillingRagioneSociale(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                        placeholder="Es. Studio Dott. Commercialista Mario Rossi"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Partita IVA + Codice Fiscale */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-slate-300">
+                        Partita IVA <span className="text-rose-400">*</span>
+                      </label>
+                      <div className="relative">
+                        <Building2 className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          required
+                          maxLength={11}
+                          value={billingPartitaIva}
+                          onChange={e => setBillingPartitaIva(e.target.value.toUpperCase())}
+                          className="w-full pl-10 pr-4 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                          placeholder="11 cifre"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-slate-300">
+                        Codice Fiscale <span className="text-rose-400">*</span>
+                      </label>
+                      <div className="relative">
+                        <Hash className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          required
+                          maxLength={16}
+                          value={billingCodiceFiscale}
+                          onChange={e => setBillingCodiceFiscale(e.target.value.toUpperCase())}
+                          className="w-full pl-10 pr-4 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                          placeholder="16 caratteri (o 11 cifre societario)"
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Indirizzo di Fatturazione */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold text-slate-300">
+                      Indirizzo di Fatturazione <span className="text-rose-400">*</span>
+                    </label>
+                    <div className="relative">
+                      <MapPin className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        required
+                        value={billingIndirizzo}
+                        onChange={e => setBillingIndirizzo(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                        placeholder="Via, numero civico, CAP, Città (Provincia)"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Codice Destinatario SDI + PEC */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-slate-300 flex items-center justify-between">
+                        <span>Codice Destinatario SDI</span>
+                        <span className="text-[10px] text-slate-400 font-normal">(uno dei due)</span>
+                      </label>
+                      <div className="relative">
+                        <Hash className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="text"
+                          maxLength={7}
+                          value={billingSdi}
+                          onChange={e => setBillingSdi(e.target.value.toUpperCase())}
+                          className="w-full pl-10 pr-4 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                          placeholder="7 caratteri"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label className="block text-xs font-semibold text-slate-300 flex items-center justify-between">
+                        <span>PEC</span>
+                        <span className="text-[10px] text-slate-400 font-normal">(uno dei due)</span>
+                      </label>
+                      <div className="relative">
+                        <Mail className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                        <input
+                          type="email"
+                          value={billingPec}
+                          onChange={e => setBillingPec(e.target.value.toLowerCase())}
+                          className="w-full pl-10 pr-4 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
+                          placeholder="es. fatturazione@pec.it"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-2 flex justify-end">
+                  <button
+                    type="submit"
+                    className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#B8862E] hover:bg-[#A07425] text-slate-950 flex items-center gap-2 transition cursor-pointer shadow-md"
+                  >
+                    <Save className="w-4 h-4" />
+                    <span>Salva Dati di Fatturazione</span>
                   </button>
                 </div>
               </form>
@@ -366,7 +790,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                       value={newPassword}
                       onChange={e => setNewPassword(e.target.value)}
                       placeholder="Inserisci la nuova password"
-                      className="w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-[#B8862E] focus:ring-1 focus:ring-[#B8862E] outline-none transition"
+                      className="w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border border-slate-700 bg-slate-950 text-white placeholder:text-slate-500 focus:border-amber-500 focus:ring-1 focus:ring-amber-500 outline-none transition"
                     />
                     <button
                       type="button"
@@ -443,7 +867,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                       className={`w-full pl-10 pr-10 py-2.5 text-xs font-mono rounded-xl border bg-slate-950 text-white placeholder:text-slate-500 outline-none transition ${
                         confirmPassword.length > 0 
                           ? (passwordsMatch ? 'border-emerald-500/80 focus:ring-emerald-500' : 'border-rose-500/80 focus:ring-rose-500') 
-                          : 'border-slate-700 focus:border-[#B8862E] focus:ring-[#B8862E]'
+                          : 'border-slate-700 focus:border-amber-500 focus:ring-amber-500'
                       }`}
                     />
                   </div>
@@ -460,7 +884,7 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
                     disabled={!isPasswordReady}
                     className={`px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition ${
                       isPasswordReady
-                        ? 'bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer shadow-md'
+                        ? 'bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 cursor-pointer shadow-md'
                         : 'bg-slate-800 text-slate-500 cursor-not-allowed'
                     }`}
                   >
@@ -471,6 +895,206 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
               </form>
             )}
 
+            {/* ========================================================================= */}
+            {/* TAB 3: TERMINI E CONDIZIONI DI CONTRATTO */}
+            {/* ========================================================================= */}
+            {activeTab === 'contratto' && !isRestrictedRole && (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-[#091421] border border-[#1E3347] space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="p-2 rounded-lg bg-[#B8862E]/15 border border-[#B8862E]/30 text-[#B8862E]">
+                        <Scale className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className="text-sm font-bold text-white">
+                          {CONTRACT_SECTIONS.header.title}
+                        </h4>
+                        <p className="text-[11px] text-slate-400">
+                          {CONTRACT_SECTIONS.header.subtitle} • <span className="text-[#E7C581] font-mono">{TERMS_VERSION}</span>
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-[#0E1B29] border border-[#1B2F44] text-[11px] text-slate-300 space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-400">Versione Contrattuale Attiva:</span>
+                      <span className="font-mono text-amber-300">1.0 – Settembre 2026</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-400">Stato Approvazione:</span>
+                      <span className="text-emerald-400 font-semibold flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Sottoscritto e Accettato ex Artt. 1341-1342 C.C.</span>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Contract Actions: Open Full, Download, Print */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setIsTermsModalOpen(true)}
+                    className="p-3 rounded-xl bg-[#132335] hover:bg-[#1A3048] border border-[#274463] text-xs font-semibold text-white flex flex-col items-center justify-center gap-1.5 transition cursor-pointer group"
+                  >
+                    <ExternalLink className="w-4 h-4 text-amber-400 group-hover:scale-110 transition" />
+                    <span>Apri e Consulta Testo Integrale</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleDownloadContract}
+                    className="p-3 rounded-xl bg-[#12271D] hover:bg-[#1A3B2B] border border-[#3C6E47]/60 text-xs font-semibold text-emerald-300 flex flex-col items-center justify-center gap-1.5 transition cursor-pointer group"
+                  >
+                    <Download className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition" />
+                    <span>Scarica Contratto (.txt)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handlePrintContract}
+                    className="p-3 rounded-xl bg-[#142335] hover:bg-[#1B2F44] border border-[#274463] text-xs font-semibold text-slate-200 flex flex-col items-center justify-center gap-1.5 transition cursor-pointer group"
+                  >
+                    <Printer className="w-4 h-4 text-sky-400 group-hover:scale-110 transition" />
+                    <span>Stampa / Salva in PDF</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ========================================================================= */}
+            {/* TAB 4: CANCELLAZIONE UTENZA & DATI (DANGER ZONE) */}
+            {/* ========================================================================= */}
+            {activeTab === 'cancella' && !isRestrictedRole && (
+              <div className="space-y-4">
+                {/* Critical Warning Box */}
+                <div className="p-4 rounded-xl bg-rose-950/40 border border-rose-800/80 text-rose-200 space-y-3">
+                  <div className="flex items-center gap-2.5 text-rose-400 font-bold text-sm">
+                    <ShieldAlert className="w-5 h-5 shrink-0" />
+                    <span>Attenzione: Azione Irreversibile di Eliminazione Totale</span>
+                  </div>
+
+                  <p className="text-xs text-rose-200 leading-relaxed">
+                    La richiesta di cancellazione dell'utenza comporta la <strong>chiusura immediata dell'account</strong> e l'<strong>eliminazione irrevocabile e definitiva di tutti i dati memorizzati</strong> sulla piattaforma per il tuo studio.
+                  </p>
+
+                  {/* Explicit Non-Refund Credits Warning */}
+                  <div className="p-3 rounded-lg bg-black/40 border border-rose-700/60 text-xs text-amber-200 space-y-1.5">
+                    <div className="flex items-center gap-2 font-bold text-amber-300">
+                      <Coins className="w-4 h-4 text-amber-400 shrink-0" />
+                      <span>AVVERTENZA CREDITI RESIDUI ({user.credits ?? 0} CREDITI)</span>
+                    </div>
+                    <p className="text-[11px] leading-relaxed text-amber-200/90">
+                      Ai sensi dell'<strong>Art. 4.1 e 4.3 delle Condizioni Generali di Contratto</strong>, i crediti operativi residui presenti sul tuo portafoglio <strong>NON saranno in alcun caso rimborsati</strong> né convertiti in denaro. Procedendo con la cancellazione, ogni credito andrà definitivamente perso.
+                    </p>
+                  </div>
+
+                  {/* Scope of Data Deleted */}
+                  <div className="space-y-1 text-xs">
+                    <span className="font-semibold text-white block">
+                      Elementi che verranno cancellati per sempre:
+                    </span>
+                    <ul className="space-y-1 text-[11px] text-slate-300 pl-2">
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-rose-400">•</span>
+                        <span><strong>Tutte le Imprese e Pratiche</strong> caricate nel Portfolio dello Studio.</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-rose-400">•</span>
+                        <span><strong>Tutti i Collaboratori</strong> creati e abilitati per lo studio.</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-rose-400">•</span>
+                        <span><strong>Tutti gli Account Cliente</strong> collegati e i rispettivi permessi di accesso.</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-rose-400">•</span>
+                        <span><strong>Tutte le Check-list Documentali</strong>, note, file e perizie elaborate.</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-rose-400">•</span>
+                        <span><strong>Tutte le Simulazioni e Operazioni Pregresse</strong> (De Minimis Reg. 2023/2831, SIMEST Fondo 394/81, Fondo Centrale di Garanzia MCC).</span>
+                      </li>
+                      <li className="flex items-start gap-1.5">
+                        <span className="text-rose-400">•</span>
+                        <span><strong>Lo storico dei consumi e delle transazioni</strong> del portafoglio crediti.</span>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                {/* Strong Confirmation Section */}
+                <div className="p-4 rounded-xl bg-[#09111B] border border-[#253D57] space-y-3">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-bold text-slate-200">
+                      Conferma Forte di Sicurezza Richiesta:
+                    </label>
+                    <p className="text-[11px] text-slate-400">
+                      Per autorizzare la cancellazione definitiva, digita esattamente la seguente frase nel riquadro:
+                    </p>
+                    <div className="p-2 rounded-lg bg-black/60 border border-slate-700 font-mono text-xs font-bold text-rose-400 select-all text-center tracking-wider">
+                      {REQUIRED_CONFIRM_TEXT}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <input
+                      type="text"
+                      value={deleteConfirmInput}
+                      onChange={e => setDeleteConfirmInput(e.target.value)}
+                      placeholder="Digita qui la frase di conferma esatta..."
+                      className={`w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border bg-slate-950 text-white outline-none transition ${
+                        deleteConfirmInput.trim().toUpperCase() === REQUIRED_CONFIRM_TEXT.toUpperCase()
+                          ? 'border-emerald-500 ring-1 ring-emerald-500'
+                          : 'border-slate-700 focus:border-rose-500'
+                      }`}
+                    />
+                    {deleteConfirmInput.trim().toUpperCase() === REQUIRED_CONFIRM_TEXT.toUpperCase() && (
+                      <p className="text-[11px] text-emerald-400 font-medium flex items-center gap-1">
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Frase di sicurezza verificata.</span>
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Checkbox acknowledgement */}
+                  <label className="flex items-start gap-2.5 pt-1 cursor-pointer select-none group">
+                    <input
+                      type="checkbox"
+                      checked={hasConfirmedTermsLoss}
+                      onChange={e => setHasConfirmedTermsLoss(e.target.checked)}
+                      className="mt-0.5 w-4 h-4 rounded text-rose-600 border-slate-700 focus:ring-rose-500 cursor-pointer accent-rose-600 shrink-0"
+                    />
+                    <span className="text-[11px] text-slate-300 group-hover:text-white leading-snug">
+                      Dichiaro di essere pienamente consapevole che l'eliminazione è <strong>immediata e irreversibile</strong>, che comporterà la perdita definitiva di tutti i dati dello Studio, collaboratori e clienti, e che gli <strong>eventuali crediti residui non saranno in nessun caso rimborsati</strong>.
+                    </span>
+                  </label>
+
+                  {/* Execute Button */}
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      disabled={!isDeleteConfirmed || isDeleting}
+                      onClick={handleExecuteDeleteAccount}
+                      className={`w-full py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition ${
+                        isDeleteConfirmed && !isDeleting
+                          ? 'bg-rose-600 hover:bg-rose-700 text-white cursor-pointer shadow-lg shadow-rose-900/40 active:scale-[0.99]'
+                          : 'bg-slate-800 text-slate-500 cursor-not-allowed opacity-60'
+                      }`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>
+                        {isDeleting 
+                          ? 'Cancellazione in corso...' 
+                          : "CANCELLA DEFINITIVAMENTE L'UTENZA E TUTTI I DATI"}
+                      </span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Footer */}
@@ -488,6 +1112,12 @@ export const PersonalDataModal: React.FC<PersonalDataModalProps> = ({
           </div>
         </div>
       </div>
+
+      {/* Full Terms & Conditions Modal */}
+      <TermsAndConditionsModal
+        isOpen={isTermsModalOpen}
+        onClose={() => setIsTermsModalOpen(false)}
+      />
     </>
   );
 };

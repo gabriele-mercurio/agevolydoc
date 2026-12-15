@@ -1,0 +1,10 @@
+﻿{
+    "projectId":  "agevolydoc",
+    "appId":  "1:307446848777:web:6a99267fc6d90c9c56c7d8",
+    "apiKey":  "AIzaSyCEGvAQYZ-C1GkrJyBv63ZTUQViDCv4OHk",
+    "authDomain":  "agevolydoc.firebaseapp.com",
+    "firestoreDatabaseId":  "(default)",
+    "storageBucket":  "agevolydoc.firebasestorage.app",
+    "messagingSenderId":  "307446848777",
+    "measurementId":  ""
+}

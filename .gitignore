@@ -1,21 +1,22 @@
 node_modules/
+build/
 dist/
 coverage/
+.DS_Store
 *.log
 .env*
 !.env.example
 
+# Runtime auth registry: contiene credenziali in chiaro, non deve mai essere committato
+.data/
+
+# Archivi del progetto: includono .data/ e file di ambiente
+*.zip
+
 # Chiavi service account Firebase Admin SDK: non devono mai essere committate
 *service-account*.json
+*adminsdk*.json
 serviceAccountKey*.json
 
-# Visure camerali di esempio (dati reali): mai nel repository
-visure-esempio/
-# Contratti di esempio (dati reali dei clienti): mai nel repository
-contratti-esempio/
-
-# Configurazione locale del server di prova (pannello browser)
+# Locale
 .claude/
-
-# Chiavi service account scaricate da Firebase (nome predefinito)
-*firebase-adminsdk*.json

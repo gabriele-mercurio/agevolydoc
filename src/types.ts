@@ -22,8 +22,8 @@ export interface EnterpriseEntity {
   id: string;
   companyName: string;
   vatNumber: string; // P.IVA o Codice Fiscale
-  // Codice fiscale quando è diverso dalla P.IVA (ditte individuali: quello del titolare). Gli aiuti
-  // RNA sono registrati sul codice fiscale, quindi il De Minimis cerca con entrambi.
+  // Codice fiscale con cui l'RNA registra gli aiuti, se noto: la P.IVA stessa quando con questa si
+  // trovano aiuti, oppure quello diverso confermato dall'utente. Il De Minimis cerca con entrambi.
   fiscalCode?: string;
   relationship: 'richiedente' | 'controllante' | 'controllata' | 'collegata' | 'altra_gruppo';
   ownershipPercentage?: number;
@@ -307,6 +307,9 @@ export interface CollaboratorPermissions {
   canRequestCompanySizeFromClient: boolean; // Invitare i clienti a effettuare il calcolo Dimensione d'Impresa (se no, "Richiedi Calcolo al Cliente" disabilitato)
   canCreateSimestSimulation: boolean;    // Avviare nuove Simulazioni SIMEST (se no, pulsante "Nuova Simulazione SIMEST" disabilitato)
   canEditSimestSimulation: boolean;      // Modificare nuove Simulazioni SIMEST (se no, pulsanti "Modifica" nelle card simulazioni disabilitati)
+  canCreateDnshChecklist: boolean;       // Avviare nuove Check List DNSH (se no, pulsante "Nuova Valutazione DNSH" disabilitato)
+  canEditDnshChecklist: boolean;         // Modificare Check List DNSH esistenti (se no, pulsante "Modifica" nelle card valutazioni DNSH disabilitato)
+  canRequestDnshFromClient: boolean;     // Invitare i clienti a compilare una Check List DNSH (se no, "Richiedi Valutazione al Cliente" disabilitato)
   canCreateChecklists: boolean;          // Creare Check-list documentali (se no, pulsante "Nuova Check List" disabilitato)
   canEditChecklistSettings: boolean;     // Modificare le Impostazioni delle Check-list (se no, link "Modifica checklist & Gestione Email clienti" disabilitati)
   canManageChecklistDocuments: boolean;  // Aggiungere, modificare ed eliminare documenti dalle Check-list (se no, pulsanti aggiungi/elimina/obbligatorio/firma disabilitati)
@@ -314,23 +317,46 @@ export interface CollaboratorPermissions {
 }
 
 export interface AppUser {
-  id: string; // Coincide con l'uid Firebase Auth
+  id: string;
+  username?: string; // Username per login client (email o codice)
   email: string;
   name: string;
   role: UserRole;
-  phone?: string; // telefono (es. del commerciale, riportato nei contratti)
-  // Solo personale (admin, consulente, tecnico): dipendente di EDI Consulting sì/no. Assente = non indicato.
-  isEmployee?: boolean;
+  password: string; // Placeholder locale ('••••••••'); la password reale è hashata server-side e non è mai letta da qui
+  initialPassword?: string; // Password temporanea generata
+  mustChangePassword?: boolean; // True al primo accesso del consulente/collaboratore/cliente
+  parentConsultantId?: string; // Per i collaboratori e clienti: ID del consulente di appartenenza
+  parentConsultantName?: string;
   assignedCompanyVat?: string; // Per gli utenti 'client': P.IVA/CF dell'azienda associata
   assignedCompanyName?: string; // Per gli utenti 'client': Denominazione azienda associata
-  // Cliente di più aziende (stessa email): all'accesso sceglie l'azienda. Il primo elemento vale anche
-  // come assignedCompanyVat/Name per i clienti creati prima (vedi clientCompanies in accessControl).
-  assignedCompanies?: Array<{ vat: string; name: string }>;
-  assignedChecklistIds?: string[]; // IDs delle check-list a cui il cliente o il tecnico ha accesso
-  createdByUserId?: string; // ID dell'utente che ha creato l'account
+  assignedChecklistIds?: string[]; // IDs delle check-list a cui il cliente o collaboratore ha accesso / assegnazione
+  createdByUserId?: string; // ID dell'admin o consulente che ha creato l'account
   status?: 'attivo' | 'sospeso';
   createdAt: string;
   lastLoginAt?: string;
+  permissions?: CollaboratorPermissions;
+  credits?: number; // Crediti a disposizione per i consulenti
+  partitaIva?: string; // Partita IVA
+  pec?: string; // PEC aziendale per comunicazioni istituzionali e notifiche
+  // Dati di fatturazione (per l'emissione di fatture elettroniche verso il professionista)
+  billingRagioneSociale?: string; // Ragione Sociale o Nome e Cognome ai fini fiscali
+  billingPartitaIva?: string; // Partita IVA (11 cifre numeriche)
+  billingCodiceFiscale?: string; // Codice Fiscale (16 caratteri, o 11 cifre se societario)
+  billingIndirizzo?: string; // Indirizzo di fatturazione completo
+  billingCodiceDestinatarioSdi?: string; // Codice Destinatario SDI a 7 caratteri (obbligatorio in alternativa alla PEC)
+  billingPec?: string; // PEC di fatturazione (obbligatoria in alternativa al Codice Destinatario SDI)
+  isB2BVerified?: boolean; // Se la qualificazione aziendale B2B è stata completata
+  b2bVerifiedAt?: string; // Data e ora ISO di completamento della qualificazione aziendale B2B
+  creditLots?: CreditLot[]; // Lotti di crediti con data di accredito e scadenza a 36 mesi
+  stripeCustomerId?: string; // ID Cliente Stripe: permette a Stripe Checkout di ricordare la carta usata per le ricariche successive
+  dismissedCreditWarningAt?: string; // Data ISO in cui il consulente ha selezionato 'Non mostrare più questo messaggio'
+  dismissedCreditWarningLotsHash?: string; // Hash/chiave identificativa dei lotti visualizzati al momento dell'avviso
+  termsAcceptedAt?: string; // Data e ora ISO di accettazione Condizioni Generali
+  termsVersion?: string; // Versione delle condizioni accettate (es. '1.0-2026')
+  specificClausesAcceptedAt?: string; // Data e ora ISO approvazione specifica clausole ex artt. 1341-1342 c.c.
+  credentialsSentAt?: string; // Data e ora ISO di invio credenziali via email da noreply@agevoly.it
+  lastCredentialsEmailStatus?: 'sent' | 'simulated' | 'failed';
+  pdfBranding?: PdfBrandingData; // Personalizzazione intestazione PDF (solo consulenti; collaboratori/client ereditano quella del consulente)
 }
 
 // Intestazione personalizzata mostrata come prima riga della prima pagina di ogni PDF generato
@@ -347,20 +373,13 @@ export interface PdfBrandingData {
   updatedAt?: string; // Data e ora ISO dell'ultimo salvataggio
 }
 
-// Chi ha salvato un calcolo e quando: impostato da App.tsx al salvataggio, mostrato negli elenchi
-// dei calcoli (vedi CalculationsRegistry). Assente sui calcoli salvati prima che venisse introdotto.
-export interface CalculationAuthorStamp {
-  savedAt?: string; // Data e ora ISO
-  savedById?: string;
-  savedByName?: string;
-}
-
-export interface SavedSimestAnalysis extends CalculationAuthorStamp {
+export interface SavedSimestAnalysis {
   id: string;
   date: string;
-  // savedAt (da CalculationAuthorStamp) ordina i progetti dal più recente. Assente sulle voci legacy
-  // mai più toccate dopo la migrazione a mappa (vedi `simestAnalyses` su ManagedCompany) — quelle
-  // mantengono l'ordine originale dell'array.
+  // Timestamp ISO impostato dal salvataggio (App.tsx), usato per ordinare i progetti dal più
+  // recente. Assente sulle voci legacy mai più toccate dopo la migrazione a mappa (vedi
+  // `simestAnalyses` su ManagedCompany) — quelle mantengono l'ordine originale dell'array.
+  savedAt?: string;
   measureId: SimestMeasureId;
   measureTitle: string;
   requestedAmount: number;
@@ -372,27 +391,152 @@ export interface SavedSimestAnalysis extends CalculationAuthorStamp {
   notes?: string;
 }
 
+// Check List DNSH: valutazione di ammissibilità (principio "Do No Significant Harm") dei cespiti
+// di spesa di un progetto, a moduli verticali (A-E) con domande condizionali e trigger di
+// esclusione/prescrizione — vedi src/data/dnshSchema.ts per lo schema completo e
+// src/utils/dnshCalculations.ts per il motore. Nessun controllo economico (importi/soglie) in
+// questa prima versione: solo ammissibilità dei cespiti e checklist documentale personalizzata.
+export type DnshCespiteId = 'A' | 'B' | 'C' | 'D' | 'E';
+
+// Un investimento del progetto: '' = categoria non ancora selezionata (nessun modulo mostrato);
+// 'altro' = categoria fuori A-E, esclusa dal check DNSH (nessun modulo/domande/documenti, non
+// impatta l'ammissibilità del progetto).
+export interface DnshInvestmentItem {
+  id: string;
+  name: string;
+  cespiteId: DnshCespiteId | 'altro' | '';
+}
+
+export interface DnshAssessmentInput {
+  investments: DnshInvestmentItem[]; // Fase 1
+  moduleAnswers: Record<string, Record<string, string>>; // Fase 2: investmentId -> (questionId -> valore opzione scelta)
+}
+
+// 'ammissibile' = solo requisiti standard, nessuna prescrizione condizionale attiva;
+// 'condizionato' = ammissibile ma con almeno una prescrizione (conforme-con-prescrizione o verifica
+// tecnica necessaria) ancora da risolvere;
+// 'non_ammissibile' = almeno un trigger 'block' scattato.
+export type DnshCespiteStatus = 'ammissibile' | 'condizionato' | 'non_ammissibile';
+
+// Un risultato per ciascun investimento con categoria A-E (gli investimenti 'altro' non generano
+// risultato: lo stesso modulo viene rivalutato una volta per ogni investimento che vi appartiene).
+export interface DnshCespiteResult {
+  investmentId: string;
+  investmentName: string;
+  cespiteId: DnshCespiteId;
+  admissible: boolean; // true per 'ammissibile' e 'condizionato' (entrambi ammessi, solo 'non_ammissibile' è false)
+  status: DnshCespiteStatus;
+  // false se almeno una domanda raggiungibile (secondo le risposte già date, seguendo
+  // activatesQuestionIds) non ha ancora risposta: in questo caso l'interfaccia mostra "Questionario
+  // da completare" al posto dell'esito calcolato da status, che resta comunque disponibile (riflette
+  // solo le risposte date finora, parziali).
+  questionnaireComplete: boolean;
+  blockReasons: string[]; // testo dei trigger di blocco effettivamente scattati
+  warnings: string[]; // testo delle prescrizioni/verifiche tecniche ancora aperte
+}
+
+// Esito di una singola riga della checklist documentale — la stessa riga che compare accanto alla
+// domanda che l'ha generata (frame a due colonne) e che alimenta gli indicatori di conformità.
+// 'conforme' = requisito standard (la domanda è risposta con l'opzione pienamente conforme);
+// 'conforme_con_prescrizione' = documento da raccogliere dalla filiera commerciale, requisito nella
+// sostanza già soddisfatto; 'verifica_tecnica_necessaria' = manca ancora un accertamento tecnico
+// sostanziale; 'potenzialmente_non_conforme' = trigger di blocco scattato sulla domanda. Per le
+// domande che hanno sia un'opzione "conforme" sia una "da verificare", l'esito è interamente
+// derivato dalla risposta scelta (moduleAnswers) — non esiste uno stato separato da sincronizzare:
+// spuntare/togliere il flag nella checklist (vedi DnshQuestionTree) CAMBIA direttamente la risposta.
+export type DnshDocRowOutcome = 'conforme' | 'conforme_con_prescrizione' | 'verifica_tecnica_necessaria' | 'potenzialmente_non_conforme';
+
+export interface DnshDocumentChecklistRow {
+  id: string; // chiave stabile: `${investmentId}::${documentRowId}` (o `${investmentId}::block::${questionId}` per i blocchi)
+  investmentId: string;
+  investmentName: string;
+  moduleId: DnshCespiteId;
+  questionId: string; // la domanda che ha generato questa riga, per l'accoppiamento nel frame a due colonne
+  outcome: DnshDocRowOutcome;
+  documento: string;
+  soggettoEmittente: string;
+  obiettivoDnsh: string;
+}
+
+export interface DnshAssessmentResult {
+  cespiti: DnshCespiteResult[];
+  projectAdmissible: boolean; // esiste almeno un investimento valutato ammissibile (o nessuno escluso)
+  hasExclusions: boolean; // almeno un investimento valutato è stato escluso ('non_ammissibile')
+  hasConditional: boolean; // almeno un investimento ammissibile ha prescrizioni condizionali attive ('condizionato')
+  documentChecklist: DnshDocumentChecklistRow[]; // una riga per ogni domanda risposta, di ogni investimento valutato (anche se non ammissibile)
+}
+
+// Più valutazioni per la stessa azienda (come le simulazioni SIMEST): salvate in una mappa su
+// ManagedCompany.dnshAssessments per poter scrivere per singola chiave via dot-notation
+// (dnshAssessments.<id>), evitando la race condition di riscrivere l'intero campo a ogni salvataggio.
+export interface SavedDnshAssessment {
+  id: string;
+  name?: string; // etichetta libera (es. nome del bando/progetto)
+  savedAt: string;
+  savedByUserId?: string;
+  savedByUserName?: string;
+  input: DnshAssessmentInput;
+  result?: DnshAssessmentResult;
+  notes?: string;
+}
+
+// Richiesta di compilazione al cliente per UNA specifica valutazione DNSH — a differenza del
+// meccanismo analogo di Rating MCC/Calcolo Dimensione (un'unica richiesta per azienda, perché lì
+// esiste una sola valutazione), qui ogni valutazione ha la propria richiesta: delegare un progetto
+// al cliente blocca solo quel progetto, gli altri restano liberamente avviabili/visualizzabili/
+// modificabili. Stessa chiave (id valutazione) usata in ManagedCompany.dnshAssessmentRequests e
+// dnshAssessmentDrafts, per la stessa tecnica di scrittura mirata via dot-notation già usata per
+// dnshAssessments/dnshAssessmentLocks. Stessa semantica di stato di CompanySizeClientRequest:
+// 'pending' = il cliente sta compilando, in sola lettura lato consulente; 'submitted' = bozza
+// inviata, da verificare (compare in dnshAssessmentDrafts, NON ancora in dnshAssessments);
+// 'confirmed' = il consulente ha verificato e confermato, la valutazione è ufficiale in
+// dnshAssessments e la bozza viene eliminata. Il record della richiesta resta per sempre una volta
+// 'confirmed' (marcatore di accesso permanente del cliente), viene cancellato solo se il consulente
+// annulla una richiesta ancora 'pending'/'submitted'.
+export interface DnshClientRequest {
+  id: string; // uguale all'id della valutazione a cui si riferisce
+  status: 'pending' | 'submitted' | 'confirmed';
+  clientUserId: string;
+  clientEmail: string;
+  requestedByUserId: string;
+  requestedByUserName: string;
+  projectName: string; // il nome del progetto, dato dal consulente alla creazione della richiesta
+                        // (non esiste ancora una SavedDnshAssessment.name finché non si conferma)
+  createdAt: string;
+  submittedAt?: string;
+  confirmedAt?: string;
+}
+
+export interface DnshAssessmentDraft {
+  input: DnshAssessmentInput;
+  savedAt: string;
+  savedByUserId: string;
+  savedByUserName: string;
+}
+
 export interface DocumentAttachedFile {
   name: string;
   size?: number;
   type?: string;
   uploadedAt: string;
   uploadedBy?: string;
-  dataUrl?: string; // File incorporato nel documento (data URL): i caricamenti storici
-  // File in Firebase Storage (es. la visura camerale): percorso e indirizzo per scaricarlo. L'indirizzo
-  // contiene un token non indovinabile e sta solo in documenti già protetti dalle regole Firestore.
+  dataUrl?: string; // Data URL (contenuto incorporato) - solo per contenuti storici/piccoli
+  isP7m?: boolean; // Se il file è firmato digitalmente in formato CAdES .p7m
+  // Contenuto reale salvato in Firebase Storage (checklists/{checklistId}/{itemId}/...): storagePath
+  // è il percorso nel bucket, url è il link di download risolto al momento del caricamento. Un file
+  // caricato prima dell'introduzione di questo meccanismo non ha né questi campi né un dataUrl
+  // valido: vedi isLostFile in components/Checklist/checklistTemplate.tsx.
   storagePath?: string;
   url?: string;
-  // File su un cloud collegato dall'amministratore (Google Drive o Dropbox, vedi server.ts,
-  // ARCHIVIAZIONE DEI DOCUMENTI): si apre solo tramite il server (openAttachedFile), che controlla
-  // l'accesso alla fase o all'azienda.
+  // File salvato sul cloud personale del consulente titolare invece che su Firebase Storage: nessun
+  // url (il cliente non ha accesso diretto al Drive), il contenuto si scarica dal server con
+  // GET /api/checklist/file usando externalId + la check-list in cui il file è stato caricato.
   provider?: 'google_drive' | 'dropbox';
   externalId?: string;
-  externalChecklistId?: string; // fase per cui il file è stato caricato
-  isP7m?: boolean; // Se il file è firmato digitalmente in formato CAdES .p7m
+  externalChecklistId?: string;
 }
 
-export type ChecklistItemStatus = 
+export type ChecklistItemStatus =
   | 'da_compilare'      // Iniziale: il cliente/consulente deve caricare o compilare il documento
   | 'da_verificare'     // Il file (o versione .p7m) è caricato, in attesa di verifica del consulente
   | 'da_firmare'        // Il consulente ha verificato la bozza e richiede la firma digitale .p7m al cliente
@@ -406,7 +550,6 @@ export type ChecklistCategory =
 export interface ChecklistDocumentItem {
   id: string;
   key?: string; // Chiave univoca del template (es. visura_camerale)
-  sourceItemId?: string; // documento del modello del bando da cui è nato (per proporre le modifiche)
   category: ChecklistCategory;
   title: string;
   description: string;
@@ -446,21 +589,11 @@ export interface CompanyMasterDocument {
 
 export interface CompanyDocumentChecklist {
   id: string;
-  // Nuova fase che eredita l'assegnatario dalla fase precedente dello stesso progetto (lo verificano
-  // le regole Firestore: così anche un consulente può aprirla già assegnata).
-  assigneeInheritedFromPhaseId?: string;
-  // Cartella della fase sul cloud in cui sono stati salvati i file (la scrive il server): `ref` è
-  // l'id su Google Drive o il percorso su Dropbox; `url` per aprirla nel browser, se disponibile.
-  storageFolder?: { provider: 'google_drive' | 'dropbox'; ref: string; url?: string };
   name: string; // Nome Check-list
   projectName: string; // Nome del Bando / Progetto
   projectPhase?: string; // Fase del progetto (Domanda, Erogazione Intermedia, Erogazione Finale, Altro...)
   companyVat?: string; // P.IVA/CF dell'azienda associata
   companyName?: string; // Nome azienda
-  // Consulenti dell'azienda (creatore + assegnati dall'admin), copiati qui perché le regole
-  // Firestore non possono leggere l'azienda da una query: entrano in visibleToUserIds.
-  companyConsultantIds?: string[];
-  bandoId?: string; // bando del progetto (le fasi partono dal suo modello)
   status: 'aperta' | 'chiusa'; // Stato: aperta / chiusa
   createdAt: string; // Data di creazione (ISO o GG/MM/AAAA)
   closedAt?: string | null; // Data di chiusura (ISO o GG/MM/AAAA)
@@ -475,287 +608,25 @@ export interface CompanyDocumentChecklist {
   createdByEmail?: string;
   updatedAt?: string;
   visibleToUserIds?: string[]; // ACL: IDs di tutti gli utenti autorizzati a leggere questo documento (isolamento dati Firestore)
-  // Fase di un progetto (vedi ProjectRecord): la check-list è la lista documentale di quella fase.
-  projectId?: string;
-  phaseType?: ProjectPhaseType;
+  // Registro attività: ogni azione rilevante sul fascicolo (caricamenti, verifiche, modifiche
+  // struttura/impostazioni), più recente in testa. Visibile solo a consulente/admin (limite solo
+  // in UI: il campo viaggia con lo stesso documento, non ha un'ACL propria). Troncato alle ultime
+  // MAX_CHECKLIST_LOG_ENTRIES voci (vedi utils/checklistLog.ts) per non far crescere il documento
+  // all'infinito.
+  activityLog?: ChecklistLogEntry[];
 }
 
-// ==================== PROGETTI (ciclo di vita, vedi utils/projectLifecycle.ts) ====================
-
-export type ProjectPhaseType = 'domanda' | 'rendicontazione_intermedia' | 'rendicontazione_finale' | 'altro';
-
-export type ProjectStatus =
-  | 'elaborazione_domanda'
-  | 'attesa_esito_domanda'
-  | 'domanda_approvata'
-  | 'elaborazione_rendicontazione'        // con statusNumber: prima, seconda, ...
-  | 'attesa_erogazione'                   // con statusNumber
-  | 'parzialmente_erogato'
-  | 'elaborazione_rendicontazione_finale'
-  | 'attesa_erogazione_finale'
-  | 'chiuso_positivo'
-  | 'chiuso_negativo';
-
-/** Una fase del progetto; la sua lista documentale è la check-list con lo stesso id. */
-export interface ProjectPhase {
+// Una singola voce del registro attività di una check-list: chi ha fatto cosa e quando. Costruita
+// sia lato client (azioni del consulente/collaboratore) sia lato server (azioni del cliente,
+// nell'endpoint che ne valida i caricamenti — un cliente non scrive mai la check-list direttamente).
+export interface ChecklistLogEntry {
   id: string;
-  type: ProjectPhaseType;
-  number?: number;       // rendicontazioni intermedie: 1, 2, 3...
-  label: string;         // "Domanda", "Prima rendicontazione", "Integrazioni"...
-  openedAt: string;
-  openedById: string;
-  openedByName: string;
-  closedAt?: string;
-  closedById?: string;
-  closedByName?: string;
-}
-
-export interface ProjectAmounts {
-  // Domanda: investimento presentato; approvazione: importo del progetto ammesso; rendicontazione:
-  // importo rendicontato (confrontato in percentuale con l'importo approvato).
-  investment?: number;
-  contribution?: number;
-  financing?: number;
-  esl?: number;         // ESL (equivalente sovvenzione lordo), facoltativo: base di calcolo dei contratti
-}
-
-/** Importi registrati da un'azione (chi e quando). */
-export interface ProjectAmountRecord extends ProjectAmounts {
-  at: string;
-  byId: string;
-  byName: string;
-  // Ultima correzione dell'amministratore: at/by restano quelli della registrazione, così l'ordine dei passi non cambia.
-  correctedAt?: string;
-  correctedById?: string;
-  correctedByName?: string;
-}
-
-/** Evento della cronologia del progetto (fasi aperte/chiuse, approvazione, erogazioni, sblocchi). */
-export interface ProjectEvent {
-  at: string;
-  byId: string;
-  byName: string;
-  text: string;
-}
-
-export interface ProjectUploadNotify {
-  enabled: boolean;
-  email?: string;            // indirizzo a cui arriva l'avviso (resta salvato anche disattivando)
-  changedAt?: string;
-  changedById?: string;
-  changedByName?: string;
-}
-
-export interface ProjectRecord {
-  id: string;
-  title: string;          // bando / progetto
-  bandoId?: string;       // bando ingegnerizzato da cui partono le check-list delle fasi
-  // Contratto dell'azienda a cui il progetto si riferisce (facoltativo; lo scelgono admin e consulenti).
-  // Il numero è copiato qui perché chi non legge i contratti (tecnici) lo veda comunque.
-  contractId?: string;
-  contractNumber?: string;
-  companyVat: string;
-  companyName: string;
-  createdAt: string;
-  createdById: string;
-  createdByName: string;
-  status: ProjectStatus;
-  statusNumber?: number;  // per gli stati numerati (N-esima rendicontazione / erogazione)
-  phases: ProjectPhase[];
-  submitted?: ProjectAmountRecord;                       // domanda presentata
-  approved?: ProjectAmountRecord;                        // domanda approvata (bloccati)
-  reportRequests?: Record<string, ProjectAmountRecord>;  // chiave "1", "2"... o "finale"
-  disbursements?: Record<string, ProjectAmountRecord>;   // stesse chiavi (bloccati)
-  // Sblocchi concessi dall'amministratore: finché valgono, quegli importi si possono correggere.
-  approvedUnlocked?: boolean;
-  unlockedDisbursements?: string[];
-  closure?: { outcome: 'positivo' | 'negativo'; reason?: string; at: string; byId: string; byName: string };
-  // Email quando un cliente carica un documento in una fase del progetto (di default disattivata;
-  // la impostano admin e consulenti dalla testata del progetto, la invia il server).
-  uploadNotify?: ProjectUploadNotify;
-  events: ProjectEvent[];
-  visibleToUserIds: string[]; // tecnici con almeno una fase assegnata + consulenti dell'azienda (l'admin legge per ruolo)
-  updatedAt: string;
-}
-
-// ---------------------------------------------------------------------------------------------
-// CONTRATTI (vedi utils/contracts.ts e utils/contractPdf.ts)
-// ---------------------------------------------------------------------------------------------
-
-export type ContractType = 'bando_singolo';
-export type ContractStatus = 'creato' | 'proposta' | 'accettato' | 'firmato' | 'pagato';
-
-/** Base su cui si calcola la percentuale dei moduli 2 e 3. */
-export type ContractFeeBase = 'importo_progetto' | 'esl' | 'fondo_perduto' | 'finanziamento';
-
-/**
- * Scaglione progressivo: la percentuale si applica alla parte della base che cade nello
- * scaglione. L'ultimo scaglione non ha limite (upTo assente). Una percentuale unica è un solo
- * scaglione senza limite.
- */
-export interface ContractFeeTier {
-  upTo?: number;
-  percent: number;
-}
-
-export interface ContractFeeRule {
-  base: ContractFeeBase;
-  tiers: ContractFeeTier[];
-}
-
-export interface ContractAddress {
-  name: string;
-  address?: string;
-  postalCode?: string;
-  city?: string;
-  province?: string;
-}
-
-export interface ContractEvent {
-  at: string;
-  byId: string;
-  byName: string;
-  text: string;
-}
-
-export interface ContractRecord {
-  id: string;
-  number: string;              // es. A07226 (progressivo + anno)
-  type: ContractType;
-  status: ContractStatus;
-  date: string;                // data del contratto (aaaa-mm-gg)
-  companyId: string;
-  companyVat: string;
-  companyName: string;
-  recipient: ContractAddress & { phone?: string };   // destinatario dell'offerta
-  contact: { name: string; email?: string; phone?: string };  // referente dell'azienda
-  salesUserId: string;         // commerciale: consulente o admin che ha fatto il contratto
-  salesName: string;
-  salesEmail?: string;
-  salesPhone?: string;
-  bandoId?: string;            // bando dall'elenco dei bandi, oppure solo il titolo scritto a mano
-  bandoTitle: string;
-  projectAmount?: number;      // importo atteso del progetto
-  module1Fee: number;          // Modulo 1: compenso fisso (IVA esclusa)
-  module23Rules: ContractFeeRule[]; // Moduli 2 e 3: una condizione economica comune
-  conditions: { validity: string; payment: string; delays?: string; exclusions: string };
-  billing: ContractAddress & { taxCode?: string; pec?: string; recipientCode?: string };
-  signature: 'autografa' | 'digitale';
-  signerName?: string;         // firma digitale: nome e cognome di chi firma per l'azienda
-  clientSignedPdf?: DocumentAttachedFile;
-  fullySignedPdf?: DocumentAttachedFile;
-  events: ContractEvent[];
-  visibleToUserIds: string[];  // il commerciale (l'admin legge tutto)
-  createdAt: string;
-  createdById: string;
-  createdByName: string;
-  updatedAt: string;
-  _deleted?: boolean;
-}
-
-// ---------------------------------------------------------------------------------------------
-// BANDI (vedi utils/bandi.ts e utils/incentiviScheda.ts)
-// ---------------------------------------------------------------------------------------------
-
-/**
- * Dati della scheda di Incentivi Italia, così come la scheda li riporta (testo, senza
- * interpretazioni): un campo che la scheda non ha resta assente.
- */
-export interface BandoScheda {
-  title?: string;
-  rnaCode?: string;          // COD Incentivo RNA
-  rnaAlignmentId?: string;   // Id Allineamento RNA
-  bandoId?: string;          // ID Bando
-  car?: string;              // CAR
-  openingDate?: string;      // gg/mm/aaaa
-  closingDate?: string;      // gg/mm/aaaa
-  notes?: string;
-  lastUpdate?: string;       // "Ultimo aggiornamento" della scheda
-  whatIs?: string;           // Cos'è
-  whoFor?: string;           // A chi si rivolge
-  whatProvides?: string;     // Cosa prevede
-  objective?: string;        // Obiettivo - Finalità
-  supportForm?: string;      // Forma agevolazione
-  eligibleCosts?: string;    // Costi ammessi
-  eligibleSpend?: string;    // Spesa ammessa (min-max)
-  grantableAid?: string;     // Agevolazione concedibile (min-max)
-  subjectType?: string;      // Tipologia soggetto
-  companySize?: string;      // Dimensione
-  sectors?: string;          // Settore attività
-  ateco?: string;
-  regions?: string;
-  municipalities?: string;   // Comuni
-  specialArea?: string;      // Ambito territoriale speciale
-  otherFeatures?: string;    // Altre caratteristiche
-  manager?: string;          // Soggetto gestore
-  primaryLegalBasis?: string;
-  secondaryLegalBasis?: string;
-  implementingAct?: string;  // Provvedimento attuativo
-  officialJournal?: string;  // Riferimenti Gazzetta Ufficiale
-  allocation?: string;       // Stanziamento incentivo
-  referenceSite?: string;    // Sito di riferimento (indirizzo completo)
-}
-
-/** Fasi di progetto che hanno una check-list modello nel bando (un modello per tutte le intermedie). */
-export type BandoPhaseKey = 'domanda' | 'rendicontazione_intermedia' | 'rendicontazione_finale';
-
-export interface BandoRecord {
-  id: string;
-  title: string;
-  sourceUrl?: string;        // scheda di Incentivi Italia da cui è stato caricato
-  scheda?: BandoScheda;
-  schedaReadAt?: string;     // quando la scheda è stata letta l'ultima volta
-  schedaEditedAt?: string;   // ultima modifica a mano dei dati (nome o scheda)
-  schedaEditedByName?: string;
-  deadline?: string;         // scadenza (aaaa-mm-gg): la "Data chiusura" della scheda, modificabile
-  // Fasi con una check-list modello (i modelli stanno in bandi/{id}/templates/{fase})
-  templatePhases?: BandoPhaseKey[];
-  createdAt: string;
-  createdById: string;
-  createdByName: string;
-  updatedAt: string;
-  _deleted?: boolean;
-}
-
-/** Check-list modello di un bando per una fase. */
-export interface BandoTemplate {
-  phase: BandoPhaseKey;
-  items: ChecklistCustomTemplateItem[];
-  updatedAt: string;
-  updatedByName?: string;
-}
-
-export type BandoChangeKind = 'added' | 'removed' | 'modified';
-
-/** Una differenza tra la check-list di una fase chiusa e il modello del bando. */
-export interface BandoChange {
-  id: string;
-  kind: BandoChangeKind;
-  templateItemId?: string;               // documento del modello (tolto o modificato)
-  item?: ChecklistCustomTemplateItem;    // documento come risulta nella fase (aggiunto o modificato)
-  before?: ChecklistCustomTemplateItem;  // documento com'era nel modello (tolto o modificato)
-  fields?: string[];                     // campi cambiati (modificato)
-  status: 'pending' | 'accepted' | 'ignored';
-  decidedAt?: string;
-  decidedByName?: string;
-}
-
-/** Modifiche proposte al modello del bando da una fase (alla chiusura o prima, con "Proponi al modello"). */
-export interface BandoProposal {
-  id: string;
-  bandoId: string;
-  phase: BandoPhaseKey;
-  projectId: string;
-  projectTitle: string;
-  companyName: string;
-  checklistId: string;
-  checklistName: string;
-  closedAt: string;        // quando è stata inviata (alla chiusura della fase o prima)
-  closedByName: string;
-  beforeClosing?: boolean; // inviata dalla fase ancora aperta
-  technicianNames?: string;
-  changes: BandoChange[];
-  createdAt: string;
+  timestamp: string; // ISO
+  userId: string;
+  userName: string;
+  userRole: UserRole;
+  action: string; // Descrizione leggibile in italiano, es. "Documento verificato"
+  itemTitle?: string; // Titolo del documento coinvolto, se l'azione riguarda un item specifico
 }
 
 export interface ChecklistCustomTemplateItem {
@@ -798,71 +669,12 @@ export interface CompanyOperationLock {
   startedAt: string; // Data e ora ISO
 }
 
-// Dati anagrafici dell'azienda (finestra "Dati anagrafici" della card): facoltativi, si aggiungono
-// dopo la creazione. I contatti con email vengono proposti negli inviti ai clienti.
-export type CompanySiteType = 'sede_legale' | 'unita_locale';
-
-export interface CompanySite {
-  id: string;
-  type: CompanySiteType;
-  address: string;
-  postalCode?: string; // CAP
-  city: string; // Comune
-  province?: string; // Sigla della provincia (es. MI)
-  region: string;
-}
-
-export interface CompanyContact {
-  id: string;
-  name: string;
-  role?: string;
-  phone?: string;
-  email?: string;
-}
-
-// Titolari effettivi dell'impresa (D.Lgs. 231/2007, art. 20: la persona fisica che possiede o controlla
-// l'ente, di norma con oltre il 25% del capitale o dei voti). Elenco facoltativo dei Dati anagrafici,
-// solo per il personale: contiene dati personali e del documento d'identità.
-export type BeneficialOwnerControl = 'diretto' | 'indiretto' | 'altro';
-export type BeneficialOwnerIdDocType = 'carta_identita' | 'passaporto' | 'patente' | 'altro';
-
-export interface BeneficialOwner {
-  id: string;
-  name: string;              // Nome e cognome
-  fiscalCode?: string;       // Codice fiscale (16 caratteri)
-  birthDate?: string;        // aaaa-mm-gg
-  birthPlace?: string;       // Luogo di nascita (comune o Stato)
-  citizenship?: string;      // Cittadinanza
-  residence?: string;        // Residenza: indirizzo completo
-  role?: string;             // Ruolo (es. Socio, Amministratore unico)
-  sharePercent?: number;     // Quota di partecipazione, da 0 a 100
-  controlType?: BeneficialOwnerControl; // Titolarità diretta, indiretta (tramite altre società) o altro controllo
-  idDocType?: BeneficialOwnerIdDocType;
-  idDocNumber?: string;
-  idDocExpiry?: string;      // aaaa-mm-gg
-}
-
-/** Fase del funnel di vendita di un'azienda del portfolio (vedi utils/salesFunnel). */
-export type SalesStage = 'prospect' | 'lead' | 'negotiation' | 'client';
-
 export interface ManagedCompany {
   id: string;
   companyName: string;
   vatNumber: string;
-  // Codice fiscale dell'impresa se diverso dalla P.IVA (ditte individuali: 16 caratteri del titolare).
-  // Dai Dati anagrafici o dalla visura; il De Minimis cerca gli aiuti RNA con P.IVA e codice fiscale.
+  // Codice fiscale dell'impresa per la ricerca degli aiuti RNA (vedi EnterpriseEntity.fiscalCode).
   fiscalCode?: string;
-  // Consulenti a cui l'amministratore ha assegnato l'azienda (oltre a chi l'ha creata): la vedono
-  // loro e l'admin. Li cambia solo l'admin (anche nelle regole Firestore).
-  assignedConsultantIds?: string[];
-  // File di documenti societari eliminati dall'anagrafica (nome + data di caricamento): non vanno più
-  // riportati in anagrafica né nei nuovi progetti, anche se restano nelle fasi che li avevano.
-  removedMasterFiles?: Array<{ name: string; uploadedAt: string }>;
-  // Funnel di vendita: la fase la cambiano solo admin e consulenti (anche nelle regole Firestore).
-  salesStage?: SalesStage;
-  salesStageChangedAt?: string;
-  salesStageChangedById?: string;
-  salesStageChangedByName?: string;
   city?: string;
   province?: string;
   atecoCode?: string;
@@ -870,12 +682,6 @@ export interface ManagedCompany {
   // lookup (RNA, registro imprese) must never silently overwrite it again with fresh external data.
   atecoManuallySet?: boolean;
   legalForm?: string;
-  atecoDescription?: string; // Descrizione ATECO 2025 del codice (dati anagrafici)
-  pec?: string;
-  recipientCode?: string; // Codice destinatario SDI per la fatturazione elettronica
-  sites?: CompanySite[];
-  contacts?: CompanyContact[];
-  beneficialOwners?: BeneficialOwner[]; // Titolari effettivi (Dati anagrafici)
   status: 'attiva' | 'in_valutazione' | 'domanda_inviata' | 'archivio';
   notes?: string;
   tags?: string[];
@@ -888,11 +694,6 @@ export interface ManagedCompany {
   // dell'azienda, non un'impostazione globale di sessione. Se assente, si assume il regime
   // generale (vedi CompaniesModule.tsx dove viene usato per calcolare la card di ciascuna azienda).
   regulationId?: string;
-  // Ultimo calcolo De Minimis (ricerca RNA o modifica degli aiuti): quando e da chi. Il De Minimis
-  // non ha record propri, quindi l'elenco dei calcoli si basa su questi campi.
-  deMinimisCalculatedAt?: string;
-  deMinimisCalculatedById?: string;
-  deMinimisCalculatedByName?: string;
   simestInput?: SimestVerificationInput;
   // Storico legacy: array riscritto per intero ad ogni salvataggio (race condition tra progetti
   // diversi salvati in concorrenza). Non più scritto per le aziende nuove/aggiornate: mantenuto
@@ -906,12 +707,19 @@ export interface ManagedCompany {
   // "modifica"), lasciando liberi di lavorare in parallelo su misure diverse. Scritto per singola
   // chiave (mai l'intero oggetto) per lo stesso motivo di `simestAnalyses`.
   simestMeasureLocks?: Partial<Record<SimestMeasureId, CompanyOperationLock>>;
+  // Valutazioni DNSH salvate (più di una per azienda, come simestAnalyses sopra): mappa per
+  // scritture atomiche per singola chiave (dnshAssessments.<id>). Il lock è per singola
+  // valutazione (chiave = id valutazione), non per intera azienda: due consulenti possono
+  // lavorare in parallelo su valutazioni diverse della stessa azienda.
+  dnshAssessments?: Record<string, SavedDnshAssessment>;
+  dnshAssessmentLocks?: Partial<Record<string, CompanyOperationLock>>;
+  // Delega al cliente di UNA specifica valutazione DNSH (mappa per id valutazione, stessa tecnica
+  // di scrittura mirata) — vedi DnshClientRequest per la semantica degli stati.
+  dnshAssessmentRequests?: Record<string, DnshClientRequest>;
+  dnshAssessmentDrafts?: Record<string, DnshAssessmentDraft>;
   mccRatingAnalysis?: SavedMccRatingAnalysis;
   mccRatingHistory?: SavedMccRatingAnalysis[];
   companySizeAnalysis?: SavedCompanySizeAnalysis;
-  // Simulazioni "Internazionalizzazione - Regione Toscana 2026", per id: si scrivono una alla volta
-  // (updateDoc con chiave puntata), mai l'intero oggetto. Vedi utils/toscanaInternaz.ts.
-  toscanaInternazSimulations?: Record<string, ToscanaInternazSimulation>;
   // Richiesta al cliente di compilare/aggiornare il Calcolo Dimensione d'Impresa, presente solo
   // mentre è in corso (vedi CompanySizeClientRequest).
   companySizeRequest?: CompanySizeClientRequest;
@@ -922,9 +730,9 @@ export interface ManagedCompany {
   // subito sopra, vedi MccRatingClientRequest/MccRatingDraft.
   mccRatingRequest?: MccRatingClientRequest;
   mccRatingDraft?: MccRatingDraft;
-  // Presenti solo mentre un calcolo è "in corso" per questa azienda: impediscono a un altro
-  // utente di avviare la stessa operazione in parallelo (e quindi di sovrascrivere il lavoro
-  // dell'altro). Rimossi al salvataggio.
+  // Presenti solo mentre un calcolo a pagamento è "in corso" per questa azienda: impediscono a un
+  // altro utente dello stesso portfolio di avviare la stessa operazione in parallelo (e quindi di
+  // detrarre crediti due volte o sovrascrivere il lavoro dell'altro). Rimossi al salvataggio.
   deMinimisLock?: CompanyOperationLock;
   mccRatingLock?: CompanyOperationLock;
   companySizeLock?: CompanyOperationLock;
@@ -935,9 +743,6 @@ export interface ManagedCompany {
   ownerName?: string; // Nome dell'utente proprietario
   consultantId?: string; // ID del consulente responsabile
   sharedWithCollaboratorIds?: string[]; // IDs dei collaboratori a cui il consulente ha concesso/assegnato l'accesso
-  // Tecnici a cui admin o consulenti hanno assegnato l'azienda direttamente, anche senza progetti
-  // (vedono l'azienda; i progetti solo nelle fasi a cui sono assegnati). Vedi setCompanyTechnicians.
-  assignedTechnicianIds?: string[];
   addedByUserId?: string; // ID dell'utente che ha materialmente aggiunto l'azienda
   addedByUserName?: string; // Nome dell'utente che ha aggiunto l'azienda
   addedByUserRole?: 'admin' | 'consulente' | 'collaboratore' | 'client';
@@ -1142,7 +947,7 @@ export interface MccRatingResult {
   simestEligible: boolean;
 }
 
-export interface SavedMccRatingAnalysis extends CalculationAuthorStamp {
+export interface SavedMccRatingAnalysis {
   id: string;
   date: string;
   companyName: string;
@@ -1266,7 +1071,7 @@ export interface CompanySizeResult {
   excluded: CompanySizeExcludedRow[];
 }
 
-export interface SavedCompanySizeAnalysis extends CalculationAuthorStamp {
+export interface SavedCompanySizeAnalysis {
   id: string;
   date: string;
   companyName: string;
@@ -1286,8 +1091,8 @@ export interface SavedCompanySizeAnalysis extends CalculationAuthorStamp {
 // - 'pending': il cliente sta compilando (calcolo bloccato lato consulente/collaboratore).
 // - 'submitted': il cliente ha inviato la propria compilazione (salvata in
 //   ManagedCompany.companySizeDraft, NON ancora in companySizeAnalysis) ma non è ancora il dato
-//   ufficiale: il consulente/collaboratore la trova sbloccata in modifica, per poterla
-//   verificare/correggere prima di confermarla — protegge da
+//   ufficiale: il consulente/collaboratore la trova sbloccata in modifica, SENZA alcun addebito
+//   di crediti aggiuntivo, per poterla verificare/correggere prima di confermarla — protegge da
 //   un invio incompleto o scorretto da parte di un cliente inesperto.
 // - 'confirmed': il consulente/collaboratore ha verificato e confermato (companySizeAnalysis è
 //   ora il dato ufficiale, companySizeDraft viene svuotato). Il cliente mantiene da qui in poi un
@@ -1315,7 +1120,8 @@ export interface CompanySizeClientRequest {
 // per interromperla e riprenderla più tardi, sia che sia il cliente ad averla inviata al
 // consulente (companySizeRequest passa a 'submitted'): in ENTRAMBI i casi il form di chiunque la
 // apra risulta in sola lettura (niente PDF, niente Conferma/Invio) finché non preme
-// esplicitamente "Riprendi compilazione", stabile anche cambiando sessione/dispositivo. Viene svuotata non appena il
+// esplicitamente "Riprendi compilazione" — nessun addebito di crediti né alla sospensione né
+// alla ripresa, stabile anche cambiando sessione/dispositivo. Viene svuotata non appena il
 // calcolo è confermato/salvato definitivamente in companySizeAnalysis, o quando il consulente
 // annulla la richiesta al cliente.
 export interface CompanySizeDraft {
@@ -1347,117 +1153,317 @@ export interface MccRatingDraft {
   savedByUserName: string;
 }
 
-// ---------------------------------------------------------------------------------------------
-// ESTRATTI CONTO DEI COMPENSI (vedi utils/compensation.ts)
-// ---------------------------------------------------------------------------------------------
+// ==================== CREDIT MANAGEMENT & CONSUMPTION SYSTEM ====================
 
-export type StatementStatus = 'bozza' | 'emesso' | 'pagato';
+export type CreditOperationType = 
+  | 'nuovo_calcolo_deminimis'
+  | 'aggiorna_calcolo_deminimis'
+  | 'nuovo_calcolo_mcc'
+  | 'aggiorna_calcolo_mcc'
+  | 'nuovo_calcolo_dimensione'
+  | 'aggiorna_calcolo_dimensione'
+  | 'richiesta_nuovo_calcolo_dimensione'
+  | 'richiesta_aggiornamento_calcolo_dimensione'
+  | 'richiesta_nuovo_calcolo_mcc'
+  | 'richiesta_aggiornamento_calcolo_mcc'
+  | 'nuova_simulazione_simest'
+  | 'modifica_simulazione_simest'
+  | 'nuova_checklist'
+  | 'nuovo_calcolo_dnsh'
+  | 'aggiorna_calcolo_dnsh'
+  | 'richiesta_calcolo_dnsh'
+  | 'nomina_collaboratore'
+  | 'aggiornamento_manuale_admin'
+  | 'ricarica_crediti_admin'
+  | 'ricarica_crediti_stripe'
+  | 'bonus_benvenuto_registrazione'
+  | 'storno_crediti_errore';
 
-/** Voce di un estratto conto emesso: copia del compenso al momento dell'emissione. */
-export interface StatementItem {
-  creditId: string;
-  at: string;
+export const DEFAULT_REGISTRATION_CREDITS = 500;
+
+export interface CreditOperationInfo {
+  cost: number;
+  label: string;
+  badge: string;
   description: string;
-  contractNumber: string;
-  companyName: string;
-  projectTitle?: string;
-  amount: number;
 }
 
-export interface CompensationStatement {
+export const DEFAULT_CREDIT_COSTS: Record<CreditOperationType, number> = {
+  nuovo_calcolo_deminimis: 50,
+  aggiorna_calcolo_deminimis: 20,
+  nuovo_calcolo_mcc: 80,
+  aggiorna_calcolo_mcc: 30,
+  nuovo_calcolo_dimensione: 50,
+  aggiorna_calcolo_dimensione: 20,
+  richiesta_nuovo_calcolo_dimensione: 15,
+  richiesta_aggiornamento_calcolo_dimensione: 10,
+  richiesta_nuovo_calcolo_mcc: 15,
+  richiesta_aggiornamento_calcolo_mcc: 10,
+  nuova_simulazione_simest: 120,
+  modifica_simulazione_simest: 40,
+  nomina_collaboratore: 80,
+  nuova_checklist: 250,
+  nuovo_calcolo_dnsh: 60,
+  aggiorna_calcolo_dnsh: 20,
+  richiesta_calcolo_dnsh: 15,
+  ricarica_crediti_admin: 0,
+  ricarica_crediti_stripe: 0,
+  aggiornamento_manuale_admin: 0,
+  bonus_benvenuto_registrazione: 0,
+  storno_crediti_errore: 0
+};
+
+export const CONFIGURABLE_CREDIT_OPERATIONS: CreditOperationType[] = [
+  'nuovo_calcolo_deminimis',
+  'aggiorna_calcolo_deminimis',
+  'nuovo_calcolo_mcc',
+  'aggiorna_calcolo_mcc',
+  'nuovo_calcolo_dimensione',
+  'aggiorna_calcolo_dimensione',
+  'richiesta_nuovo_calcolo_dimensione',
+  'richiesta_aggiornamento_calcolo_dimensione',
+  'richiesta_nuovo_calcolo_mcc',
+  'richiesta_aggiornamento_calcolo_mcc',
+  'nuova_simulazione_simest',
+  'modifica_simulazione_simest',
+  'nomina_collaboratore',
+  'nuova_checklist',
+  'nuovo_calcolo_dnsh',
+  'aggiorna_calcolo_dnsh',
+  'richiesta_calcolo_dnsh'
+];
+
+export const CREDIT_OPERATION_CONFIG: Record<CreditOperationType, CreditOperationInfo> = {
+  nuovo_calcolo_deminimis: {
+    cost: 50,
+    label: 'Nuovo calcolo De Minimis',
+    badge: '(50 crediti)',
+    description: 'Avvio nuova analisi RNA e calcolo capienza De Minimis'
+  },
+  aggiorna_calcolo_deminimis: {
+    cost: 20,
+    label: 'Aggiorna calcolo De Minimis',
+    badge: '(20 crediti)',
+    description: 'Ricalcolo e aggiornamento visura aiuti di Stato'
+  },
+  nuovo_calcolo_mcc: {
+    cost: 80,
+    label: 'Nuovo calcolo Rating MCC',
+    badge: '(80 crediti)',
+    description: 'Inserimento e calcolo scoring Fondo di Garanzia MCC'
+  },
+  aggiorna_calcolo_mcc: {
+    cost: 30,
+    label: 'Aggiorna calcolo MCC',
+    badge: '(30 crediti)',
+    description: 'Aggiornamento bilanci o parametri andamentali MCC'
+  },
+  nuovo_calcolo_dimensione: {
+    cost: 50,
+    label: 'Nuovo calcolo Dimensione d\'Impresa',
+    badge: '(50 crediti)',
+    description: 'Classificazione Micro/Piccola/Media/Grande Impresa secondo la Racc. 2003/361/CE'
+  },
+  aggiorna_calcolo_dimensione: {
+    cost: 20,
+    label: 'Aggiorna calcolo Dimensione d\'Impresa',
+    badge: '(20 crediti)',
+    description: 'Ricalcolo della classificazione dimensionale con dati aggiornati'
+  },
+  richiesta_nuovo_calcolo_dimensione: {
+    cost: 15,
+    label: 'Richiesta nuovo calcolo al cliente',
+    badge: '(15 crediti)',
+    description: 'Invito al cliente a compilare autonomamente il Calcolo Dimensione d\'Impresa'
+  },
+  richiesta_aggiornamento_calcolo_dimensione: {
+    cost: 10,
+    label: 'Richiesta aggiornamento al cliente',
+    badge: '(10 crediti)',
+    description: 'Invito al cliente ad aggiornare autonomamente il Calcolo Dimensione d\'Impresa'
+  },
+  richiesta_nuovo_calcolo_mcc: {
+    cost: 15,
+    label: 'Richiesta nuovo calcolo al cliente',
+    badge: '(15 crediti)',
+    description: 'Invito al cliente a compilare autonomamente il Calcolo Rating MCC'
+  },
+  richiesta_aggiornamento_calcolo_mcc: {
+    cost: 10,
+    label: 'Richiesta aggiornamento al cliente',
+    badge: '(10 crediti)',
+    description: 'Invito al cliente ad aggiornare autonomamente il Calcolo Rating MCC'
+  },
+  nuova_simulazione_simest: {
+    cost: 120,
+    label: 'Nuova simulazione SIMEST',
+    badge: '(120 crediti)',
+    description: 'Simulazione completa Fondo 394/81 con verifica parametri'
+  },
+  modifica_simulazione_simest: {
+    cost: 40,
+    label: 'Modifica simulazione SIMEST',
+    badge: '(40 crediti)',
+    description: 'Modifica importi, parametri o opzioni di una simulazione SIMEST salvata'
+  },
+  nuova_checklist: {
+    cost: 250,
+    label: 'Crea nuova Check-list',
+    badge: '(250 crediti)',
+    description: 'Creazione nuovo fascicolo documentale con assegnazione e notifiche'
+  },
+  nuovo_calcolo_dnsh: {
+    cost: 60,
+    label: 'Nuova valutazione DNSH',
+    badge: '(60 crediti)',
+    description: 'Valutazione di ammissibilità dei cespiti (principio Do No Significant Harm) e generazione checklist documentale'
+  },
+  aggiorna_calcolo_dnsh: {
+    cost: 20,
+    label: 'Aggiorna valutazione DNSH',
+    badge: '(20 crediti)',
+    description: 'Modifica di una valutazione DNSH già salvata'
+  },
+  richiesta_calcolo_dnsh: {
+    cost: 15,
+    label: 'Richiedi valutazione al cliente',
+    badge: '(15 crediti)',
+    description: 'Invito al cliente a compilare autonomamente il questionario DNSH di un progetto'
+  },
+  nomina_collaboratore: {
+    cost: 80,
+    label: 'Nomina di un collaboratore',
+    badge: '(80 crediti)',
+    description: 'Nomina e abilitazione di un nuovo collaboratore di studio'
+  },
+  ricarica_crediti_admin: {
+    cost: 0,
+    label: 'Ricarica crediti Amministratore',
+    badge: 'Ricarica',
+    description: 'Ricarica crediti assegnata dall\'amministratore di sistema'
+  },
+  ricarica_crediti_stripe: {
+    cost: 0,
+    label: 'Ricarica Crediti Online (Stripe)',
+    badge: '+Ricarica',
+    description: 'Ricarica pacchetto crediti acquistato online con Stripe Checkout'
+  },
+  aggiornamento_manuale_admin: {
+    cost: 0,
+    label: 'Rettifica Amministratore',
+    badge: 'Rettifica',
+    description: 'Rettifica manuale saldo crediti effettuata da Amministratore'
+  },
+  bonus_benvenuto_registrazione: {
+    cost: 0,
+    label: 'Bonus Benvenuto Registrazione',
+    badge: '+500 crediti',
+    description: 'Accredito automatico di benvenuto di 500 crediti alla nuova registrazione dello Studio'
+  },
+  storno_crediti_errore: {
+    cost: 0,
+    label: 'Ripristino Crediti (Operazione Non Riuscita)',
+    badge: 'Ripristino',
+    description: 'Ripristino automatico dei crediti a seguito di operazione non andata a buon fine'
+  }
+};
+
+export interface CreditTransaction {
   id: string;
-  number?: string;            // EC001/2026, assegnato all'emissione
-  userId: string;
-  userName: string;
-  status: StatementStatus;
-  creditIds: string[];        // compensi inclusi (in bozza si leggono dal calcolo aggiornato)
-  items?: StatementItem[];    // congelati all'emissione
-  total?: number;
-  createdAt: string;
-  createdById: string;
-  createdByName: string;
-  issuedAt?: string;
-  paidAt?: string;
-  updatedAt: string;
+  consultantId: string;           // ID del consulente a cui appartiene il portafoglio
+  consultantName: string;         // Denominazione del consulente
+  performedByUserId: string;      // ID utente effettivo che ha premuto l'azione
+  performedByUserName: string;    // Nome utente effettivo
+  performedByUserRole: UserRole;  // Ruolo dell'utente ('consulente' | 'collaboratore')
+  isCollaborator: boolean;        // True se l'azione è stata eseguita da un collaboratore
+  collaboratorName?: string;      // Nome del collaboratore (se applicabile)
+  operation: CreditOperationType; // Tipo di operazione
+  operationLabel: string;         // Etichetta testuale dell'operazione
+  creditsCost: number;            // Costo in crediti (5, 2, 8, 3, 12, 4, 25)
+  remainingCredits: number;       // Saldo crediti del consulente dopo la deduzione
+  companyName?: string;           // Eventuale azienda cliente associata
+  companyVat?: string;            // P.IVA / CF azienda
+  date: string;                   // Data e ora ISO
+  notes?: string;                 // Note o causale (es. "Ricarica manuale Admin", ecc.)
+  expiresAt?: string;             // Data di scadenza a 36 mesi (per accrediti/ricariche)
+  lotId?: string;                 // ID del lotto di crediti associato
+  hasInvoice?: boolean;           // True se e' stata caricata una copia di cortesia della fattura (PDF)
+  invoiceFileName?: string;       // Nome del file PDF caricato, per mostrarlo nel registro
 }
 
-/** Percentuali di un compenso (somma 100). */
-export interface CompensationShares {
-  organization: number;
-  sales: number;                  // commerciale del contratto
-  technician: number;             // assegnatario della fase che fa maturare il compenso
-  applicationTechnician: number;  // assegnatario della Domanda
-}
+export type CreditSourceType = 
+  | 'iscrizione'         // Accredito benvenuto di default alla registrazione (es. 500 crediti)
+  | 'acquisto'           // Acquisto pacchetto crediti da listino
+  | 'omaggio'            // Omaggio promozionale o speciale
+  | 'ricarica_admin'     // Ricarica assegnata dall'Amministratore
+  | 'storno_ripristino'  // Ripristino/storno crediti
+  | 'altro';
 
-/** Piano dei compensi: vale per i compensi che maturano dal giorno validFrom (aaaa-mm-gg) in poi. */
-export interface CompensationPlan {
+export interface CreditLot {
   id: string;
-  validFrom: string;
-  fixed: CompensationShares;      // Modulo 1
-  variable: CompensationShares;   // Moduli 2 e 3
-  createdAt: string;
-  createdById: string;
-  createdByName: string;
-}
-
-// ---------------------------------------------------------------------------------------------
-// SIMULAZIONE INTERNAZIONALIZZAZIONE - REGIONE TOSCANA 2026 (vedi utils/toscanaInternaz.ts)
-// ---------------------------------------------------------------------------------------------
-
-export type ToscanaInternazRequirement =
-  | 'attiva' | 'iscritta' | 'operante_toscana' | 'nessuna_procedura' | 'durc'
-  | 'no_intestazioni_fiduciarie' | 'polizza_catastrofale' | 'progetto_toscana';
-
-/** Voci di un bilancio approvato chieste dalla simulazione Toscana (euro; vuote se non indicate). */
-export interface ToscanaInternazBalance {
-  year?: number;
-  creditiSoci?: number;        // Attivo A) Crediti verso soci per versamenti dovuti
-  patrimonioNetto?: number;    // Passivo A) Patrimonio netto
-  valoreProduzione?: number;   // CE A) Totale valore della produzione
-  ricavi?: number;             // CE A.1) Ricavi delle vendite e delle prestazioni
-  costiProduzione?: number;    // CE B) Totale costi della produzione
-  ammortamenti?: number;       // CE B.10) Totale ammortamenti e svalutazioni
-}
-
-export interface ToscanaInternazFinancials {
-  last: ToscanaInternazBalance;      // ultimo bilancio approvato
-  previous: ToscanaInternazBalance;  // penultimo bilancio approvato
-}
-
-/**
- * Costi del progetto da simulare (euro). Le voci spuntate sono in selected; gli id non contengono punti.
- * Personale e spese generali non si indicano: sono forfettari (utils/toscanaInternaz.ts).
- */
-export interface ToscanaInternazCosts {
-  selected: string[];               // voci spuntate (Servizi all'internazionalizzazione e servizi qualificati)
-  amounts: Record<string, number>;  // importo per voce spuntata (assente se non indicato)
-}
-
-/** Risposte per il punteggio in graduatoria (vedi utils/toscanaInternaz.ts); assenti finché non date. */
-export interface ToscanaInternazScoring {
-  emergingMarkets?: 'si' | 'no';                     // inserimento o consolidamento in mercati emergenti
-  emergingMarketsList?: string[];                    // se sì: mercati scelti (TOSCANA_EMERGING_MARKETS)
-  extraUeCountries?: 'nessuno' | 'uno' | 'due_o_piu'; // se no: Paesi extra-UE coinvolti
-  extraUeExportShare?: 'fino_20' | 'da_20_a_40' | 'oltre_40'; // se 1 o più Paesi: quota di fatturato export extra-UE
-  youthOrFemale?: 'si' | 'no';                       // impresa giovanile o femminile
-  legalityAndGender?: 'si' | 'no';                   // rating di legalità e certificazione parità di genere
-  province?: string;                                 // sigla della provincia toscana del comune di svolgimento
-  comune?: string;
-  hiring?: string[];                                 // incrementi dei dipendenti a tempo indeterminato (TOSCANA_HIRING_OPTIONS)
-}
-
-export interface ToscanaInternazSimulation extends CalculationAuthorStamp {
-  id: string;
-  createdAt: string;
-  atecoCode: string;               // ATECO 2025 (00.00.00); di default quello dei Dati anagrafici
-  atecoDescription?: string;
-  size: CompanySizeCategory | '';  // di default quella dell'ultimo calcolo Dimensione d'Impresa
-  sizeFromCalculation: boolean;    // la dimensione viene dal calcolo (non scelta a mano)
-  requirements: Partial<Record<ToscanaInternazRequirement, boolean>>;
-  eligible: boolean;               // esito dei criteri di ammissibilità al salvataggio
+  consultantId: string;           // ID del consulente proprietario
+  initialCredits: number;         // Crediti originari del lotto
+  remainingCredits: number;       // Crediti ancora disponibili da questo lotto
+  creditedAt: string;             // Data ISO di accredito
+  expiresAt: string;              // Data ISO di scadenza (esattamente 36 mesi dopo creditedAt)
+  sourceType: CreditSourceType;   // Tipologia di accredito (acquisto, omaggio, iscrizione, ecc.)
+  description: string;            // Descrizione es. "Bonus Benvenuto Registrazione", "Ricarica pacchetto 1000 crediti"
   notes?: string;
-  financials?: ToscanaInternazFinancials; // dati di bilancio (facoltativi), chiesti se ammissibile
-  deMinimisAvailable?: number;     // De Minimis disponibile (euro); di default la capienza dell'ultimo calcolo
-  costs?: ToscanaInternazCosts;    // costi del progetto da simulare
-  scoring?: ToscanaInternazScoring; // risposte per il punteggio in graduatoria
+  isExpired?: boolean;            // Contrassegno se scaduto
 }
+
+export interface ExpiringCreditsSummary {
+  hasExpiringCredits: boolean;
+  totalExpiringCredits: number;
+  expiringLots: CreditLot[];
+  soonestExpiryDate: string | null;
+  minDaysRemaining: number | null;
+  allLots: CreditLot[];
+}
+
+// ==================== STRIPE CREDIT TOP-UP SYSTEM ====================
+
+export interface CreditPackage {
+  id: string;
+  name: string;
+  credits: number;
+  priceEuros: number;
+  vatRatePercent: number; // 22%
+  popular?: boolean;
+  badge?: string;
+  savingsBadge?: string;
+  description: string;
+  highlightFeatures?: string[];
+}
+
+export interface StripeConfigResponse {
+  success: boolean;
+  isConfigured: boolean;
+  publishableKey?: string;
+  packages: CreditPackage[];
+  mode?: 'live_stripe' | 'test_stripe' | 'unconfigured';
+  message?: string;
+}
+
+export interface CreateCheckoutSessionRequest {
+  packageId: string;
+  consultantId: string;
+  consultantEmail: string;
+  consultantName?: string;
+  successUrl?: string;
+  cancelUrl?: string;
+}
+
+export interface CreateCheckoutSessionResponse {
+  success: boolean;
+  url?: string;
+  sessionId?: string;
+  isSimulated?: boolean;
+  requiresSecretKey?: boolean;
+  publishableKey?: string;
+  error?: string;
+  message?: string;
+}
+
+
+

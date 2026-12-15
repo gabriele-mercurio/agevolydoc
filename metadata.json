@@ -1,0 +1,6 @@
+{
+  "name": "Agevoly",
+  "description": "Piattaforma integrata per il calcolo del plafond De Minimis (Reg. UE 2023/2831, Impresa Unica, RNA), la verifica di ammissibilità ai finanziamenti SIMEST (Fondo 394/81), il Calcolo del Rating Mediocredito Centrale (MCC L. 662/96) e il Servizio Check-list Documentale per bandi con accesso clienti e firma digitale CAdES (.p7m)",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

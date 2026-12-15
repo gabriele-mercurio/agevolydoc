@@ -1,41 +1,41 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import {
-  Building2,
-  Search,
-  Plus,
-  Check,
-  Calendar,
-  Trash2,
-  FileText,
-  Download,
-  Upload,
-  RotateCcw,
-  Printer,
-  CheckCircle,
-  CheckCircle2,
-  AlertCircle,
+import { 
+  Building2, 
+  Search, 
+  Plus, 
+  Check, 
+  Calendar, 
+  Trash2, 
+  FileText, 
+  Download, 
+  Upload, 
+  RotateCcw, 
+  Printer, 
+  CheckCircle, 
+  CheckCircle2, 
+  AlertCircle, 
   AlertTriangle,
-  Clock,
-  X,
-  Loader2,
-  ChevronRight,
-  FileSpreadsheet,
-  Layers,
-  FolderOpen,
-  FolderCheck,
-  Edit3,
-  Lock,
-  Unlock,
-  Briefcase,
-  ClipboardCheck,
-  ShieldCheck,
-  UserPlus,
-  Mail,
-  FileCode,
-  Eye,
-  Send,
-  FileCheck,
-  Sparkles,
+  Clock, 
+  X, 
+  Loader2, 
+  ChevronRight, 
+  FileSpreadsheet, 
+  Layers, 
+  FolderOpen, 
+  FolderCheck, 
+  Edit3, 
+  Lock, 
+  Unlock, 
+  Briefcase, 
+  ClipboardCheck, 
+  ShieldCheck, 
+  UserPlus, 
+  Mail, 
+  FileCode, 
+  Eye, 
+  Send, 
+  FileCheck, 
+  Sparkles, 
   Archive,
   ArrowRight,
   Info,
@@ -54,57 +54,41 @@ import {
   HelpCircle,
   History
 } from 'lucide-react';
-import { ClientEmailWithAccess, findClientByEmail, hasClientAccessed } from '../common/ClientAccessMark';
-import {
-  AppUser,
-  ManagedCompany,
-  EnterpriseEntity,
-  CompanyDocumentChecklist,
-  ChecklistDocumentItem,
-  DocumentAttachedFile,
+import { 
+  AppUser, 
+  ManagedCompany, 
+  EnterpriseEntity, 
+  CompanyDocumentChecklist, 
+  ChecklistDocumentItem, 
+  DocumentAttachedFile, 
   CompanyMasterDocument,
-  ChecklistCustomTemplateItem,
-  ProjectPhaseType,
-  ProjectRecord,
-  BandoRecord,
-  BandoPhaseKey,
+  CreditOperationType,
+  ChecklistCustomTemplate,
+  ChecklistCustomTemplateItem
 } from '../../types';
-import {
-  setProjectUploadNotify,
-  subscribeToBandi,
-  getBandoTemplate,
-  addBandoProposal,
-  getBandoProposalsForChecklist,
-  clearPendingBandoProposals,
+import { 
+  saveChecklistTemplateToFirestore, 
+  deleteChecklistTemplateFromFirestore, 
+  subscribeToChecklistTemplates,
+  backfillChecklistTemplateStudioOwner,
   saveChecklistToFirestore,
   applyClientChecklistItemOperation,
-  subscribeToProjects,
-  createProjectInFirestore,
-  runProjectAction,
-  syncProjectAccess,
   deleteChecklistFromFirestore,
-  isLostFile,
-  openAttachedFile,
-  initChecklistStorageFolder,
-  syncStorageAccessLater,
-  isRemovedMasterFile,
   subscribeToChecklists,
-  createManagedUser,
+  syncClientChecklistAccess,
+  uploadChecklistFile,
+  openExternalChecklistFile,
+  trashChecklistDriveFiles,
+  initChecklistDriveFolder
 } from '../../firebase';
-import { lookupCompanyOnly } from '../../utils/companyLookup';
-import { resolveOwnerForCompanyCreation, getCollaboratorPermissions, canAssignCompanies, hasFullAccess, toChecklistRefs, companyConsultantIds, clientCompanies } from '../../utils/accessControl';
-import { bandoPhaseFor, bandoPhaseLabel, diffChecklistAgainstTemplate, withoutIgnoredChanges } from '../../utils/bandi';
-import { DEFAULT_CHECKLIST_TEMPLATE, CATEGORY_INFO, normalizeCategory, isDocumentExpired } from './checklistTemplate';
-import { AccessLinkModal, AccessLinkNotice } from '../common/AccessLinkModal';
+import { lookupCompanyOnly } from '../../utils/rnaFetcher';
+import { resolveOwnerForCompanyCreation, getCollaboratorPermissions, resolveActingConsultantId, resolveScopingConsultantId, resolveTemplateStudioOwnerId } from '../../utils/accessControl';
+import { generateSecurePassword } from '../../data/initialUsers';
+import { DEFAULT_CHECKLIST_TEMPLATE, CATEGORY_INFO, normalizeCategory, isDocumentExpired, isLostFile } from './checklistTemplate';
+import { buildChecklistLogEntry, appendChecklistLogEntry } from '../../utils/checklistLog';
+import { ChecklistCredentialsModal } from './ChecklistCredentialsModal';
 import { UploadDocumentModal, FileUploadTarget } from './UploadDocumentModal';
 import { ClientChecklistView } from './ClientChecklistView';
-import { ChecklistActivityModal } from './ChecklistActivityModal';
-import { ProjectPanel } from './ProjectPanel';
-import { CompanyProjectsTable } from './CompanyProjectsTable';
-import {
-  createProject, openPhaseAction, closePhaseAction, approveAction, disburseAction, closeProjectAction, completeSubmittedAction,
-  unlockAction, correctAmountsAction, undoLastStepAction, undoableStep, phaseLabel, LifecycleResult,
-} from '../../utils/projectLifecycle';
 
 // Helper date formatting
 const formatDateIt = (dateString?: string | null): string => {
@@ -176,7 +160,7 @@ export const getAaMmGgPrefix = (dateInput?: string | Date | null): string => {
 
 // Helper per generare automaticamente il nome della check-list nel formato aammgg_nomeProgetto_Fase
 export const generateChecklistName = (
-  projectName: string,
+  projectName: string, 
   dateInput?: string | Date | null,
   phase?: string
 ): string => {
@@ -192,8 +176,6 @@ export const generateChecklistName = (
 interface DocumentChecklistModuleProps {
   currentUser: AppUser;
   companies: ManagedCompany[];
-  /** Cliente di più aziende: si vedono solo i progetti dell'azienda scelta all'accesso. */
-  clientCompanyVat?: string;
   currentEntity?: EnterpriseEntity;
   onSwitchCompany?: (entity: EnterpriseEntity) => void;
   onAddCompanyToPortfolio: (company: ManagedCompany) => void;
@@ -202,15 +184,14 @@ interface DocumentChecklistModuleProps {
   onAddUser?: (user: AppUser) => void;
   onUpdateUser?: (user: AppUser) => void;
   onOpenChangePassword?: () => void;
-  // Progetto da selezionare appena disponibile (scelto dall'elenco dei progetti).
-  preferredChecklistId?: string;
-  onPreferredChecklistApplied?: () => void;
+  onPerformCreditOperation?: (operation: CreditOperationType, options?: { companyName?: string; companyVat?: string; notes?: string }) => boolean;
+  onRefundCreditOperation?: (amountOrOp: number | CreditOperationType, reason: string, options?: { companyName?: string; companyVat?: string; operation?: CreditOperationType }) => void;
+  onCheckCreditAvailability?: (operation: CreditOperationType) => boolean;
 }
 
 export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = ({
   currentUser,
   companies,
-  clientCompanyVat,
   currentEntity,
   onSwitchCompany,
   onAddCompanyToPortfolio,
@@ -219,28 +200,25 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   onAddUser,
   onUpdateUser,
   onOpenChangePassword,
-  preferredChecklistId,
-  onPreferredChecklistApplied,
+  onPerformCreditOperation,
+  onRefundCreditOperation,
+  onCheckCreditAvailability,
 }) => {
   // Check if current user is client
   const isClientUser = currentUser.role === 'client';
-  const isConsultant = currentUser.role === 'admin' || currentUser.role === 'consulente';
+  const isConsultant = currentUser.role === 'admin' || currentUser.role === 'consulente' || currentUser.role === 'consultant';
 
   const permissions = getCollaboratorPermissions(currentUser);
   const canAddCompanies = permissions.canAddCompanies;
   const canCreateChecklists = permissions.canCreateChecklists;
   const canEditChecklistSettings = permissions.canEditChecklistSettings;
-  // Eliminare un progetto è riservato ad admin e consulenti (come nelle regole Firestore): i tecnici
-  // possono modificarlo ma non eliminarlo.
-  const canDeleteChecklists = hasFullAccess(currentUser);
-  // Per ruolo; su una check-list chiusa valgono comunque false (vedi isChecklistFrozen).
-  const canManageDocsByRole = permissions.canManageChecklistDocuments;
-  const canVerifyDocsByRole = permissions.canVerifyChecklistDocuments;
+  const canManageChecklistDocuments = permissions.canManageChecklistDocuments;
+  const canVerifyChecklistDocuments = permissions.canVerifyChecklistDocuments;
 
   // Toggle preview mode for consultant
   const [isClientPreviewMode, setIsClientPreviewMode] = useState(false);
-  // Registro attività della check-list aperta: solo admin e consulenti.
-  const [isActivityLogOpen, setIsActivityLogOpen] = useState(false);
+  const [isActivityLogModalOpen, setIsActivityLogModalOpen] = useState(false);
+  const canViewChecklistActivityLog = currentUser.role === 'consulente' || currentUser.role === 'admin';
 
   // Active Company Input state
   const [vatInput, setVatInput] = useState(() => currentEntity?.vatNumber || '');
@@ -248,6 +226,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  // Check-list il cui ultimo salvataggio sul cloud è fallito (id -> nome): finché non viene salvata, il
+  // cliente non può vederla anche se il consulente la vede dalla propria copia locale.
+  const [saveErrors, setSaveErrors] = useState<Record<string, string>>({});
+  // Incrementato dal pulsante "Riprova" del cliente per riaprire la sottoscrizione ai fascicoli.
+  const [clientReloadNonce, setClientReloadNonce] = useState(0);
   const [isActionFeedback, setIsActionFeedback] = useState<string | null>(null);
   const lastLookedUpVatRef = useRef<string>(currentEntity?.vatNumber || '');
 
@@ -260,8 +243,21 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const [isPortfolioAlertModalOpen, setIsPortfolioAlertModalOpen] = useState(false);
   const [isChecklistModalOpen, setIsChecklistModalOpen] = useState(false);
   const [editingChecklistId, setEditingChecklistId] = useState<string | null>(null);
+  const [pendingChecklistCreditDeduction, setPendingChecklistCreditDeduction] = useState<{ vat: string; companyName?: string } | null>(null);
 
-  const handleCancelChecklistModal = () => {
+  const handleCancelChecklistModal = (reason?: string) => {
+    if (pendingChecklistCreditDeduction && !editingChecklistId && onRefundCreditOperation) {
+      onRefundCreditOperation(
+        'nuova_checklist',
+        reason || 'Ripristino crediti: creazione check-list annullata prima del salvataggio',
+        {
+          companyVat: pendingChecklistCreditDeduction.vat,
+          companyName: pendingChecklistCreditDeduction.companyName,
+          operation: 'nuova_checklist'
+        }
+      );
+      setPendingChecklistCreditDeduction(null);
+    }
     setIsChecklistModalOpen(false);
   };
   const [modalChecklistName, setModalChecklistName] = useState('');
@@ -273,40 +269,63 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const [modalCreatedAt, setModalCreatedAt] = useState('');
   const [modalClosedAt, setModalClosedAt] = useState('');
   const [modalAssignedCollaboratorIds, setModalAssignedCollaboratorIds] = useState<string[]>([]);
-  // Nuova fase: assegnatario ereditato dalla fase precedente del progetto (null se non c'è).
-  const [modalInheritedAssignee, setModalInheritedAssignee] = useState<{ phaseId: string; userId: string } | null>(null);
-  // Apertura di una nuova fase di un progetto esistente (null = nuovo progetto o modifica).
-  const [modalPhase, setModalPhase] = useState<{ projectId: string; type: ProjectPhaseType; number?: number } | null>(null);
-  // Progetti (fasi, stati, importi): una check-list per fase, collegata con projectId.
-  const [projects, setProjects] = useState<ProjectRecord[]>([]);
-  useEffect(() => {
-    if (currentUser.role === 'client') return;
-    return subscribeToProjects(setProjects, currentUser);
-  }, [currentUser]);
 
-  // Bandi ingegnerizzati (pagina Bandi): creando un progetto si sceglie il bando e ogni fase parte
-  // dalla sua check-list modello per quella fase, se c'è, altrimenti dalla check-list di default.
-  const [bandi, setBandi] = useState<BandoRecord[]>([]);
-  useEffect(() => subscribeToBandi(setBandi, currentUser), [currentUser.id, currentUser.role]);
-  const [selectedBandoId, setSelectedBandoId] = useState<string>('');
+  // Reusable Checklist Custom Templates state
+  // La cache locale dei modelli è per utente: la vecchia chiave unica condivisa tra tutti gli
+  // account dello stesso browser mescolava modelli di studi diversi, quindi viene eliminata.
+  const templatesCacheKey = `fa_suite_checklist_custom_templates_${currentUser.id}`;
+  const [customTemplates, setCustomTemplates] = useState<ChecklistCustomTemplate[]>(() => {
+    try {
+      localStorage.removeItem('fa_suite_checklist_custom_templates');
+      if (currentUser.role === 'client') return [];
+      const saved = localStorage.getItem(templatesCacheKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.warn('Error reading local custom templates:', e);
+    }
+    return [];
+  });
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('default');
+  const [replaceTemplateModalState, setReplaceTemplateModalState] = useState<{
+    isOpen: boolean;
+    existingTemplate: ChecklistCustomTemplate;
+    newTemplateData: Omit<ChecklistCustomTemplate, 'createdAt' | 'updatedAt'>;
+  } | null>(null);
 
   // Quick Collaborator Assignment Modal state
   const [assigningChecklistForCollaborators, setAssigningChecklistForCollaborators] = useState<CompanyDocumentChecklist | null>(null);
   const [selectedCollabIdsForAssignment, setSelectedCollabIdsForAssignment] = useState<string[]>([]);
   const [assignCollabSearch, setAssignCollabSearch] = useState('');
 
-  // Utenti a cui assegnare un fascicolo (fase): tutto il personale attivo (amministratori,
-  // consulenti, tecnici). Assegna solo l'amministratore, a una sola persona.
+  // Collaborators available for assignment by the current consultant or admin
   const availableCollaborators = useMemo(() => {
-    if (currentUser.role !== 'admin') return [];
-    return (users || [])
-      .filter(u => u.role !== 'client' && u.status !== 'sospeso')
-      .sort((a, b) => (a.name || a.email).localeCompare(b.name || b.email, 'it'));
+    if (!currentUser) return [];
+    if (currentUser.role === 'admin') {
+      return (users || []).filter(u => u.role === 'collaboratore');
+    }
+    if (currentUser.role === 'consulente') {
+      return (users || []).filter(u => 
+        u.role === 'collaboratore' && 
+        (u.parentConsultantId === currentUser.id || u.createdByUserId === currentUser.id)
+      );
+    }
+    return [];
   }, [users, currentUser]);
-  const ASSIGNEE_ROLE_LABELS: Record<string, string> = { admin: 'Amministratore', consulente: 'Consulente', collaboratore: 'Tecnico', client: 'Cliente' };
 
-  // Link di accesso dei nuovi clienti da inoltrare a mano (se l'email di invito non è partita)
-  const [accessLinkNotices, setAccessLinkNotices] = useState<AccessLinkNotice[]>([]);
+  // Credentials notification modal
+  const [createdUsersForModal, setCreatedUsersForModal] = useState<AppUser[]>([]);
+  const [isCredentialsModalOpen, setIsCredentialsModalOpen] = useState(false);
+  // Nome check-list/progetto/azienda catturati al momento del salvataggio: non deve dipendere da
+  // activeChecklist/selectedChecklistId, che possono puntare a un'altra check-list se si sta
+  // modificando una scheda diversa da quella attualmente selezionata nella vista principale.
+  const [credentialsModalContext, setCredentialsModalContext] = useState<{
+    checklistName: string;
+    projectName: string;
+    companyName: string;
+  } | null>(null);
 
   // Guardia sincrona anti-doppio-submit sul salvataggio della check-list (un ref, non uno state,
   // perché deve bloccare un secondo click nello stesso tick prima che React possa ri-renderizzare)
@@ -328,10 +347,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const [newDocExpiryDate, setNewDocExpiryDate] = useState('');
   const [newDocDraftFileName, setNewDocDraftFileName] = useState('');
   const [newDocDraftFile, setNewDocDraftFile] = useState<File | null>(null);
-  const [newDocDraftFileDataUrl, setNewDocDraftFileDataUrl] = useState<string | undefined>(undefined);
   const [newDocDraftFileSize, setNewDocDraftFileSize] = useState<number | undefined>(undefined);
   const [newDocDraftFileType, setNewDocDraftFileType] = useState<string | undefined>(undefined);
   const [isDraftDragOver, setIsDraftDragOver] = useState<boolean>(false);
+  const [isSavingNewDocument, setIsSavingNewDocument] = useState(false);
+  const [newDocError, setNewDocError] = useState<string | null>(null);
   const draftFileInputRef = useRef<HTMLInputElement>(null);
 
   // Synchronize when currentEntity changes from external source
@@ -443,10 +463,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   ): CompanyMasterDocument[] => {
     const map = new Map<string, CompanyMasterDocument>();
 
-    // 1. Seed from company.masterDocuments if present
+    // 1. Seed from company.masterDocuments if present. Un file mai salvato per davvero (vedi
+    // isLostFile) non va precaricato in una nuova check-list: il documento resta da caricare.
     if (company?.masterDocuments && Array.isArray(company.masterDocuments)) {
       company.masterDocuments.forEach(md => {
-        if (md && md.file) {
+        if (md && md.file && !isLostFile(md.file)) {
           const docKey = (md.documentKey || md.title || '').trim().toLowerCase();
           if (docKey) {
             map.set(docKey, { ...md, isVerified: false });
@@ -458,20 +479,18 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       });
     }
 
-    // 2. Le check-list precedenti della STESSA azienda (per P.IVA): quelle di altre aziende rimaste in
-    // memoria non devono mai passare documenti, file o scadenze a questa.
-    const vatOf = (v?: string) => (v || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
-    const companyVat = vatOf(company?.vatNumber || company?.applicant?.vatNumber);
-    const allCompanyChecklists = companyVat
-      ? [...companyChecklists, ...(company?.documentChecklists || [])].filter(chk => chk && vatOf(chk.companyVat) === companyVat)
-      : [];
+    // 2. Scan all previous checklists of the company (both current checklists state and company.documentChecklists)
+    const allCompanyChecklists = [
+      ...companyChecklists,
+      ...(company?.documentChecklists || []),
+    ];
 
     allCompanyChecklists.forEach(chk => {
       if (!chk || !Array.isArray(chk.items)) return;
-      (chk.items || []).forEach(item => {
+      chk.items.forEach(item => {
         // Document must be in category SOCIETARI or marked as isMasterCompanyDoc
         const isCorporate = item.category === 'SOCIETARI' || item.isMasterCompanyDoc;
-        if (isCorporate && item.uploadedFile && !isRemovedMasterFile(company, item.uploadedFile)) {
+        if (isCorporate && item.uploadedFile && !isLostFile(item.uploadedFile)) {
           const keyIdentifier = (item.key || '').trim().toLowerCase();
           const titleIdentifier = (item.title || '').trim().toLowerCase();
 
@@ -514,8 +533,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
              (m.title && t.title && m.title.toLowerCase().trim() === t.title.toLowerCase().trim())
       );
 
-      // Un file mai salvato (vedi isLostFile) non si riporta: il documento resta da caricare.
-      if (matchedMaster && matchedMaster.file && !isLostFile(matchedMaster.file)) {
+      if (matchedMaster && matchedMaster.file) {
         return {
           ...t,
           status: 'da_verificare' as const, // Automatically inherited in 'da_verificare' as per specification!
@@ -571,8 +589,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           )
         : null;
 
-      // Un file mai salvato (vedi isLostFile) non si riporta: il documento resta da caricare.
-      if (matchedMaster && matchedMaster.file && !isLostFile(matchedMaster.file)) {
+      if (matchedMaster && matchedMaster.file) {
         return {
           id: newDocId,
           key: item.key,
@@ -582,7 +599,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           required: item.required,
           requiresSignature: item.requiresSignature,
           isMasterCompanyDoc: true,
-          sourceItemId: item.id,
           status: 'da_verificare' as const, // Automatically inherited as 'da_verificare' from company master!
           isVerifiedByConsultant: false, // Mandatory: 'da_verificare' on new checklist
           uploadedFile: matchedMaster.file, // Directly linked company file
@@ -604,7 +620,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         required: item.required,
         requiresSignature: item.requiresSignature,
         isMasterCompanyDoc: item.isMasterCompanyDoc,
-        sourceItemId: item.id,
         status: 'da_compilare' as const, // Blank state ready for collection
         notes: item.notes || '',
         draftFile: item.draftFile ? { ...item.draftFile } : undefined, // Preserva la bozza/format fac-simile!
@@ -617,69 +632,151 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     });
   };
 
-  // Chiusa una fase di un progetto con bando: le differenze tra la sua check-list e il modello del
-  // bando diventano modifiche proposte nella pagina del bando (le decidono admin e consulenti).
-  /**
-   * Manda al bando le differenze tra la check-list della fase e il modello, come modifiche proposte:
-   * alla chiusura della fase oppure prima, con "Proponi al modello del bando" (beforeClosing).
-   * Admin e consulenti (che leggono le proposte) sostituiscono quelle ancora da decidere della stessa
-   * fase e non ripropongono quelle già ignorate. Restituisce quante modifiche ha inviato.
-   */
-  const proposeBandoChanges = async (project: ProjectRecord, phaseId: string, beforeClosing = false): Promise<number> => {
-    const chk = checklists.find(c => c.id === phaseId);
-    const phase = bandoPhaseFor(chk?.phaseType);
-    if (!project.bandoId || !chk || !phase || !bandi.some(b => b.id === project.bandoId)) return 0;
-    try {
-      const template = await getBandoTemplate(project.bandoId, phase);
-      let changes = diffChecklistAgainstTemplate(chk.items, template?.items || []);
-      if (hasFullAccess(currentUser)) {
-        const previous = await getBandoProposalsForChecklist(project.bandoId, chk.id);
-        changes = withoutIgnoredChanges(changes, previous);
-        await clearPendingBandoProposals(project.bandoId, previous);
+  // Synchronize Custom Templates from Firestore in real-time
+  const backfilledTemplateIdsRef = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const unsubscribe = subscribeToChecklistTemplates((firestoreTemplates) => {
+      if (firestoreTemplates) {
+        // Modelli creati prima di studioOwnerId: li assegno allo studio dell'autore (una sola volta
+        // per sessione) così restano visibili anche ai collaboratori, ora che i modelli sono
+        // riservati allo studio proprietario.
+        const ownStudioId = resolveTemplateStudioOwnerId(currentUser);
+        if (ownStudioId) {
+          firestoreTemplates.forEach(t => {
+            if (!t.studioOwnerId && t.createdByUserId === currentUser.id && !backfilledTemplateIdsRef.current.has(t.id)) {
+              backfilledTemplateIdsRef.current.add(t.id);
+              backfillChecklistTemplateStudioOwner(t.id, ownStudioId).catch(() => {});
+            }
+          });
+        }
+        setCustomTemplates(prev => {
+          const map = new Map<string, ChecklistCustomTemplate>();
+          firestoreTemplates.forEach(t => map.set(t.id, t));
+          prev.forEach(t => {
+            if (!map.has(t.id)) map.set(t.id, t);
+          });
+          const merged = Array.from(map.values()).sort(
+            (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
+          );
+          localStorage.setItem(templatesCacheKey, JSON.stringify(merged));
+          return merged;
+        });
       }
-      if (changes.length === 0) return 0;
-      const now = new Date().toISOString();
-      const techNames = (chk.assignedCollaboratorIds || []).map(id => users.find(u => u.id === id)?.name).filter(Boolean).join(', ');
-      await addBandoProposal({
-        id: `prop_${phaseId}_${Date.now()}`,
-        bandoId: project.bandoId,
-        phase,
-        projectId: project.id,
-        projectTitle: project.title,
-        companyName: project.companyName,
-        checklistId: chk.id,
-        checklistName: chk.name,
-        closedAt: now,
-        closedByName: currentUser.name || currentUser.email,
-        ...(techNames ? { technicianNames: techNames } : {}),
-        ...(beforeClosing ? { beforeClosing: true } : {}),
-        changes,
-        createdAt: now,
-      });
-      return changes.length;
-    } catch (err) {
-      console.warn('Proposta di modifiche al modello del bando non registrata', err);
-      if (beforeClosing) throw err;
-      return 0;
-    }
+    }, currentUser);
+
+    return () => unsubscribe();
+  }, [currentUser.id, currentUser.role]);
+
+  // Save custom template to local state and Firestore
+  const handleSaveCustomTemplate = (rawTemplateToSave: ChecklistCustomTemplate) => {
+    const templateToSave: ChecklistCustomTemplate = {
+      ...rawTemplateToSave,
+      studioOwnerId: rawTemplateToSave.studioOwnerId || resolveTemplateStudioOwnerId(currentUser),
+    };
+    setCustomTemplates(prev => {
+      const exists = prev.some(t => t.id === templateToSave.id);
+      let updated: ChecklistCustomTemplate[];
+      if (exists) {
+        updated = prev.map(t => t.id === templateToSave.id ? templateToSave : t);
+      } else {
+        updated = [templateToSave, ...prev];
+      }
+      localStorage.setItem(templatesCacheKey, JSON.stringify(updated));
+      return updated;
+    });
+    saveChecklistTemplateToFirestore(templateToSave).catch(err => {
+      console.warn('Firestore checklist template sync error:', err);
+    });
   };
 
-  const [isProposingToBando, setIsProposingToBando] = useState(false);
-  const handleProposeToBando = async () => {
-    if (!activeProject || !activeChecklist || isProposingToBando) return;
-    setIsProposingToBando(true);
-    try {
-      const sent = await proposeBandoChanges(activeProject, activeChecklist.id, true);
-      setSuccessMessage(sent > 0
-        ? `${sent} ${sent === 1 ? 'modifica inviata' : 'modifiche inviate'} al modello del bando: si accettano dalla pagina del bando (Misure agevolative > Bandi).`
-        : 'La check-list coincide già con il modello del bando (o le differenze sono già state ignorate): niente da inviare.');
-      setTimeout(() => setSuccessMessage(null), 6000);
-    } catch {
-      setError('Invio al modello del bando non riuscito. Riprova.');
-      setTimeout(() => setError(null), 5000);
-    } finally {
-      setIsProposingToBando(false);
+  // Delete custom template
+  const handleDeleteCustomTemplate = (templateId: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setCustomTemplates(prev => {
+      const updated = prev.filter(t => t.id !== templateId);
+      localStorage.setItem(templatesCacheKey, JSON.stringify(updated));
+      return updated;
+    });
+    if (selectedTemplateId === templateId) {
+      setSelectedTemplateId('default');
     }
+    deleteChecklistTemplateFromFirestore(templateId).catch(err => {
+      console.warn('Firestore checklist template delete error:', err);
+    });
+    setSuccessMessage('Modello di check-list eliminato.');
+    setTimeout(() => setSuccessMessage(null), 3000);
+  };
+
+  // Save current checklist as a reusable template
+  const handleSaveCurrentChecklistAsTemplate = (checklistToSave?: CompanyDocumentChecklist) => {
+    const chk = checklistToSave || (editingChecklistId ? checklists.find(c => c.id === editingChecklistId) : null) || activeChecklist;
+    if (!chk) return;
+
+    const rawProj = (chk.projectName || modalProjectName || '').trim();
+    const rawPhase = (chk.projectPhase || (modalPhaseOption === 'Altro' ? modalCustomPhase : modalPhaseOption) || 'Domanda').trim();
+    const projName = rawProj || 'Progetto';
+    const effPhase = rawPhase || 'Domanda';
+    const templateName = `${projName} - ${effPhase}`;
+
+    // Controlla se esiste già un modello con lo stesso nome o stessa combinazione progetto / fase
+    const existing = customTemplates.find(t => 
+      t.name.trim().toLowerCase() === templateName.toLowerCase() ||
+      (t.projectName.trim().toLowerCase() === projName.toLowerCase() && t.projectPhase.trim().toLowerCase() === effPhase.toLowerCase())
+    );
+
+    const preparedItems = cleanItemsForTemplate(chk.items);
+
+    if (existing) {
+      // Chiedi all'utente se desidera sostituire il modello esistente
+      setReplaceTemplateModalState({
+        isOpen: true,
+        existingTemplate: existing,
+        newTemplateData: {
+          id: existing.id,
+          name: templateName,
+          projectName: projName,
+          projectPhase: effPhase,
+          items: preparedItems,
+        }
+      });
+      return;
+    }
+
+    // Salva direttamente il nuovo modello
+    const newTemplate: ChecklistCustomTemplate = {
+      id: 'tpl_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+      name: templateName,
+      projectName: projName,
+      projectPhase: effPhase,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      createdByUserId: currentUser?.id,
+      createdByUserName: currentUser?.name,
+      items: preparedItems,
+    };
+
+    handleSaveCustomTemplate(newTemplate);
+    setSuccessMessage(`Modello "${templateName}" salvato con successo! Potrà essere selezionato per ogni nuova check-list.`);
+    setTimeout(() => setSuccessMessage(null), 4000);
+  };
+
+  // Confirm replacement of existing template
+  const handleConfirmReplaceTemplate = () => {
+    if (!replaceTemplateModalState || !replaceTemplateModalState.newTemplateData) return;
+    const { newTemplateData, existingTemplate } = replaceTemplateModalState;
+
+    const updatedTemplate: ChecklistCustomTemplate = {
+      ...existingTemplate,
+      ...newTemplateData,
+      updatedAt: new Date().toISOString(),
+      createdByUserId: currentUser?.id || existingTemplate.createdByUserId,
+      createdByUserName: currentUser?.name || existingTemplate.createdByUserName,
+    };
+
+    handleSaveCustomTemplate(updatedTemplate);
+    setReplaceTemplateModalState(null);
+    setSuccessMessage(`Modello "${updatedTemplate.name}" sostituito e aggiornato con successo!`);
+    setTimeout(() => setSuccessMessage(null), 4000);
   };
 
   // Helper to detect test or legacy dummy default checklist placeholder
@@ -695,13 +792,49 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const isChecklistCreatedByCurrentUser = (chk: CompanyDocumentChecklist, user: AppUser): boolean => {
     if (!user) return false;
     if (user.role === 'client') return false;
+    if (user.role === 'admin') return true;
     if (isTestOrLegacyChecklist(chk)) return false;
-    if (hasFullAccess(user)) return true;
 
-    // Tecnico: SOLO i progetti a cui è assegnato. Né quelli che ha creato né quelli delle aziende
-    // del suo portfolio (chi crea un progetto da tecnico ne diventa assegnatario).
-    return (Array.isArray(chk.assignedCollaboratorIds) && chk.assignedCollaboratorIds.includes(user.id)) ||
-      (Array.isArray(user.assignedChecklistIds) && user.assignedChecklistIds.includes(chk.id));
+    const userEmail = (user.email || '').toLowerCase().trim();
+    const chkEmail = (chk.createdByEmail || '').toLowerCase().trim();
+
+    // Check by user ID or consultant ID
+    if (chk.createdByUserId && chk.createdByUserId === user.id) return true;
+    if (chk.consultantId && chk.consultantId === user.id) return true;
+
+    // Check by user Email
+    if (chkEmail && userEmail && chkEmail === userEmail) return true;
+
+    // Collaboratore: can view checklists assigned to them directly or in user.assignedChecklistIds
+    if (user.role === 'collaboratore') {
+      if (Array.isArray(chk.assignedCollaboratorIds) && chk.assignedCollaboratorIds.includes(user.id)) {
+        return true;
+      }
+      if (Array.isArray(user.assignedChecklistIds) && user.assignedChecklistIds.includes(chk.id)) {
+        return true;
+      }
+    }
+
+    // Consulente: can also view checklists created by their own collaborators
+    if (user.role === 'consulente') {
+      const myCollabIds = users
+        .filter(u => u.role === 'collaboratore' && (u.parentConsultantId === user.id || u.createdByUserId === user.id))
+        .map(u => u.id);
+      if (chk.createdByUserId && myCollabIds.includes(chk.createdByUserId)) {
+        return true;
+      }
+    }
+
+    // If no creator info is set, allow only if this company is in user's accessible portfolio
+    if (!chk.createdByUserId && !chk.createdByEmail && !chk.consultantId) {
+      const compVat = (chk.companyVat || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
+      if (compVat && companies.some(c => (c.vatNumber || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '') === compVat)) {
+        return true;
+      }
+      return false;
+    }
+
+    return false;
   };
 
   // Helper to deduplicate checklists by ID to guarantee unique React keys and state integrity
@@ -709,15 +842,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     if (!Array.isArray(list)) return [];
     const map = new Map<string, CompanyDocumentChecklist>();
     list.forEach(chk => {
-      if (!chk || !chk.id || isTestOrLegacyChecklist(chk)) return;
-      if (!Array.isArray(chk.items)) {
-        // Un semplice riferimento (toChecklistRefs: id, P.IVA, tecnici), arrivato per esempio dalla copia
-        // locale del browser, non è un progetto da mostrare e non deve sostituire la copia completa.
-        if (!chk.name) return;
-        // Progetto senza elenco dei documenti: si mostra con l'elenco vuoto invece di rompere la pagina.
-        chk = { ...chk, items: [] };
+      if (chk && chk.id && !isTestOrLegacyChecklist(chk)) {
+        map.set(chk.id, chk);
       }
-      map.set(chk.id, chk);
     });
     return Array.from(map.values());
   };
@@ -818,7 +945,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     // 1. From all companies
     allCompanies.forEach(comp => {
       (comp.documentChecklists || []).forEach(chk => {
-        if (!chk || !chk.id || !Array.isArray(chk.items) || isTestOrLegacyChecklist(chk)) return;
+        if (!chk || !chk.id || isTestOrLegacyChecklist(chk)) return;
         const chkEmails = (chk.clientEmails || []).map(e => (e || '').toLowerCase().trim());
         const isEmailAuthorized = chkEmails.includes(userEmail);
         const isIdAssigned = assignedIds.includes(chk.id);
@@ -879,9 +1006,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
     let portfolioList: CompanyDocumentChecklist[] = [];
     if (portfolioCompany?.documentChecklists && Array.isArray(portfolioCompany.documentChecklists)) {
-      // Il documento azienda contiene ormai solo riferimenti (vedi toChecklistRefs): si usano solo
-      // le eventuali copie complete rimaste da prima; i progetti arrivano dalla collezione `checklists`.
-      portfolioList = portfolioCompany.documentChecklists.filter(chk => Array.isArray(chk?.items));
+      portfolioList = portfolioCompany.documentChecklists;
     }
 
     let storageList: CompanyDocumentChecklist[] = [];
@@ -913,26 +1038,19 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     return [];
   });
 
-  // L'assegnatario di una fase lo sceglie solo l'admin: gli altri salvano quello che c'è già.
-  const keepSelfAssigned = (ids: string[]): string[] => ids;
-
   // Selected Checklist ID
   const [selectedChecklistId, setSelectedChecklistId] = useState<string>(() => {
     return checklists[0]?.id || '';
   });
-
-  // Progetto scelto dall'elenco: lo si seleziona quando compare tra quelli caricati per l'azienda.
-  useEffect(() => {
-    if (!preferredChecklistId || !checklists.some(c => c.id === preferredChecklistId)) return;
-    setSelectedChecklistId(preferredChecklistId);
-    onPreferredChecklistApplied?.();
-  }, [preferredChecklistId, checklists]);
 
   // Check-list del cliente = quelle ricevute dal cloud (fonte autorevole: se il consulente ne revoca
   // una, sparisce) più, finché il cloud non ha risposto la prima volta, la cache locale e il
   // documento azienda (solo per i clienti con una richiesta di compilazione su quell'azienda).
   const clientCloudChecklistsRef = useRef<CompanyDocumentChecklist[]>([]);
   const clientCloudReadyRef = useRef(false);
+  const lastConsultantVatRef = useRef('');
+  const clientLastDeliveredCountRef = useRef(0);
+  const clientLastAclSyncRef = useRef(0);
   const companiesRef = useRef(companies);
   companiesRef.current = companies;
   const recomputeClientChecklists = () => {
@@ -958,28 +1076,38 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     }
 
     const loaded = loadCompanyChecklistsForConsultant(cleanVat, matchedPortfolioCompany, currentUser);
-    setChecklists(loaded);
+    // La copia locale (portfolio + localStorage) non contiene i documenti caricati dal cliente: quelli
+    // vivono solo nella check-list sul cloud, che la sottoscrizione qui sotto mette nello stato. Se questo
+    // effetto si riesegue sulla stessa azienda (cambia `companies`, ad es. a ogni aggiornamento dell'azienda)
+    // non deve quindi rimpiazzare lo stato con la copia vecchia: per ogni check-list vince la versione più
+    // recente. Solo cambiando azienda si riparte dalla copia locale.
+    const sameCompany = lastConsultantVatRef.current === cleanVat;
+    lastConsultantVatRef.current = cleanVat;
+    setChecklists(prev => (sameCompany ? deduplicateChecklists(mergeChecklistsPreferLatest(prev, loaded)) : loaded));
     setSelectedChecklistId(prev => (loaded.some(c => c.id === prev) ? prev : (loaded[0]?.id || '')));
 
     // If portfolio company had stale checklists compared to merged, sync it back
     if (matchedPortfolioCompany && onUpdateCompany && loaded.length > 0) {
       const existingInPortfolio = matchedPortfolioCompany.documentChecklists || [];
-      const otherChecklists = existingInPortfolio.filter(
-        c => c && c.id && !isChecklistCreatedByCurrentUser(c, currentUser) && !loaded.some(u => u.id === c.id)
-      );
-      const next = deduplicateChecklists([...otherChecklists, ...loaded]);
-      // Nel documento azienda si salvano solo i riferimenti (toChecklistRefs): il confronto va fatto
-      // su quelli, altrimenti le copie complete risulterebbero sempre "diverse" e si riscriverebbe
-      // l'azienda a ogni aggiornamento.
-      if (JSON.stringify(toChecklistRefs(existingInPortfolio)) !== JSON.stringify(toChecklistRefs(next))) {
+      const isDifferent = JSON.stringify(existingInPortfolio) !== JSON.stringify(loaded);
+      if (isDifferent) {
+        const otherChecklists = existingInPortfolio.filter(
+          c => c && c.id && !isChecklistCreatedByCurrentUser(c, currentUser) && !loaded.some(u => u.id === c.id)
+        );
         onUpdateCompany({
           ...matchedPortfolioCompany,
-          documentChecklists: next,
+          documentChecklists: deduplicateChecklists([...otherChecklists, ...loaded]),
           updatedAt: new Date().toISOString(),
         });
       }
     }
   }, [cleanVat, matchedPortfolioCompany, isClientUser, currentUser, companies]);
+
+  // Un cliente con l'email abilitata ma l'id assente dall'ACL non riceverebbe nessuna check-list dal
+  // cloud: il server riallinea l'ACL e la sottoscrizione sotto riceve poi i documenti da sola.
+  useEffect(() => {
+    if (isClientUser && !isClientPreviewMode) syncClientChecklistAccess();
+  }, [isClientUser, isClientPreviewMode, currentUser.id]);
 
   // Real-time Firestore sync for checklists
   useEffect(() => {
@@ -996,6 +1124,16 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         );
         clientCloudReadyRef.current = true;
         recomputeClientChecklists();
+        // Se il cloud smette di consegnare check-list (o ne consegna meno di prima) può essere l'ACL
+        // a non contenere più l'id del cliente: si riallinea subito, senza aspettare un ricaricamento
+        // della pagina. Al massimo una richiesta ogni 20 secondi.
+        const deliveredCount = clientCloudChecklistsRef.current.length;
+        const shrank = deliveredCount === 0 || deliveredCount < clientLastDeliveredCountRef.current;
+        clientLastDeliveredCountRef.current = deliveredCount;
+        if (shrank && !isClientPreviewMode && Date.now() - clientLastAclSyncRef.current > 20_000) {
+          clientLastAclSyncRef.current = Date.now();
+          syncClientChecklistAccess();
+        }
         return;
       }
 
@@ -1009,11 +1147,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         setChecklists(prev => {
           const map = new Map<string, CompanyDocumentChecklist>();
           matchingCloud.forEach(c => map.set(c.id, c));
-          // Delle check-list già in memoria si tengono solo quelle dell'azienda aperta: quelle
-          // dell'azienda vista prima non devono restare (né finire nei suoi documenti).
           prev.forEach(c => {
-            const vat = (c.companyVat || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
-            if (!map.has(c.id) && vat === cleanVat) {
+            if (!map.has(c.id)) {
               map.set(c.id, c);
             }
           });
@@ -1025,16 +1160,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     return () => {
       unsubscribe();
     };
-  }, [cleanVat, isClientUser, currentUser]);
+  }, [cleanVat, isClientUser, currentUser, clientReloadNonce]);
 
   // Save checklists to localStorage and sync with Firestore, portfolio & masterDocuments
   const handleSaveChecklists = (rawUpdatedList: CompanyDocumentChecklist[], usersOverride?: AppUser[]) => {
-    // I consulenti di ogni fase seguono quelli attuali dell'azienda (creatore + assegnati dall'admin).
-    const updatedList = deduplicateChecklists(rawUpdatedList).map(chk => {
-      const vat = (chk.companyVat || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
-      const company = vat ? companies.find(c => (c.vatNumber || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '') === vat) : undefined;
-      return company ? { ...chk, companyConsultantIds: companyConsultantIds(company) } : chk;
-    });
+    const updatedList = deduplicateChecklists(rawUpdatedList);
     setChecklists(updatedList);
 
     // Save directly to Firestore. usersOverride lets a caller that just created a new client
@@ -1042,11 +1172,18 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     // write instead of omitting a user that doesn't exist yet in the `users` prop closure.
     const usersForVisibility = usersOverride || users;
     updatedList.forEach(chk => {
-      saveChecklistToFirestore(chk, usersForVisibility, currentUser).catch(err => {
-        console.error('Error saving checklist to Firestore', err);
-      });
+      saveChecklistToFirestore(chk, usersForVisibility)
+        .then(() => setSaveErrors(prev => {
+          if (!(chk.id in prev)) return prev;
+          const { [chk.id]: _ok, ...rest } = prev;
+          return rest;
+        }))
+        .catch(err => {
+          console.error('Error saving checklist to Firestore', err);
+          setSaveErrors(prev => ({ ...prev, [chk.id]: chk.name || chk.projectName || chk.id }));
+        });
     });
-
+    
     // 1. Update localStorage for checklistsStorageKey
     if (checklistsStorageKey && checklistsStorageKey !== 'fa_suite_company_checklists_global_default') {
       let allChecklistsForStorage: CompanyDocumentChecklist[] = [];
@@ -1073,14 +1210,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     updatedList.forEach(chk => {
       const compVat = chk.companyVat || cleanVat || matchedPortfolioCompany?.vatNumber || currentEntity?.vatNumber;
       const compVatClean = compVat ? compVat.trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '') : '';
-
+      
       if (compVatClean) {
         try {
           const compKey = `fa_suite_company_checklists_${compVatClean}`;
           const existingRaw = localStorage.getItem(compKey);
           let existingList: CompanyDocumentChecklist[] = existingRaw ? JSON.parse(existingRaw) : [];
           if (!Array.isArray(existingList)) existingList = [];
-
+          
           const filtered = existingList.filter(c => c && c.id !== chk.id);
           const mergedCompList = [...filtered, chk];
           localStorage.setItem(compKey, JSON.stringify(mergedCompList));
@@ -1125,22 +1262,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
           // Extract and sync corporate master documents
           const aggregatedMasterDocs: CompanyMasterDocument[] = targetCompany.masterDocuments ? [...targetCompany.masterDocuments] : [];
-          const previousChk = checklists.find(c => c.id === chk.id);
-          const fileTime = (f?: DocumentAttachedFile) => new Date(f?.uploadedAt || 0).getTime();
-          const sameFile = (a?: DocumentAttachedFile, b?: DocumentAttachedFile) =>
-            !!a && !!b && a.name === b.name && a.uploadedAt === b.uploadedAt;
-          (chk.items || []).forEach(item => {
+          chk.items.forEach(item => {
             if (item.isMasterCompanyDoc || item.category === 'SOCIETARI') {
               const docKey = item.key || item.id;
               const existingIdx = aggregatedMasterDocs.findIndex(m =>
                 (m.documentKey && (m.documentKey === docKey || m.documentKey === item.key)) ||
                 m.title.toLowerCase().trim() === item.title.toLowerCase().trim()
               );
-              const existingFile = existingIdx >= 0 ? aggregatedMasterDocs[existingIdx].file : undefined;
-              // Il documento dell'azienda si aggiorna solo con un file più recente: salvare un progetto
-              // vecchio non deve rimettere la visura precedente al posto di quella caricata dopo.
-              if (item.uploadedFile && !isRemovedMasterFile(targetCompany, item.uploadedFile) &&
-                  (!existingFile || fileTime(item.uploadedFile) >= fileTime(existingFile))) {
+              if (item.uploadedFile) {
                 const masterRecord: CompanyMasterDocument = {
                   id: 'mdoc_' + (item.key || docKey),
                   documentKey: item.key || docKey,
@@ -1157,11 +1286,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 } else {
                   aggregatedMasterDocs.push(masterRecord);
                 }
-              } else if (!item.uploadedFile && existingIdx >= 0 && item.isMasterCompanyDoc) {
-                // Si toglie dall'azienda solo se in questo progetto c'era proprio quel file ed è stato
-                // eliminato: un documento mai caricato nel progetto non cancella quello dell'azienda.
-                const previousFile = previousChk?.items.find(i => i.id === item.id)?.uploadedFile;
-                if (sameFile(previousFile, existingFile)) aggregatedMasterDocs.splice(existingIdx, 1);
+              } else if (existingIdx >= 0 && item.isMasterCompanyDoc) {
+                // File was deleted on master document item: remove it from portfolio master docs
+                aggregatedMasterDocs.splice(existingIdx, 1);
               }
             }
           });
@@ -1183,28 +1310,29 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     return checklists.find(c => c.id === selectedChecklistId) || checklists[0] || null;
   }, [checklists, selectedChecklistId]);
 
-  // Check-list chiusa (fase chiusa) = congelata: si possono solo scaricare i file caricati, normali e
-  // firmati. Niente modifiche alle caratteristiche dei documenti, caricamenti, sostituzioni,
-  // eliminazioni, verifiche, note né bozze.
-  const isChecklistFrozen = activeChecklist?.status === 'chiusa';
-  const canManageChecklistDocuments = canManageDocsByRole && !isChecklistFrozen;
-  const canVerifyChecklistDocuments = canVerifyDocsByRole && !isChecklistFrozen;
-
   // Document items of the active checklist
   const items: ChecklistDocumentItem[] = useMemo(() => {
     return activeChecklist?.items || [];
   }, [activeChecklist]);
 
-  // Update items of the active checklist
-  const handleUpdateActiveItems = (newItems: ChecklistDocumentItem[]) => {
-    if (!activeChecklist || isChecklistFrozen) return;
+  // Update items of the active checklist. logAction, se passato, registra la modifica nel log
+  // attività del fascicolo (consulente/collaboratore: chi la esegue è sempre currentUser, dato che
+  // un cliente non passa mai da qui - le sue modifiche vanno tramite il server, che logga a parte).
+  const handleUpdateActiveItems = (
+    newItems: ChecklistDocumentItem[],
+    logAction?: { action: string; itemTitle?: string }
+  ) => {
+    if (!activeChecklist) return;
     const updatedChecklists = checklists.map(chk => {
       if (chk.id === activeChecklist.id) {
-        return {
+        const next = {
           ...chk,
           items: newItems,
           updatedAt: new Date().toISOString(),
         };
+        return logAction
+          ? appendChecklistLogEntry(next, buildChecklistLogEntry(currentUser, logAction.action, logAction.itemTitle))
+          : next;
       }
       return chk;
     });
@@ -1310,8 +1438,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       status: 'attiva',
       notes: resolved.isAddedByCollaborator
         ? `Aggiunta dal collaboratore ${currentUser?.name} per ${resolved.ownerName} il ${new Date().toLocaleDateString('it-IT')}`
-        : `Aggiunta da Progetti il ${new Date().toLocaleDateString('it-IT')}`,
-      tags: ['Progetto'],
+        : `Aggiunta da Check-list documentale il ${new Date().toLocaleDateString('it-IT')}`,
+      tags: ['Check-list'],
       applicant: detectedCompany,
       relatedEntities: [],
       aids: [],
@@ -1531,7 +1659,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const filteredConsultantChecklists = useMemo(() => {
     if (!overviewSearchQuery.trim()) return consultantChecklistsOverview;
     const q = overviewSearchQuery.toLowerCase().trim();
-    return consultantChecklistsOverview.filter(item =>
+    return consultantChecklistsOverview.filter(item => 
       item.companyName.toLowerCase().includes(q) ||
       item.checklist.name.toLowerCase().includes(q) ||
       item.projectName.toLowerCase().includes(q) ||
@@ -1645,14 +1773,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
   // Toggle Checklist Status (Aperta / Chiusa)
   const handleToggleChecklistStatus = (chkId: string, e?: React.MouseEvent) => {
-    if (checklists.find(c => c.id === chkId)?.projectId) return; // fasi: solo con le azioni del progetto
     if (e) e.stopPropagation();
     const chk = checklists.find(c => c.id === chkId);
     if (!chk) return;
 
     if (chk.status === 'aperta') {
       // Check if one or more mandatory documents are not in "verificato" state
-      const unverifiedMandatory = (chk.items || []).filter(
+      const unverifiedMandatory = chk.items.filter(
         i => i.required && i.status !== 'non_applicabile' && i.status !== 'verificato'
       );
       if (unverifiedMandatory.length > 0) {
@@ -1700,12 +1827,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
   // Delete Checklist Handler
   const handleDeleteChecklist = (chkId: string, chkName: string, e?: React.MouseEvent) => {
-    if (!canDeleteChecklists) return;
-    if (checklists.find(c => c.id === chkId)?.projectId) {
-      setError('Le fasi di un progetto non si eliminano: se il progetto non va avanti, chiudilo con esito negativo.');
-      setTimeout(() => setError(null), 5000);
-      return;
-    }
+    if (!canEditChecklistSettings) return;
     if (e) {
       e.stopPropagation();
       e.preventDefault();
@@ -1718,13 +1840,21 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   };
 
   const handleConfirmDeleteChecklist = () => {
-    if (!deleteChecklistModalState || !canDeleteChecklists) return;
+    if (!deleteChecklistModalState) return;
     const { chkId, chkName } = deleteChecklistModalState;
     const remaining = checklists.filter(c => c.id !== chkId);
 
-    // 1. Delete permanently from Firestore
-    deleteChecklistFromFirestore(chkId).catch(err => {
-      console.error('Error deleting checklist from Firestore', err);
+    // 1. Prima i file sul Drive del consulente (il server verifica la check-list, che subito dopo
+    //    non esisterà più), poi eliminazione definitiva da Firestore
+    const doomed = checklists.find(c => c.id === chkId);
+    const driveCleanup = trashChecklistDriveFiles(
+      chkId,
+      (doomed?.items || []).flatMap(it => [it.draftFile, it.uploadedFile, it.signedFile])
+    );
+    driveCleanup.finally(() => {
+      deleteChecklistFromFirestore(chkId).catch(err => {
+        console.error('Error deleting checklist from Firestore', err);
+      });
     });
 
     // 2. Remove from all possible local storage keys so it never resurrects
@@ -1764,7 +1894,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       setSelectedChecklistId(remaining[0]?.id || '');
     }
     setDeleteChecklistModalState(null);
-    setSuccessMessage(`Progetto "${chkName}" eliminato definitivamente.`);
+    setSuccessMessage(`Check-list "${chkName}" eliminata definitivamente.`);
     setTimeout(() => setSuccessMessage(null), 2500);
   };
 
@@ -1777,12 +1907,28 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     const foundEmails = new Set<string>();
 
     // 1. Search in users registry
-    (users || []).forEach(u => {
+    let allUsers = users;
+    if (!allUsers || allUsers.length === 0) {
+      try {
+        const savedUsers = localStorage.getItem('fa_suite_users_v1');
+        if (savedUsers) allUsers = JSON.parse(savedUsers);
+      } catch {
+        // fallback
+      }
+    }
+
+    (allUsers || []).forEach(u => {
       if (u.role === 'client' && u.email) {
         const userCompVat = (u.assignedCompanyVat || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
         const isSameCompany = userCompVat === cleanTargetVat;
+        
+        const isSameConsultant = 
+          currentUser.role === 'admin' ||
+          u.parentConsultantId === currentUser.id ||
+          u.createdByUserId === currentUser.id ||
+          (u.parentConsultantName && currentUser.name && u.parentConsultantName.toLowerCase() === currentUser.name.toLowerCase());
 
-        if (isSameCompany) {
+        if (isSameCompany && isSameConsultant) {
           const cleanEmail = u.email.trim().toLowerCase();
           if (cleanEmail.includes('@')) {
             foundEmails.add(cleanEmail);
@@ -1815,10 +1961,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const handleOpenCreateModalInternal = () => {
     const today = getTodayFormattedIt();
     const existingEmails = getExistingClientEmailsForCompany(cleanVat || detectedCompany?.vatNumber);
-    setSelectedBandoId('');
-    setModalInheritedAssignee(null);
+    setSelectedTemplateId('default');
     setEditingChecklistId(null);
-    setModalPhase(null);
     setModalProjectName('');
     setModalPhaseOption('Domanda');
     setModalCustomPhase('');
@@ -1845,12 +1989,58 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       return;
     }
 
+    // Check credits before proceeding with checklist creation
+    if (onCheckCreditAvailability) {
+      const hasCredits = onCheckCreditAvailability('nuova_checklist');
+      if (!hasCredits) return;
+    }
+
+    if (onPerformCreditOperation) {
+      const company = matchedPortfolioCompany || detectedCompany;
+      const vat = (cleanVat || detectedCompany?.vatNumber || '');
+      const compName = company?.companyName || detectedCompany?.companyName;
+      const allowed = onPerformCreditOperation('nuova_checklist', {
+        companyName: compName,
+        companyVat: vat,
+        notes: 'Creazione nuova check-list documentale (250 crediti)'
+      });
+      if (!allowed) {
+        return;
+      }
+      setPendingChecklistCreditDeduction({ vat, companyName: compName });
+    }
+
     handleOpenCreateModalInternal();
   };
 
   // Confirm Add Company to Portfolio and Open New Checklist
   const handleConfirmAddPortfolioAndOpenChecklist = () => {
     if (!canAddCompanies || !canCreateChecklists) return;
+
+    // Check credits before proceeding with checklist creation and portfolio addition
+    if (onCheckCreditAvailability) {
+      const hasCredits = onCheckCreditAvailability('nuova_checklist');
+      if (!hasCredits) {
+        setIsPortfolioAlertModalOpen(false);
+        return;
+      }
+    }
+
+    if (onPerformCreditOperation) {
+      const company = matchedPortfolioCompany || detectedCompany;
+      const vat = (cleanVat || detectedCompany?.vatNumber || '');
+      const compName = company?.companyName || detectedCompany?.companyName;
+      const allowed = onPerformCreditOperation('nuova_checklist', {
+        companyName: compName,
+        companyVat: vat,
+        notes: 'Creazione nuova check-list documentale (250 crediti)'
+      });
+      if (!allowed) {
+        setIsPortfolioAlertModalOpen(false);
+        return;
+      }
+      setPendingChecklistCreditDeduction({ vat, companyName: compName });
+    }
 
     setIsPortfolioAlertModalOpen(false);
     handleAddToPortfolio(() => {
@@ -1863,10 +2053,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     if (!canEditChecklistSettings) return;
     if (e) e.stopPropagation();
     const createdIt = formatDateIt(chk.createdAt);
-    setModalPhase(null);
     setEditingChecklistId(chk.id);
     setModalProjectName(chk.projectName || '');
-
+    
     // Determine phase from chk.projectPhase or fallback
     let phaseOption: 'Domanda' | 'Erogazione Intermedia' | 'Erogazione Finale' | 'Altro' = 'Domanda';
     let customPhase = '';
@@ -1888,91 +2077,94 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     const effPhase = phaseOption === 'Altro' ? customPhase : phaseOption;
     setModalChecklistName(chk.name || generateChecklistName(chk.projectName || '', createdIt, effPhase));
     setModalClientEmails((chk.clientEmails || []).join(', '));
-    setModalAssignedCollaboratorIds((chk.assignedCollaboratorIds || []).slice(0, 1));
+    setModalAssignedCollaboratorIds(chk.assignedCollaboratorIds || []);
     setModalStatus(chk.status);
     setModalCreatedAt(createdIt);
     setModalClosedAt(chk.closedAt ? formatDateIt(chk.closedAt) : '');
     setIsChecklistModalOpen(true);
   };
 
-  // Collega alla check-list i clienti invitati: chi è già registrato viene solo collegato, per gli
-  // altri il server crea l'account e invia il link per impostare la password.
-  const processClientEmails = async (
-    rawEmails: string,
-    checklistId: string,
-    checklistName: string
-  ): Promise<{ newUsers: AppUser[]; accessLinks: AccessLinkNotice[]; failedEmails: string[] }> => {
-    const emailList: string[] = Array.from(new Set<string>(
-      rawEmails
-        .split(/[\s,;]+/)
-        .map(e => e.trim().toLowerCase())
-        .filter(e => e.length > 3 && e.includes('@'))
-    ));
+  // Process and Create client accounts for invited emails
+  const processClientEmails = (rawEmails: string, checklistId: string): AppUser[] => {
+    const rawEmailList: string[] = rawEmails
+      .split(/[\s,;]+/)
+      .map(e => e.trim().toLowerCase())
+      .filter(e => e.length > 3 && e.includes('@'));
+    const emailList: string[] = Array.from(new Set<string>(rawEmailList));
 
+    const newlyCreatedList: AppUser[] = [];
     const companyName = detectedCompany?.companyName || matchedPortfolioCompany?.companyName || 'Impresa Cliente';
+    // Stessa normalizzazione P.IVA usata ovunque nel resto del modulo (trim/uppercase/niente spazi
+    // o trattini/niente prefisso IT): un confronto diretto senza normalizzare qui creava account
+    // cliente duplicati ogni volta che la P.IVA era salvata con formattazione diversa altrove.
     const normalizeVat = (v?: string) => (v || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
     const compVat = normalizeVat(cleanVat || detectedCompany?.vatNumber || '');
 
-    const newUsers: AppUser[] = [];
-    const accessLinks: AccessLinkNotice[] = [];
-    const failedEmails: string[] = [];
+    // Se la check-list viene creata da un COLLABORATORE, il cliente deve risultare agganciato al
+    // consulente titolare del team, non al collaboratore stesso: altrimenti un cliente invitato
+    // dal consulente e lo stesso cliente invitato in seguito da un suo collaboratore per la
+    // STESSA azienda risultavano due profili distinti invece di uno solo riutilizzato.
+    const actingConsultantId = resolveActingConsultantId(currentUser, users);
+    const actingConsultant = users.find(u => u.id === actingConsultantId);
+    const actingConsultantName = actingConsultant?.name || currentUser.name;
 
-    for (const email of emailList) {
-      const existingUser = users.find(u => (u.email || '').toLowerCase() === email);
+    emailList.forEach(email => {
+      // Check if a client account already exists for this email FOR THIS SPECIFIC COMPANY under THIS CONSULTANT.
+      // Senza una P.IVA su entrambi i lati non riutilizziamo per nome azienda: rischierebbe di
+      // accorpare due aziende realmente diverse sotto lo stesso "Impresa Cliente" generico.
+      const existingUser = compVat
+        ? users.find(u =>
+            (u.email || '').toLowerCase() === email &&
+            u.role === 'client' &&
+            resolveScopingConsultantId(u) === actingConsultantId &&
+            normalizeVat(u.assignedCompanyVat) === compVat
+          )
+        : undefined;
+
       if (existingUser) {
-        if (existingUser.role !== 'client') {
-          // Un indirizzo del personale non può essere invitato come cliente.
-          failedEmails.push(email);
-          continue;
+        // User already exists for this company -> attach checklistId if not attached
+        const currentChecklistIds = existingUser.assignedChecklistIds || [];
+        if (!currentChecklistIds.includes(checklistId)) {
+          const updatedUser: AppUser = {
+            ...existingUser,
+            assignedChecklistIds: [...currentChecklistIds, checklistId],
+            assignedCompanyVat: existingUser.assignedCompanyVat || compVat,
+            assignedCompanyName: existingUser.assignedCompanyName || companyName,
+          };
+          if (onUpdateUser) onUpdateUser(updatedUser);
         }
-        let clientUser = existingUser;
-        // Cliente già registrato per un'altra azienda: questa si aggiunge alle sue (sceglie
-        // all'accesso). Passa dal server, che verifica che chi invita abbia accesso all'azienda.
-        if (compVat && !clientCompanies(existingUser).some(c => c.vat === compVat)) {
-          try {
-            const result = await createManagedUser({
-              email,
-              name: existingUser.name || email.split('@')[0],
-              role: 'client',
-              assignedCompanyVat: compVat,
-              assignedCompanyName: companyName,
-              sendEmail: false,
-            });
-            clientUser = { ...existingUser, ...result.user };
-          } catch (linkErr) {
-            console.error('Collegamento del cliente all\'azienda non riuscito per', email, linkErr);
-            failedEmails.push(email);
-            continue;
-          }
-        }
-        const currentChecklistIds = clientUser.assignedChecklistIds || [];
-        if (!currentChecklistIds.includes(checklistId) && onUpdateUser) {
-          onUpdateUser({ ...clientUser, assignedChecklistIds: [...currentChecklistIds, checklistId] });
-        }
-        continue;
-      }
-
-      try {
-        const contact = (matchedPortfolioCompany?.contacts || []).find(c => (c.email || '').toLowerCase() === email);
-        const result = await createManagedUser({
-          email,
-          name: contact?.name || email.split('@')[0],
+      } else {
+        // Create brand new isolated Client persona user for this company & consultant.
+        // Same secure generator used by every other user-creation flow in the app (Admin panel,
+        // Collaboratori): guarantees upper+lower+digit+special, unlike a hand-rolled generator.
+        const tempPassword = generateSecurePassword(10);
+        const newUser: AppUser = {
+          id: 'usr_cli_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+          username: email,
+          name: email.split('@')[0].replace(/[^a-zA-Z0-9]/g, ' ').toUpperCase(),
+          email: email,
           role: 'client',
+          password: tempPassword,
+          initialPassword: tempPassword,
+          mustChangePassword: true,
+          parentConsultantId: actingConsultantId,
+          parentConsultantName: actingConsultantName,
+          createdByUserId: currentUser.id,
           assignedCompanyVat: compVat,
           assignedCompanyName: companyName,
           assignedChecklistIds: [checklistId],
-          inviteContext: `Progetto ${checklistName} - ${companyName}`,
-        });
-        if (onAddUser) onAddUser(result.user);
-        newUsers.push(result.user);
-        if (result.accessLink) accessLinks.push({ email, link: result.accessLink });
-      } catch (inviteErr) {
-        console.error('Invito cliente non riuscito per', email, inviteErr);
-        failedEmails.push(email);
-      }
-    }
+          status: 'attivo',
+          createdAt: new Date().toISOString(),
+        };
 
-    return { newUsers, accessLinks, failedEmails };
+        if (onAddUser) {
+          onAddUser(newUser);
+        }
+        newlyCreatedList.push(newUser);
+      }
+    });
+
+    return newlyCreatedList;
   };
 
   // Helper to commit saving modal data
@@ -1986,7 +2178,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   ) => {
     // Guardia sincrona: un doppio click (o un doppio submit del form) prima del re-render
     // altrimenti eseguirebbe questa funzione due volte sulla stessa lista `users` non ancora
-    // aggiornata, creando due account cliente duplicati.
+    // aggiornata, creando due account cliente duplicati e una doppia detrazione crediti.
     if (isSavingChecklistRef.current) return;
     isSavingChecklistRef.current = true;
     setIsSavingChecklist(true);
@@ -1996,48 +2188,47 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       // check-list venga salvata (vedi sotto — è la parte che corregge il bug di visibilità).
       const targetChecklistId = editingChecklistId || ('chk_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
 
-      // Gli inviti vanno risolti PRIMA di salvare la check-list: computeChecklistVisibleUserIds
-      // cerca ogni email di clientEmails nell'elenco utenti, quindi i nuovi clienti devono già
-      // esserci, altrimenti non comparirebbero in visibleToUserIds al primo salvataggio.
-      let invitedClients: AppUser[] = [];
-      let pendingAccessLinks: AccessLinkNotice[] = [];
-      let failedInvites: string[] = [];
+      // Process user invitations BEFORE persisting the checklist: computeChecklistVisibleUserIds
+      // (in accessControl.ts, used by saveChecklistToFirestore) resolves client access by looking
+      // up each clientEmails entry in the current users list. If we created the client user AFTER
+      // saving the checklist, that lookup would run against a users list that doesn't contain the
+      // brand-new client yet, silently omitting them from visibleToUserIds — the client would then
+      // log in with valid credentials and see an empty checklist list. Creating the user first and
+      // passing the augmented list into handleSaveChecklists (usersOverride) fixes this on the very
+      // first write instead of relying on a later edit to self-heal it.
+      let generatedClientUsers: AppUser[] = [];
       if (parsedEmails.length > 0 && targetChecklistId) {
-        const outcome = await processClientEmails(modalClientEmails, targetChecklistId, cleanName);
-        invitedClients = outcome.newUsers;
-        pendingAccessLinks = outcome.accessLinks;
-        failedInvites = outcome.failedEmails;
+        generatedClientUsers = processClientEmails(modalClientEmails, targetChecklistId);
       }
-      const usersForVisibility = invitedClients.length > 0 ? [...users, ...invitedClients] : users;
+      const usersForVisibility = generatedClientUsers.length > 0 ? [...users, ...generatedClientUsers] : users;
 
       if (editingChecklistId) {
         // Edit existing: Nome del progetto e Fase del progetto non possono essere modificati
         const updated = checklists.map(chk => {
           if (chk.id === editingChecklistId) {
-            return {
+            const next = {
               ...chk,
               name: chk.name || cleanName,
               projectName: chk.projectName || cleanProj,
               projectPhase: chk.projectPhase || effectivePhase,
-              // Le fasi dei progetti si aprono e chiudono solo con le azioni del progetto.
-              status: chk.projectId ? chk.status : statusToSave,
+              status: statusToSave,
               clientEmails: parsedEmails,
-              assignedCollaboratorIds: keepSelfAssigned(modalAssignedCollaboratorIds),
+              assignedCollaboratorIds: modalAssignedCollaboratorIds,
               createdAt: chk.createdAt || modalCreatedAt.trim() || getTodayFormattedIt(),
-              closedAt: chk.projectId ? chk.closedAt : cleanClosed,
+              closedAt: cleanClosed,
               updatedAt: new Date().toISOString(),
             };
+            // La chiusura/riapertura è l'esito più rilevante da tracciare; le altre modifiche alle
+            // impostazioni (email, collaboratori...) sono registrate in modo più generico.
+            const settingsLogAction = statusToSave !== chk.status
+              ? (statusToSave === 'chiusa' ? 'Check-list chiusa' : 'Check-list riaperta')
+              : 'Impostazioni check-list aggiornate';
+            return appendChecklistLogEntry(next, buildChecklistLogEntry(currentUser, settingsLogAction));
           }
           return chk;
         });
         handleSaveChecklists(updated, usersForVisibility);
-        const edited = updated.find(c => c.id === editingChecklistId);
-        if (edited?.projectId) syncProjectAccessFor(edited.projectId, updated);
-        const before = checklists.find(c => c.id === editingChecklistId);
-        if (edited && JSON.stringify(before?.assignedCollaboratorIds || []) !== JSON.stringify(edited.assignedCollaboratorIds || [])) {
-          syncStorageAccessLater([edited.id]);
-        }
-        setSuccessMessage('Progetto aggiornato con successo.');
+        setSuccessMessage('Check-list aggiornata con successo.');
       } else {
         // Create new with automatic inheritance of corporate documents (preloaded in 'Da Verificare' status)
         const companyForDocs = matchedPortfolioCompany || companies.find(c => {
@@ -2047,67 +2238,63 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         const existingMasterDocs = getCompanyCorporateDocuments(companyForDocs, checklists);
         let initializedItems: ChecklistDocumentItem[];
 
-        // Check-list di partenza: il modello del bando per questa fase, altrimenti quella di default.
-        const requestedBandoId = modalPhase
-          ? projects.find(p => p.id === modalPhase.projectId)?.bandoId
-          : selectedBandoId;
-        // Solo bandi ancora in elenco: di uno eliminato non si usa più il modello.
-        const bandoIdForPhase = requestedBandoId && bandi.some(b => b.id === requestedBandoId) ? requestedBandoId : undefined;
-        const bandoPhase = bandoPhaseFor(modalPhase ? modalPhase.type : 'domanda');
-        const bandoTemplate = bandoIdForPhase && bandoPhase ? await getBandoTemplate(bandoIdForPhase, bandoPhase).catch(() => null) : null;
-        if (bandoTemplate && bandoTemplate.items.length > 0) {
-          initializedItems = inheritMasterDocumentsFromCustomTemplate(bandoTemplate.items, existingMasterDocs);
+        if (selectedTemplateId !== 'default') {
+          const chosenTpl = customTemplates.find(t => t.id === selectedTemplateId);
+          if (chosenTpl && chosenTpl.items && chosenTpl.items.length > 0) {
+            initializedItems = inheritMasterDocumentsFromCustomTemplate(chosenTpl.items, existingMasterDocs);
+          } else {
+            initializedItems = inheritMasterDocumentsForTemplate(DEFAULT_CHECKLIST_TEMPLATE, existingMasterDocs);
+          }
         } else {
           initializedItems = inheritMasterDocumentsForTemplate(DEFAULT_CHECKLIST_TEMPLATE, existingMasterDocs);
         }
 
-        // Progetto: nuova fase di un progetto esistente, oppure nuovo progetto con la fase Domanda.
-        const now = new Date().toISOString();
-        const assignedIds = keepSelfAssigned(modalAssignedCollaboratorIds);
-        let projectId: string;
-        let phaseType: ProjectPhaseType;
-        if (modalPhase) {
-          projectId = modalPhase.projectId;
-          phaseType = modalPhase.type;
-          await runProjectAction(projectId, p => openPhaseAction(p, modalPhase.type, targetChecklistId, projectActor, now, modalCustomPhase));
-        } else {
-          projectId = 'prj_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6);
-          phaseType = 'domanda';
-          const project = createProject({
-            id: projectId,
-            title: cleanProj,
-            companyVat: cleanVat || detectedCompany?.vatNumber || '',
-            companyName: detectedCompany?.companyName || matchedPortfolioCompany?.companyName || '',
-            domandaPhaseId: targetChecklistId,
-          }, projectActor, now);
-          // Il progetto lo vedono i tecnici delle sue fasi e i consulenti dell'azienda.
-          const consultants = companyConsultantIds(matchedPortfolioCompany);
-          await createProjectInFirestore({
-            ...project,
-            ...(bandoIdForPhase ? { bandoId: bandoIdForPhase } : {}),
-            visibleToUserIds: Array.from(new Set([...assignedIds, ...consultants])),
+        // Se il consulente salva i documenti sul proprio Google Drive: la cartella della nuova
+        // check-list nasce adesso (anche vuota) e i documenti societari/anagrafici già disponibili
+        // per l'azienda vengono copiati al suo interno, così la check-list ha file propri.
+        const inheritedDriveFiles = initializedItems
+          .filter(it => it.isMasterCompanyDoc && it.uploadedFile && (
+            (it.uploadedFile.provider && it.uploadedFile.externalId && it.uploadedFile.externalChecklistId) ||
+            it.uploadedFile.storagePath
+          ))
+          .map(it => ({
+            itemId: it.id,
+            provider: it.uploadedFile!.provider,
+            externalId: it.uploadedFile!.externalId,
+            storagePath: it.uploadedFile!.storagePath,
+            sourceChecklistId: it.uploadedFile!.externalChecklistId,
+            name: it.uploadedFile!.name,
+          }));
+        const driveInit = await initChecklistDriveFolder({
+          checklistId: targetChecklistId,
+          checklistName: cleanName,
+          companyName: detectedCompany?.companyName || matchedPortfolioCompany?.companyName,
+          companyVat: cleanVat || detectedCompany?.vatNumber,
+          inherited: inheritedDriveFiles,
+        });
+        if (driveInit?.active && driveInit.provider) {
+          const newProvider = driveInit.provider;
+          initializedItems = initializedItems.map(it => {
+            const newFileId = driveInit.copies[it.id];
+            if (!newFileId || !it.uploadedFile) return it;
+            // Il file ora vive nella cartella Drive della nuova check-list: via i riferimenti Firebase.
+            const { storagePath: _sp, url: _url, ...rest } = it.uploadedFile;
+            return { ...it, uploadedFile: { ...rest, provider: newProvider, externalId: newFileId, externalChecklistId: targetChecklistId } };
           });
         }
 
-        const newChk: CompanyDocumentChecklist = {
+        const newChkBase: CompanyDocumentChecklist = {
           id: targetChecklistId,
           name: cleanName,
           projectName: cleanProj,
           projectPhase: effectivePhase,
-          projectId,
-          phaseType,
-          status: 'aperta',
+          status: statusToSave,
           createdAt: modalCreatedAt.trim() || getTodayFormattedIt(),
-          closedAt: null,
+          closedAt: cleanClosed,
           companyVat: cleanVat || detectedCompany?.vatNumber,
           companyName: detectedCompany?.companyName || matchedPortfolioCompany?.companyName,
           clientEmails: parsedEmails,
-          assignedCollaboratorIds: keepSelfAssigned(modalAssignedCollaboratorIds),
-          ...(modalPhase && modalInheritedAssignee && modalAssignedCollaboratorIds.length === 1 && modalAssignedCollaboratorIds[0] === modalInheritedAssignee.userId
-            ? { assigneeInheritedFromPhaseId: modalInheritedAssignee.phaseId }
-            : {}),
-          companyConsultantIds: companyConsultantIds(matchedPortfolioCompany),
-          ...(bandoIdForPhase ? { bandoId: bandoIdForPhase } : {}),
+          assignedCollaboratorIds: modalAssignedCollaboratorIds,
           items: initializedItems,
           createdByUserId: currentUser?.id,
           createdByEmail: currentUser?.email,
@@ -2115,15 +2302,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           consultantName: currentUser?.name,
           updatedAt: new Date().toISOString(),
         };
+        const newChk = appendChecklistLogEntry(newChkBase, buildChecklistLogEntry(currentUser, 'Check-list creata'));
 
         const updated = [...checklists, newChk];
         handleSaveChecklists(updated, usersForVisibility);
-        if (modalPhase) syncProjectAccessFor(projectId, updated);
         setSelectedChecklistId(newChk.id);
-        // Cartella della fase sul Google Drive della società (se collegato), già condivisa.
-        initChecklistStorageFolder(newChk.id);
         // Operazione completata con successo: azzeriamo il flag pendente
-        setSuccessMessage(`Nuovo progetto "${cleanName}" creato con successo.`);
+        setPendingChecklistCreditDeduction(null);
+        setSuccessMessage(`Nuova check-list "${cleanName}" creata con successo.`);
       }
 
       // Synchronize collaborator assignment with AppUsers and company
@@ -2167,21 +2353,35 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         }
       }
 
-      if (pendingAccessLinks.length > 0) {
-        setAccessLinkNotices(pendingAccessLinks);
-      }
-      if (failedInvites.length > 0) {
-        setError(`Invito non riuscito per: ${failedInvites.join(', ')}. Verifica gli indirizzi (non possono appartenere al personale) e riprova.`);
-        setTimeout(() => setError(null), 8000);
+      // Show the credentials modal for any newly created client accounts (users were already
+      // created above, before the checklist write — see comment near targetChecklistId).
+      if (generatedClientUsers.length > 0) {
+        setCreatedUsersForModal(generatedClientUsers);
+        setCredentialsModalContext({
+          checklistName: cleanName,
+          projectName: cleanProj,
+          companyName: detectedCompany?.companyName || matchedPortfolioCompany?.companyName || 'Impresa',
+        });
+        setIsCredentialsModalOpen(true);
       }
 
       setIsChecklistModalOpen(false);
       setTimeout(() => setSuccessMessage(null), 3500);
-    } catch (saveChkErr: any) {
+    } catch (saveChkErr) {
       console.error('Error saving checklist:', saveChkErr);
-      setError(saveChkErr?.message && !/firebase|permission/i.test(saveChkErr.message)
-        ? saveChkErr.message
-        : 'Si è verificato un errore durante la creazione del progetto.');
+      if (pendingChecklistCreditDeduction && !editingChecklistId && onRefundCreditOperation) {
+        onRefundCreditOperation(
+          'nuova_checklist',
+          'Ripristino crediti: errore durante la creazione della nuova check-list',
+          {
+            companyVat: pendingChecklistCreditDeduction.vat,
+            companyName: pendingChecklistCreditDeduction.companyName,
+            operation: 'nuova_checklist'
+          }
+        );
+        setPendingChecklistCreditDeduction(null);
+      }
+      setError('Si è verificato un errore durante la creazione della check-list. I crediti sono stati ripristinati.');
       setTimeout(() => setError(null), 5000);
     } finally {
       isSavingChecklistRef.current = false;
@@ -2196,29 +2396,29 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       e.preventDefault();
     }
     setAssigningChecklistForCollaborators(chk);
-    setSelectedCollabIdsForAssignment((chk.assignedCollaboratorIds || []).slice(0, 1));
+    setSelectedCollabIdsForAssignment(chk.assignedCollaboratorIds || []);
     setAssignCollabSearch('');
   };
 
   const handleSaveCollaboratorAssignment = () => {
     if (!assigningChecklistForCollaborators) return;
     const chkId = assigningChecklistForCollaborators.id;
-    const newAssignedCollabIds = keepSelfAssigned(selectedCollabIdsForAssignment);
+    const newAssignedCollabIds = selectedCollabIdsForAssignment;
 
     // 1. Update checklist in state & persistence
     const updatedChecklists = checklists.map(c => {
       if (c.id === chkId) {
-        return {
+        const next = {
           ...c,
           assignedCollaboratorIds: newAssignedCollabIds,
           updatedAt: new Date().toISOString(),
         };
+        return appendChecklistLogEntry(next, buildChecklistLogEntry(currentUser, 'Collaboratori assegnati aggiornati'));
       }
       return c;
     });
 
     handleSaveChecklists(updatedChecklists);
-    if (assigningChecklistForCollaborators.projectId) syncProjectAccessFor(assigningChecklistForCollaborators.projectId, updatedChecklists);
 
     // 2. Synchronize AppUsers assignedChecklistIds
     if (onUpdateUser) {
@@ -2260,91 +2460,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     }
 
     setAssigningChecklistForCollaborators(null);
-    syncStorageAccessLater([chkId]);
-    setSuccessMessage(`Assegnazione di "${assigningChecklistForCollaborators.name}" salvata.`);
+    setSuccessMessage(`Assegnazione collaboratori per "${assigningChecklistForCollaborators.name}" salvata con successo.`);
     setTimeout(() => setSuccessMessage(null), 3500);
-  };
-
-  // ------------------------------------------------------------------ Progetti (fasi ed eventi)
-  const projectActor = { id: currentUser.id, name: currentUser.name || currentUser.email, isAdmin: currentUser.role === 'admin' };
-  const normalizedVat = (v?: string) => (v || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '');
-  const companyProjects = projects.filter(p => normalizedVat(p.companyVat) === cleanVat);
-  const legacyChecklists = checklists.filter(c => !c.projectId);
-  const activeProject = activeChecklist?.projectId ? projects.find(p => p.id === activeChecklist.projectId) || null : null;
-
-  const editingChk = editingChecklistId ? checklists.find(c => c.id === editingChecklistId) : undefined;
-  const isLegacyEditing = Boolean(editingChk && !editingChk.projectId);
-  const modalEffectivePhase = editingChk
-    ? (editingChk.projectPhase || '')
-    : modalPhase ? phaseLabel(modalPhase.type, modalPhase.number, modalCustomPhase) : 'Domanda';
-
-  // Tecnici che vedono il progetto = assegnati ad almeno una fase (lo aggiornano admin e consulenti).
-  const syncProjectAccessFor = (projectId: string, list: CompanyDocumentChecklist[]) => {
-    if (!hasFullAccess(currentUser)) return;
-    syncProjectAccess(projectId, list.filter(c => c.projectId === projectId))
-      .catch(err => console.warn('Aggiornamento accessi del progetto non riuscito', err));
-  };
-
-  // Esegue un'azione sul progetto; restituisce l'errore da mostrare o null.
-  const runOnActiveProject = async (action: (p: ProjectRecord) => LifecycleResult): Promise<ProjectRecord | string> => {
-    if (!activeProject) return 'Progetto non trovato.';
-    try {
-      return await runProjectAction(activeProject.id, action);
-    } catch (err: any) {
-      console.error('Azione sul progetto non riuscita', err);
-      return err?.message && !/firebase|permission/i.test(err.message) ? err.message : "Operazione non riuscita: verifica di averne i permessi e riprova.";
-    }
-  };
-
-  // Le check-list delle fasi seguono il progetto: chiuse le fasi chiuse, di nuovo aperte (e
-  // modificabili, col contenuto invariato) quelle riaperte dal passo indietro dell'amministratore.
-  const markPhasesClosed = (project: ProjectRecord) => {
-    const closedIds = project.phases.filter(ph => ph.closedAt).map(ph => ph.id);
-    const openIds = project.phases.filter(ph => !ph.closedAt).map(ph => ph.id);
-    const today = getTodayFormattedIt();
-    const nowIso = new Date().toISOString();
-    const changed = checklists.filter(c =>
-      (closedIds.includes(c.id) && c.status !== 'chiusa') || (openIds.includes(c.id) && c.status === 'chiusa'));
-    if (changed.length === 0) return;
-    handleSaveChecklists(checklists.map(c => {
-      if (!changed.some(t => t.id === c.id)) return c;
-      return closedIds.includes(c.id)
-        ? { ...c, status: 'chiusa' as const, closedAt: today, updatedAt: nowIso }
-        : { ...c, status: 'aperta' as const, closedAt: null, updatedAt: nowIso };
-    }));
-  };
-
-  const handleProjectResult = (result: ProjectRecord | string, message: string): string | null => {
-    if (typeof result === 'string') return result;
-    markPhasesClosed(result);
-    setSuccessMessage(message);
-    setTimeout(() => setSuccessMessage(null), 3500);
-    return null;
-  };
-
-  const handleOpenPhaseModal = (type: ProjectPhaseType) => {
-    if (!activeProject) return;
-    const lastPhaseChk = [...checklists].reverse().find(c => c.projectId === activeProject.id);
-    const number = type === 'rendicontazione_intermedia'
-      ? activeProject.phases.filter(ph => ph.type === 'rendicontazione_intermedia').length + 1
-      : undefined;
-    const today = getTodayFormattedIt();
-    setSelectedBandoId('');
-    setEditingChecklistId(null);
-    setModalPhase({ projectId: activeProject.id, type, number });
-    setModalProjectName(activeProject.title);
-    setModalCustomPhase('');
-    setModalClientEmails((lastPhaseChk?.clientEmails || []).join(', '));
-    // Le fasi successive ereditano l'assegnatario della fase precedente (l'admin può cambiarlo qui).
-    const lastPhase = activeProject.phases[activeProject.phases.length - 1];
-    const prevChk = (lastPhase && checklists.find(c => c.id === lastPhase.id)) || lastPhaseChk;
-    const inheritedId = prevChk?.assignedCollaboratorIds?.[0];
-    setModalAssignedCollaboratorIds(inheritedId ? [inheritedId] : []);
-    setModalInheritedAssignee(prevChk && inheritedId ? { phaseId: prevChk.id, userId: inheritedId } : null);
-    setModalStatus('aperta');
-    setModalCreatedAt(today);
-    setModalClosedAt('');
-    setIsChecklistModalOpen(true);
   };
 
   // Save Modal (Create or Edit)
@@ -2352,14 +2469,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     e.preventDefault();
     const cleanProj = modalProjectName.trim() || 'Progetto Generale';
     const cleanCreated = modalCreatedAt.trim() || getTodayFormattedIt();
-    if (modalPhase?.type === 'altro' && !modalCustomPhase.trim()) {
-      setError('Dai un nome alla fase (es. Integrazioni).');
-      setTimeout(() => setError(null), 4000);
-      return;
-    }
-    const effectivePhase = isLegacyEditing
-      ? (modalPhaseOption === 'Altro' ? (modalCustomPhase.trim() || 'Altro') : modalPhaseOption)
-      : modalEffectivePhase;
+    const effectivePhase = modalPhaseOption === 'Altro' ? (modalCustomPhase.trim() || 'Altro') : modalPhaseOption;
     // Auto-generate checklist name as aammgg_nomeProgetto_Fase
     const cleanName = generateChecklistName(cleanProj, cleanCreated, effectivePhase);
     const cleanClosed = modalStatus === 'chiusa' ? (modalClosedAt.trim() || getTodayFormattedIt()) : null;
@@ -2370,19 +2480,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       .filter(em => em.length > 3 && em.includes('@'));
     const parsedEmails: string[] = Array.from(new Set<string>(rawParsedEmails));
 
-    // Un indirizzo del personale non può essere un cliente: non si salva tra i clienti invitati.
-    const staffEmails = parsedEmails
-      .map(em => users.find(u => (u.email || '').toLowerCase() === em && u.role !== 'client'))
-      .filter((u): u is AppUser => Boolean(u));
-    if (staffEmails.length > 0) {
-      const roleName = (r: AppUser['role']) => (r === 'collaboratore' ? 'tecnico' : r === 'consulente' ? 'consulente' : 'amministratore');
-      setError(`Non puoi invitare come cliente ${staffEmails.map(u => `${u.email} (${u.name || 'utente'}, ${roleName(u.role)})`).join(', ')}: è un account del personale. Toglilo dall'elenco dei clienti.`);
-      setTimeout(() => setError(null), 7000);
-      return;
-    }
-
     // If attempting to close an existing checklist via modal, verify mandatory items
-    if (isLegacyEditing && modalStatus === 'chiusa') {
+    if (editingChecklistId && modalStatus === 'chiusa') {
       const existingChk = checklists.find(c => c.id === editingChecklistId);
       if (existingChk && existingChk.status === 'aperta') {
         const unverifiedMandatory = existingChk.items.filter(
@@ -2442,12 +2541,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       return i;
     });
 
-    handleUpdateActiveItems(updated);
+    handleUpdateActiveItems(updated, {
+      action: nextVerifiedFlag ? 'Documento verificato' : 'Verifica rimossa',
+      itemTitle: item.title,
+    });
   };
 
   // Open Upload Modal with explicit target (draft, uploaded, signed)
   const handleOpenUploadModal = (item: ChecklistDocumentItem, target: FileUploadTarget = 'uploaded') => {
-    if (isChecklistFrozen) return;
     setUploadModalDoc(item);
     setUploadModalTarget(target);
   };
@@ -2508,7 +2609,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       return i;
     });
 
-    handleUpdateActiveItems(updated);
+    const uploadItemTitle = items.find(i => i.id === docId)?.title;
+    const uploadLogAction = fileTarget === 'draft'
+      ? 'Bozza/format caricata'
+      : fileTarget === 'signed'
+      ? 'File firmato (.p7m) caricato'
+      : 'Documento caricato';
+    handleUpdateActiveItems(updated, { action: uploadLogAction, itemTitle: uploadItemTitle });
 
     let msg = `Documento "${file.name}" caricato con successo.`;
     if (fileTarget === 'draft') msg = 'Bozza / Modello format allegato con successo per il cliente.';
@@ -2520,25 +2627,36 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   // Toggle "Obbligatorio" flag (Consultant only)
   const handleToggleRequired = (docId: string) => {
     if (!canManageChecklistDocuments) return;
+    let nextRequired = false;
+    let toggledTitle: string | undefined;
     const updated = items.map(i => {
       if (i.id === docId) {
+        nextRequired = !i.required;
+        toggledTitle = i.title;
         return {
           ...i,
-          required: !i.required,
+          required: nextRequired,
           updatedAt: new Date().toISOString(),
         };
       }
       return i;
     });
-    handleUpdateActiveItems(updated);
+    handleUpdateActiveItems(updated, {
+      action: nextRequired ? 'Impostato come obbligatorio' : 'Rimosso obbligo',
+      itemTitle: toggledTitle,
+    });
   };
 
   // Toggle "Requires Signature" flag
   const handleToggleSignatureRequired = (docId: string) => {
     if (!canManageChecklistDocuments) return;
+    let nextReqFlag = false;
+    let toggledTitle: string | undefined;
     const updated = items.map(i => {
       if (i.id === docId) {
         const nextReq = !i.requiresSignature;
+        nextReqFlag = nextReq;
+        toggledTitle = i.title;
         let nextStatus = i.status;
         if (nextReq && i.isVerifiedByConsultant && (!i.signedFile && (!i.uploadedFile || !i.uploadedFile.isP7m))) {
           nextStatus = 'da_firmare' as const;
@@ -2554,7 +2672,10 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       }
       return i;
     });
-    handleUpdateActiveItems(updated);
+    handleUpdateActiveItems(updated, {
+      action: nextReqFlag ? 'Richiesta firma digitale attivata' : 'Richiesta firma digitale disattivata',
+      itemTitle: toggledTitle,
+    });
   };
 
   // Delete a specific uploaded/signed file (or draft) - Initiates in-app confirmation modal
@@ -2563,7 +2684,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     fileType: 'uploaded' | 'signed' | 'draft',
     e?: React.MouseEvent
   ) => {
-    if (isChecklistFrozen) return;
     if (e) {
       e.stopPropagation();
       e.preventDefault();
@@ -2571,16 +2691,16 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     const isSigned = fileType === 'signed';
     const isUploaded = fileType === 'uploaded';
     const isDraft = fileType === 'draft';
-    const fileName = isDraft
-      ? item.draftFile?.name
-      : isSigned
-      ? item.signedFile?.name
+    const fileName = isDraft 
+      ? item.draftFile?.name 
+      : isSigned 
+      ? item.signedFile?.name 
       : item.uploadedFile?.name;
 
-    const fileLabel = isDraft
-      ? 'la bozza/format'
-      : isSigned
-      ? 'il file firmato (.p7m)'
+    const fileLabel = isDraft 
+      ? 'la bozza/format' 
+      : isSigned 
+      ? 'il file firmato (.p7m)' 
       : 'il file caricato';
 
     // Calculate the restored state
@@ -2630,6 +2750,15 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     const isDraft = fileType === 'draft';
     const isSigned = fileType === 'signed';
 
+    // I file salvati sul Drive del consulente vanno tolti anche da lì (cestino).
+    if (activeChecklist) {
+      const target = items.find(i => i.id === item.id);
+      trashChecklistDriveFiles(
+        activeChecklist.id,
+        isDraft ? [target?.draftFile] : isSigned ? [target?.signedFile] : [target?.uploadedFile, target?.signedFile]
+      );
+    }
+
     const updated = items.map(i => {
       if (i.id === item.id) {
         if (isDraft) {
@@ -2660,7 +2789,10 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       return i;
     });
 
-    handleUpdateActiveItems(updated);
+    handleUpdateActiveItems(updated, {
+      action: isDraft ? 'Bozza/format rimossa' : isSigned ? 'File firmato (.p7m) eliminato' : 'File caricato eliminato',
+      itemTitle: item.title,
+    });
     setDeleteModalState(null);
     setSuccessMessage(`${isDraft ? 'Bozza format rimossa' : isSigned ? 'File firmato (.p7m) eliminato' : 'File caricato eliminato'}. Stato ripristinato a "${stateDisplay}".`);
     setTimeout(() => setSuccessMessage(null), 3500);
@@ -2684,10 +2816,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const handleConfirmDeleteItem = () => {
     if (!deleteItemModalState) return;
     const { docId, docTitle } = deleteItemModalState;
+    if (activeChecklist) {
+      const removed = items.find(i => i.id === docId);
+      trashChecklistDriveFiles(activeChecklist.id, [removed?.draftFile, removed?.uploadedFile, removed?.signedFile]);
+    }
     const updated = items.filter(i => i.id !== docId);
-    handleUpdateActiveItems(updated);
+    handleUpdateActiveItems(updated, { action: 'Documento rimosso dalla check-list', itemTitle: docTitle });
     setDeleteItemModalState(null);
-    setSuccessMessage(`Documento "${docTitle}" rimosso dal progetto.`);
+    setSuccessMessage(`Documento "${docTitle}" rimosso dalla check-list.`);
     setTimeout(() => setSuccessMessage(null), 2500);
   };
 
@@ -2712,30 +2848,23 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     setNewDocExpiryDate('');
     setNewDocDraftFileName('');
     setNewDocDraftFile(null);
-    setNewDocDraftFileDataUrl(undefined);
     setNewDocDraftFileSize(undefined);
     setNewDocDraftFileType(undefined);
     setIsDraftDragOver(false);
+    setNewDocError(null);
     if (draftFileInputRef.current) {
       draftFileInputRef.current.value = '';
     }
     setIsAddDocModalOpen(true);
   };
 
-  // Handle Draft file selection from input
+  // Handle Draft file selection from input. Il file viene caricato su Storage solo al submit (in
+  // handleSaveNewDocument): qui si tiene solo il riferimento al File scelto.
   const handleDraftFileSelected = (file: File) => {
     setNewDocDraftFile(file);
     setNewDocDraftFileName(file.name);
     setNewDocDraftFileSize(file.size);
     setNewDocDraftFileType(file.type || 'application/octet-stream');
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setNewDocDraftFileDataUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleDraftDragOver = (e: React.DragEvent<HTMLDivElement>) => {
@@ -2762,7 +2891,6 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   const handleRemoveDraftFile = () => {
     setNewDocDraftFile(null);
     setNewDocDraftFileName('');
-    setNewDocDraftFileDataUrl(undefined);
     setNewDocDraftFileSize(undefined);
     setNewDocDraftFileType(undefined);
     if (draftFileInputRef.current) {
@@ -2771,23 +2899,40 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
   };
 
   // Save new custom document
-  const handleSaveNewDocument = (e: React.FormEvent) => {
+  const handleSaveNewDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDocTitle.trim()) return;
+    if (!newDocTitle.trim() || isSavingNewDocument) return;
+    if (!activeChecklist) return;
 
     const newId = `doc_${addDocCategory.toLowerCase()}_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
 
     let attachedDraft: DocumentAttachedFile | undefined = undefined;
     if (addDocCategory === 'PROGETTO' && (newDocDraftFileName.trim() || newDocDraftFile)) {
       const finalDraftName = newDocDraftFileName.trim() || newDocDraftFile?.name || 'Bozza_Format.docx';
-      attachedDraft = {
-        name: finalDraftName,
-        size: newDocDraftFileSize || (newDocDraftFile ? newDocDraftFile.size : 1024 * 120),
-        type: newDocDraftFileType || (finalDraftName.endsWith('.docx') ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf'),
-        uploadedAt: new Date().toISOString(),
-        uploadedBy: 'Consulente',
-        dataUrl: newDocDraftFileDataUrl || undefined,
-      };
+      if (newDocDraftFile) {
+        // Un file scelto per davvero va salvato su Storage (mai un blob: locale, perso dopo un
+        // ricaricamento). Senza un file scelto, resta un'etichetta senza contenuto: comportamento
+        // preesistente, invariato, per segnalare "la bozza esiste ma non è ancora allegata".
+        setIsSavingNewDocument(true);
+        setNewDocError(null);
+        try {
+          const stored = await uploadChecklistFile(activeChecklist.id, newId, newDocDraftFile, 'Consulente');
+          attachedDraft = { ...stored, name: finalDraftName };
+        } catch (err: any) {
+          setNewDocError(`Caricamento della bozza non riuscito: ${err?.message || 'riprova.'}${err?.code ? ` (${err.code})` : ''}`);
+          setIsSavingNewDocument(false);
+          return;
+        }
+        setIsSavingNewDocument(false);
+      } else {
+        attachedDraft = {
+          name: finalDraftName,
+          size: newDocDraftFileSize || 1024 * 120,
+          type: newDocDraftFileType || (finalDraftName.endsWith('.docx') ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf'),
+          uploadedAt: new Date().toISOString(),
+          uploadedBy: 'Consulente',
+        };
+      }
     }
 
     const newItem: ChecklistDocumentItem = {
@@ -2808,9 +2953,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     };
 
     const updated = [...items, newItem];
-    handleUpdateActiveItems(updated);
+    handleUpdateActiveItems(updated, { action: 'Nuovo documento aggiunto', itemTitle: newItem.title });
     setIsAddDocModalOpen(false);
-    setSuccessMessage(`Nuovo documento "${newItem.title}" aggiunto al progetto.`);
+    setSuccessMessage(`Nuovo documento "${newItem.title}" aggiunto alla check-list.`);
     setTimeout(() => setSuccessMessage(null), 3000);
   };
 
@@ -2864,15 +3009,24 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     };
   }, [items]);
 
-  // Apre il file: dal Google Drive (tramite il server), da Storage (url) o incorporato (dataUrl).
-  // Senza contenuto non si scarica nulla: mai un file sostitutivo.
+  // Apre il file: da Storage (url) o incorporato (dataUrl). Senza contenuto non si scarica nulla:
+  // mai un file sostitutivo.
   const handleDownloadFile = (file: DocumentAttachedFile, title: string) => {
     if (isLostFile(file)) {
-      alert(`Il file "${file.name}" di "${title}" non è mai stato salvato (caricato prima che AgevolyDoc salvasse i file su Storage): va caricato di nuovo.`);
+      alert(`Il file "${file.name}" di "${title}" non è mai stato salvato (caricato prima che Agevoly salvasse i file su Storage): va caricato di nuovo.`);
       return;
     }
-    openAttachedFile(file, { checklistId: activeChecklist?.id })
-      .catch(err => alert(err?.message || `Il file di "${title}" non è disponibile.`));
+    if (file.externalId) {
+      if (!activeChecklist) return;
+      openExternalChecklistFile(file, activeChecklist.id).catch(err => alert(err?.message || 'Impossibile aprire il file.'));
+    } else if (file.url) {
+      window.open(file.url, '_blank', 'noopener,noreferrer');
+    } else if (file.dataUrl) {
+      const a = document.createElement('a');
+      a.href = file.dataUrl;
+      a.download = file.name;
+      a.click();
+    }
   };
 
   // If user is client, or consultant toggled preview mode, render dedicated client view
@@ -2880,9 +3034,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
     return (
       <ClientChecklistView
         currentUser={currentUser}
-        checklists={clientCompanyVat
-          ? checklists.filter(c => (c.companyVat || '').trim().toUpperCase().replace(/[\s-]/g, '').replace(/^IT/i, '') === clientCompanyVat)
-          : checklists}
+        checklists={checklists}
         onUpdateChecklist={(updated) => {
           const updatedList = checklists.map(c => c.id === updated.id ? updated : c);
           handleSaveChecklists(updatedList);
@@ -2894,6 +3046,10 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           const result = await applyClientChecklistItemOperation(operation);
           if (!result.success) recomputeClientChecklists();
           return result;
+        } : undefined}
+        onRetryLoad={isClientUser ? async () => {
+          await syncClientChecklistAccess();
+          setClientReloadNonce(n => n + 1);
         } : undefined}
         onOpenChangePassword={onOpenChangePassword}
         onExitPreviewMode={() => setIsClientPreviewMode(false)}
@@ -2914,7 +3070,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 <ClipboardCheck className="w-5 h-5" />
               </span>
               <h3 className="text-base font-serif font-bold text-[#12202F]">
-                Progetti
+                Check-list documentale
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-1">
@@ -2929,14 +3085,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
               id="btn-consultant-checklists-overview"
               onClick={() => setIsOverviewDropdownOpen(prev => !prev)}
               className={`inline-flex items-center gap-2 px-3.5 py-2 border rounded-xl text-xs font-bold transition shadow-xs cursor-pointer ${
-                isOverviewDropdownOpen
-                  ? 'bg-[#3C6E47] text-white border-[#3C6E47] ring-2 ring-[#3C6E47]/20'
+                isOverviewDropdownOpen 
+                  ? 'bg-[#3C6E47] text-white border-[#3C6E47] ring-2 ring-[#3C6E47]/20' 
                   : 'bg-[#ECF4EE] hover:bg-[#DCEADA] text-[#3C6E47] border-[#88B792]'
               }`}
-              title="Visualizza e seleziona i progetti del consulente/tecnico"
+              title="Visualizza e seleziona le check-list del consulente/collaboratore"
             >
               <FolderKanban className={`w-4 h-4 ${isOverviewDropdownOpen ? 'text-white' : 'text-[#3C6E47]'}`} />
-              <span>Elenco progetti</span>
+              <span>Elenco Check-list</span>
               <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded-full ${
                 isOverviewDropdownOpen ? 'bg-[#2F5637] text-white' : 'bg-[#DCEADA] text-[#3C6E47]'
               }`}>
@@ -2955,7 +3111,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   <div className="flex items-center gap-2">
                     <FolderKanban className="w-4 h-4 text-[#B8862E]" />
                     <div>
-                      <h4 className="text-xs font-serif font-bold text-white">Elenco progetti</h4>
+                      <h4 className="text-xs font-serif font-bold text-white">Elenco Check-list</h4>
                       <p className="text-[10px] text-slate-300 font-mono">
                         {consultantChecklistsOverview.filter(c => c.status === 'aperta').length} aperte • {consultantChecklistsOverview.filter(c => c.status === 'chiusa').length} chiuse (totale {consultantChecklistsOverview.length})
                       </p>
@@ -2980,7 +3136,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                         type="text"
                         value={overviewSearchQuery}
                         onChange={(e) => setOverviewSearchQuery(e.target.value)}
-                        placeholder="Cerca cliente, progetto o P.IVA..."
+                        placeholder="Cerca cliente, check-list o P.IVA..."
                         className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#D6DCD4] rounded-lg outline-hidden focus:ring-2 focus:ring-[#1F3A5F]/20 focus:border-[#1F3A5F]"
                         autoFocus
                       />
@@ -3004,8 +3160,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       {consultantChecklistsOverview.length === 0 ? (
                         <>
                           <FolderKanban className="w-8 h-8 text-slate-300 mx-auto mb-2 opacity-50" />
-                          <p className="font-semibold text-slate-600">Nessun progetto registrato</p>
-                          <p className="text-[11px] text-slate-400 mt-1">Crea un nuovo progetto inserendo la P.IVA/CF del cliente.</p>
+                          <p className="font-semibold text-slate-600">Nessuna check-list registrata</p>
+                          <p className="text-[11px] text-slate-400 mt-1">Crea una nuova check-list inserendo la P.IVA/CF del cliente.</p>
                         </>
                       ) : (
                         <>
@@ -3047,12 +3203,12 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                               {isOpen ? (
                                 <>
                                   <Unlock className="w-2.5 h-2.5 text-[#3C6E47]" />
-                                  <span>Aperto</span>
+                                  <span>Aperta</span>
                                 </>
                               ) : (
                                 <>
                                   <Lock className="w-2.5 h-2.5 text-slate-600" />
-                                  <span>Chiuso</span>
+                                  <span>Chiusa</span>
                                 </>
                               )}
                             </span>
@@ -3197,13 +3353,24 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           </div>
         )}
 
+        {Object.keys(saveErrors).length > 0 && (
+          <div className="mt-3 p-3 bg-rose-50 border border-rose-300 rounded-lg text-xs text-rose-900 flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>
+              <strong>Salvataggio sul cloud non riuscito</strong> per: {Object.values(saveErrors).join(', ')}.
+              Finché non va a buon fine il cliente non potrà vedere il fascicolo né i suoi aggiornamenti: controlla la
+              connessione e salva di nuovo (ad esempio da «Impostazioni» del fascicolo).
+            </span>
+          </div>
+        )}
+
         {/* Box Impresa Trovata con Elenco Check-list Documentali */}
         {detectedCompany && (
           <div className="mt-4 p-4 bg-slate-50/80 border border-slate-200 rounded-xl space-y-4">
             {/* Anagrafica Impresa e Pulsante Aggiungi a Portfolio */}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-slate-200/80">
               <div className="flex items-start gap-3">
-                <div className="p-2 bg-[#F3E6C8] text-[#1F3A5F] rounded-lg mt-0.5 shrink-0">
+                <div className="p-2 bg-amber-100 text-amber-700 rounded-lg mt-0.5 shrink-0">
                   <Building2 className="w-4 h-4" />
                 </div>
                 <div>
@@ -3258,16 +3425,15 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <Layers className="w-4 h-4 text-[#1F3A5F]" />
+                  <Layers className="w-4 h-4 text-amber-700" />
                   <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                    Elenco progetti
+                    Elenco Check-list Documentali
                   </span>
                   <span className="text-[11px] font-semibold px-2 py-0.2 rounded-full bg-slate-200 text-slate-700">
-                    {companyProjects.length + legacyChecklists.length} {companyProjects.length + legacyChecklists.length === 1 ? 'progetto' : 'progetti'}
+                    {checklists.length} {checklists.length === 1 ? 'fascicolo' : 'fascicoli'}
                   </span>
                 </div>
 
-                {canCreateChecklists && (
                 <button
                   type="button"
                   id="btn-new-document-checklist"
@@ -3279,36 +3445,23 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   className={`inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-colors shadow-2xs ${
                     !canCreateChecklists
                       ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
-                      : 'bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white cursor-pointer'
+                      : 'bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white cursor-pointer'
                   }`}
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>Nuovo progetto</span>
+                  <span>Nuova Check-list (250 crediti)</span>
                 </button>
-                )}
               </div>
 
-              {/* Progetti (con fasi, stati e importi) */}
-              {companyProjects.length > 0 && (
-                <CompanyProjectsTable
-                  projects={companyProjects}
-                  checklists={checklists}
-                  users={users}
-                  selectedPhaseId={selectedChecklistId}
-                  onSelectPhase={setSelectedChecklistId}
-                />
-              )}
-
-              {/* Check-list create prima dei progetti (da migrare): elenco precedente */}
-              {(legacyChecklists.length > 0 || companyProjects.length === 0) && (
+              {/* Tabella / Lista delle Check-list con Nome, Stato, Progetto, Data Creazione, Data Chiusura, Clienti */}
               <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-2xs">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
                     <tr className="bg-slate-100/80 text-slate-600 font-semibold border-b border-slate-200">
-                      <th className="py-2.5 px-3">Nome progetto</th>
+                      <th className="py-2.5 px-3">Nome Check-list</th>
                       <th className="py-2.5 px-3">Nome del Progetto</th>
                       <th className="py-2.5 px-3">E-mail abilitate</th>
-                      <th className="py-2.5 px-3">Assegnato a</th>
+                      <th className="py-2.5 px-3">Collaboratori</th>
                       <th className="py-2.5 px-3 text-center">Stato</th>
                       <th className="py-2.5 px-3">Data Creazione</th>
                       <th className="py-2.5 px-3">Data Chiusura</th>
@@ -3317,21 +3470,21 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {legacyChecklists.length === 0 ? (
+                    {checklists.length === 0 ? (
                       <tr>
                         <td colSpan={9} className="py-8 text-center text-slate-400">
                           <div className="flex flex-col items-center justify-center gap-2">
                             <Layers className="w-8 h-8 text-slate-300 stroke-[1.5]" />
-                            <p className="text-xs font-semibold text-slate-600">Nessun progetto presente per questa azienda</p>
-                            {canCreateChecklists && <p className="text-[11px] text-slate-400">Clicca sul pulsante &quot;+ Nuovo progetto&quot; per creare il primo progetto</p>}
+                            <p className="text-xs font-semibold text-slate-600">Nessuna check-list documentale presente per questa azienda</p>
+                            <p className="text-[11px] text-slate-400">Clicca sul pulsante &quot;+ Nuova Check-list (250 crediti)&quot; per creare il primo fascicolo</p>
                           </div>
                         </td>
                       </tr>
                     ) : (
-                      legacyChecklists.map((chk) => {
+                      checklists.map((chk) => {
                       const isSelected = chk.id === selectedChecklistId;
-                      const chkVerified = (chk.items || []).filter(i => i.status === 'verificato').length;
-                      const chkApplicable = (chk.items || []).filter(i => i.status !== 'non_applicabile').length;
+                      const chkVerified = chk.items.filter(i => i.status === 'verificato').length;
+                      const chkApplicable = chk.items.filter(i => i.status !== 'non_applicabile').length;
                       const chkPct = chkApplicable > 0 ? Math.round((chkVerified / chkApplicable) * 100) : 100;
                       const clientCount = (chk.clientEmails || []).length;
 
@@ -3341,7 +3494,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           onClick={() => setSelectedChecklistId(chk.id)}
                           className={`cursor-pointer transition-colors ${
                             isSelected
-                              ? 'bg-[#F8F3EA]/70 hover:bg-[#F8F3EA]'
+                              ? 'bg-amber-50/70 hover:bg-amber-50'
                               : 'hover:bg-slate-50'
                           }`}
                         >
@@ -3349,7 +3502,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           <td className="py-2.5 px-3">
                             <div className="flex items-center gap-2">
                               {isSelected ? (
-                                <FolderOpen className="w-4 h-4 text-[#B8862E] shrink-0" />
+                                <FolderOpen className="w-4 h-4 text-amber-600 shrink-0" />
                               ) : (
                                 <FolderCheck className="w-4 h-4 text-slate-400 shrink-0" />
                               )}
@@ -3357,8 +3510,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                 <div className="font-bold text-slate-900 flex items-center gap-1.5">
                                   <span className="truncate">{chk.name}</span>
                                   {isSelected && (
-                                    <span className="text-[10px] font-bold text-[#1F3A5F] bg-[#F3E6C8] px-1.5 py-0.2 rounded shrink-0">
-                                      Selezionato
+                                    <span className="text-[10px] font-bold text-amber-700 bg-amber-100 px-1.5 py-0.2 rounded shrink-0">
+                                      Selezionata
                                     </span>
                                   )}
                                 </div>
@@ -3380,30 +3533,22 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                               <div className="flex items-center gap-1 text-[11px] text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200 w-fit">
                                 <Mail className="w-3 h-3 text-blue-600" />
                                 <span>{clientCount} {clientCount === 1 ? 'indirizzo' : 'indirizzi'}</span>
-                                {(() => {
-                                  const accessed = (chk.clientEmails || []).filter(e => hasClientAccessed(findClientByEmail(users, e))).length;
-                                  return accessed > 0 ? (
-                                    <span className="inline-flex items-center gap-0.5 text-[#2F5637] font-semibold" title={`${accessed} su ${clientCount} hanno effettuato l'accesso`}>
-                                      <CheckCircle2 className="w-3 h-3" /> {accessed}
-                                    </span>
-                                  ) : null;
-                                })()}
                               </div>
                             ) : (
                               <span className="text-slate-400 text-[11px] italic">Nessun invito</span>
                             )}
                           </td>
 
-                          {/* Utente assegnato */}
+                          {/* Collaboratori Assegnati */}
                           <td className="py-2.5 px-3" onClick={(e) => e.stopPropagation()}>
                             {(() => {
                               const assignedIds = chk.assignedCollaboratorIds || [];
                               const assignedCollabs = users.filter(u => assignedIds.includes(u.id));
                               const isCollabUser = currentUser.role === 'collaboratore';
-                              const isAssignedToMe = assignedIds.includes(currentUser.id) || (isCollabUser && (currentUser.assignedChecklistIds || []).includes(chk.id));
-                              const canManage = currentUser.role === 'admin';
+                              const isAssignedToMe = isCollabUser && (assignedIds.includes(currentUser.id) || (currentUser.assignedChecklistIds || []).includes(chk.id));
+                              const canManage = currentUser.role === 'consulente' || currentUser.role === 'admin';
 
-                              if (isAssignedToMe) {
+                              if (isCollabUser && isAssignedToMe) {
                                 return (
                                   <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                                     <UserCheck className="w-3 h-3 text-emerald-600" />
@@ -3435,7 +3580,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                         type="button"
                                         onClick={(e) => handleOpenAssignModal(chk, e)}
                                         className="p-1 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded transition cursor-pointer"
-                                        title="Cambia l'utente assegnato"
+                                        title="Gestisci collaboratori assegnati"
                                       >
                                         <Users className="w-3 h-3" />
                                       </button>
@@ -3450,7 +3595,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                     type="button"
                                     onClick={(e) => handleOpenAssignModal(chk, e)}
                                     className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-indigo-600 bg-slate-50 hover:bg-indigo-50 border border-dashed border-slate-300 hover:border-indigo-300 px-2 py-0.5 rounded transition cursor-pointer"
-                                    title="Assegna il fascicolo a un utente"
+                                    title="Assegna fascicolo a uno o più collaboratori"
                                   >
                                     <Users className="w-3 h-3" />
                                     <span>Assegna</span>
@@ -3458,7 +3603,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                 );
                               }
 
-                              return <span className="text-amber-700 text-[11px] font-semibold">Da assegnare</span>;
+                              return <span className="text-slate-400 text-[11px] italic">—</span>;
                             })()}
                           </td>
 
@@ -3472,17 +3617,17 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                   ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200 border border-emerald-300'
                                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300'
                               }`}
-                              title={chk.status === 'aperta' ? 'Clicca per segnare come chiuso' : 'Clicca per Riaprire'}
+                              title={chk.status === 'aperta' ? 'Clicca per segnare come Chiusa' : 'Clicca per Riaprire'}
                             >
                               {chk.status === 'aperta' ? (
                                 <>
                                   <Unlock className="w-3 h-3 text-emerald-600" />
-                                  <span>Aperto</span>
+                                  <span>Aperta</span>
                                 </>
                               ) : (
                                 <>
                                   <Lock className="w-3 h-3 text-slate-500" />
-                                  <span>Chiuso</span>
+                                  <span>Chiusa</span>
                                 </>
                               )}
                             </button>
@@ -3550,20 +3695,26 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                     ? 'text-slate-300 cursor-not-allowed opacity-50'
                                     : 'text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer'
                                 }`}
-                                title={!canEditChecklistSettings ? undefined : "Modifica progetto & Gestione Email Clienti"}
+                                title={!canEditChecklistSettings ? undefined : "Modifica check-list & Gestione Email Clienti"}
                               >
                                 <Edit3 className="w-3.5 h-3.5" />
                               </button>
-                              {canDeleteChecklists && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => handleDeleteChecklist(chk.id, chk.name, e)}
-                                  className="p-1 rounded transition text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"
-                                  title="Elimina progetto"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
-                              )}
+                              <button
+                                type="button"
+                                disabled={!canEditChecklistSettings}
+                                onClick={(e) => {
+                                  if (!canEditChecklistSettings) return;
+                                  handleDeleteChecklist(chk.id, chk.name, e);
+                                }}
+                                className={`p-1 rounded transition ${
+                                  !canEditChecklistSettings
+                                    ? 'text-slate-300 cursor-not-allowed opacity-50'
+                                    : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer'
+                                }`}
+                                title={!canEditChecklistSettings ? undefined : "Elimina check-list"}
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </td>
                         </tr>
@@ -3572,102 +3723,26 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   </tbody>
                 </table>
               </div>
-              )}
             </div>
           </div>
         )}
       </div>
 
-      {/* Progetto della fase selezionata: stato, importi, fasi, azioni */}
-      {activeProject && activeChecklist && (
-        <ProjectPanel
-          project={activeProject}
-          phaseChecklists={checklists.filter(c => c.projectId === activeProject.id)}
-          selectedPhaseId={activeChecklist.id}
-          onSelectPhase={setSelectedChecklistId}
-          currentUser={currentUser}
-          users={users}
-          onClosePhase={async (phaseId, amounts) => {
-            const result = await runOnActiveProject(p => closePhaseAction(p, phaseId, amounts, projectActor, new Date().toISOString()));
-            if (typeof result !== 'string') proposeBandoChanges(result, phaseId);
-            return handleProjectResult(result, 'Fase chiusa.');
-          }}
-          onApprove={async amounts => handleProjectResult(
-            await runOnActiveProject(p => approveAction(p, amounts, projectActor, new Date().toISOString())),
-            'Domanda approvata: importi ammessi confermati.'
-          )}
-          onCompleteSubmitted={async amounts => handleProjectResult(
-            await runOnActiveProject(p => completeSubmittedAction(p, amounts, projectActor, new Date().toISOString())),
-            'Importi della domanda registrati.'
-          )}
-          onDisburse={async amounts => handleProjectResult(
-            await runOnActiveProject(p => disburseAction(p, amounts, projectActor, new Date().toISOString())),
-            'Erogazione registrata.'
-          )}
-          onCloseProject={async reason => handleProjectResult(
-            await runOnActiveProject(p => closeProjectAction(p, reason, projectActor, new Date().toISOString())),
-            'Progetto chiuso con esito negativo.'
-          )}
-          onUnlock={async target => {
-            const err = handleProjectResult(
-              await runOnActiveProject(p => unlockAction(p, target, projectActor, new Date().toISOString())),
-              'Importi sbloccati: correggili e salva per bloccarli di nuovo.'
-            );
-            if (err) { setError(err); setTimeout(() => setError(null), 5000); }
-            return err;
-          }}
-          onCorrect={async (target, amounts) => handleProjectResult(
-            await runOnActiveProject(p => correctAmountsAction(p, target, amounts, projectActor, new Date().toISOString())),
-            'Importi corretti e bloccati di nuovo.'
-          )}
-          onOpenPhase={handleOpenPhaseModal}
-          onSetUploadNotify={async value => {
-            try {
-              await setProjectUploadNotify(activeProject.id, value);
-              return null;
-            } catch (err: any) {
-              console.error("Impostazione dell'email ai caricamenti non riuscita", err);
-              return 'Salvataggio non riuscito.';
-            }
-          }}
-          onUndo={async () => {
-            const step = activeProject ? undoableStep(activeProject) : null;
-            const result = await runOnActiveProject(p => undoLastStepAction(p, projectActor, new Date().toISOString()));
-            // Annullata l'apertura di una fase: la sua check-list si elimina e si torna alla fase precedente.
-            if (typeof result !== 'string' && step?.kind === 'cancel_phase') {
-              const chkId = step.phase.id;
-              deleteChecklistFromFirestore(chkId).catch(err => console.error('Eliminazione della check-list della fase non riuscita', err));
-              handleSaveChecklists(checklists.filter(c => c.id !== chkId));
-              if (matchedPortfolioCompany && onUpdateCompany) {
-                onUpdateCompany({
-                  ...matchedPortfolioCompany,
-                  documentChecklists: (matchedPortfolioCompany.documentChecklists || []).filter(c => c && c.id !== chkId),
-                  updatedAt: new Date().toISOString(),
-                });
-              }
-              const previous = result.phases[result.phases.length - 1];
-              if (previous) setSelectedChecklistId(previous.id);
-            }
-            return handleProjectResult(result, 'Passo annullato: il progetto è tornato allo stato precedente.');
-          }}
-        />
-      )}
-
       {/* Main Checklist Items Section */}
       {!activeChecklist ? (
         <div className="bg-white rounded-xl border border-slate-200 shadow-xs p-8 text-center space-y-3">
-          <div className="w-12 h-12 rounded-full bg-[#F8F3EA] text-[#B8862E] flex items-center justify-center mx-auto">
+          <div className="w-12 h-12 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center mx-auto">
             <ClipboardCheck className="w-6 h-6" />
           </div>
           <h4 className="text-sm font-bold text-slate-800">
             {!detectedCompany && !matchedPortfolioCompany
               ? 'Nessuna Impresa Selezionata'
-              : 'Nessun progetto presente'}
+              : 'Nessuna Check-list Presente'}
           </h4>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             {!detectedCompany && !matchedPortfolioCompany
-              ? 'Inserisci il Codice Fiscale o la Partita IVA dell\'impresa nel campo sopra per visualizzare o gestire i fascicoli, oppure consulta l\'"Elenco progetti".'
-              : 'Non è presente alcun progetto per questa azienda. Crea un nuovo progetto per iniziare a richiedere, raccogliere e verificare i documenti.'}
+              ? 'Inserisci il Codice Fiscale o la Partita IVA dell\'impresa nel campo sopra per visualizzare o gestire i fascicoli, oppure consulta l\'"Elenco Check-list".'
+              : 'Non è presente alcuna check-list documentale per questa azienda. Crea un nuovo fascicolo per iniziare a richiedere, raccogliere e verificare i documenti.'}
           </p>
           {(detectedCompany || matchedPortfolioCompany) && (
             <div className="pt-2">
@@ -3682,11 +3757,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg shadow-xs transition ${
                   !canCreateChecklists
                     ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
-                    : 'bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer'
+                    : 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
                 }`}
               >
                 <Plus className="w-4 h-4" />
-                <span>Crea nuovo progetto</span>
+                <span>Crea Nuova Check-list</span>
               </button>
             </div>
           )}
@@ -3698,8 +3773,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                <FileCheck className="w-4 h-4 text-[#B8862E]" />
-                <span>Fascicolo Documentale: {activeChecklist?.name || 'Progetto'}</span>
+                <FileCheck className="w-4 h-4 text-amber-600" />
+                <span>Fascicolo Documentale: {activeChecklist?.name || 'Check-list Documenti'}</span>
               </h4>
               {activeChecklist && (
                 <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full border ${
@@ -3720,76 +3795,26 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
               {activeChecklist?.status === 'chiusa' && activeChecklist.closedAt && (
                 <span>Chiusa: <strong className="text-slate-700 font-mono">{formatDateIt(activeChecklist.closedAt)}</strong></span>
               )}
+              {activeChecklist?.clientEmails && activeChecklist.clientEmails.length > 0 && (
+                <span>E-mail abilitate: <strong className="text-blue-700">{activeChecklist.clientEmails.join(', ')}</strong></span>
+              )}
             </p>
 
-            {/* Clienti invitati alla fase: vedono e caricano i documenti dal portale cliente */}
-            {activeChecklist && (
-              <div className="flex flex-wrap items-center gap-2 mt-2">
-                <span className="text-xs text-slate-600 font-medium flex items-center gap-1">
-                  <Mail className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                  <span>Clienti invitati:</span>
-                </span>
-                {(activeChecklist.clientEmails || []).length > 0 ? (
-                  <strong className="text-xs text-blue-700 inline-flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                    {(activeChecklist.clientEmails || []).map(email => <ClientEmailWithAccess key={email} email={email} users={users} />)}
-                  </strong>
-                ) : (
-                  <span className="text-xs text-slate-400 italic">nessuno</span>
-                )}
-                {canEditChecklistSettings && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleOpenEditModal(activeChecklist, e)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md border border-[#A6BFDC] text-[#1F3A5F] bg-white hover:bg-[#F8F3EA] cursor-pointer"
-                    title="Invita clienti a questa fase o togli l'accesso"
-                  >
-                    <UserPlus className="w-3 h-3" />
-                    <span>{(activeChecklist.clientEmails || []).length === 0 ? 'Invita clienti' : 'Modifica clienti'}</span>
-                  </button>
-                )}
-              </div>
-            )}
-
-            {isChecklistFrozen && (
-              <p className="mt-2 text-[11px] text-slate-700 bg-slate-100 border border-slate-300 rounded-lg px-2.5 py-1.5 flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                Fase chiusa: i documenti sono congelati. Si possono solo scaricare i file caricati, anche firmati.
-              </p>
-            )}
-
-            {activeChecklist?.storageFolder && !isClientUser && (
-              activeChecklist.storageFolder.url ? (
-                <a
-                  href={activeChecklist.storageFolder.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-[#1F3A5F] hover:underline"
-                  title="Cartella della fase sul cloud della società (sola lettura)"
-                >
-                  <ExternalLink className="w-3 h-3" /> Cartella su {activeChecklist.storageFolder.provider === 'dropbox' ? 'Dropbox' : 'Google Drive'}
-                </a>
-              ) : (
-                <p className="mt-2 text-[11px] text-slate-500" title="Cartella della fase sul cloud della società">
-                  Cartella su {activeChecklist.storageFolder.provider === 'dropbox' ? 'Dropbox' : 'Google Drive'}: {activeChecklist.storageFolder.ref}
-                </p>
-              )
-            )}
-
-            {/* Utente assegnato al fascicolo attivo */}
+            {/* Collaboratori assegnati al fascicolo attivo */}
             <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-slate-100">
               <span className="text-xs text-slate-600 font-medium flex items-center gap-1">
                 <Users className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Utente assegnato:</span>
+                <span>Collaboratori assegnati:</span>
               </span>
               {(() => {
                 const assignedIds = activeChecklist?.assignedCollaboratorIds || [];
                 const assignedCollabs = users.filter(u => assignedIds.includes(u.id));
-                const canManage = currentUser.role === 'admin';
+                const canManage = currentUser.role === 'consulente' || currentUser.role === 'admin';
 
                 return (
                   <div className="flex flex-wrap items-center gap-1.5">
                     {assignedCollabs.length === 0 ? (
-                      <span className="text-xs font-semibold text-amber-700">Da assegnare</span>
+                      <span className="text-xs text-slate-400 italic">Nessun collaboratore assegnato</span>
                     ) : (
                       assignedCollabs.map(c => (
                         <span
@@ -3820,41 +3845,39 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
           {/* Action buttons */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Fase aperta di un progetto con bando: le differenze dal modello si possono proporre subito */}
-            {hasFullAccess(currentUser) && activeChecklist && !isChecklistFrozen && activeProject?.bandoId &&
-              bandi.some(b => b.id === activeProject.bandoId) && bandoPhaseFor(activeChecklist.phaseType) && (
+            {canEditChecklistSettings && activeChecklist && (
               <button
                 type="button"
-                onClick={handleProposeToBando}
-                disabled={isProposingToBando}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs disabled:opacity-60"
-                title="Invia al bando le differenze tra questa check-list e il modello della fase, come modifiche proposte da accettare nella pagina del bando"
+                onClick={() => handleSaveCurrentChecklistAsTemplate(activeChecklist)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-900 border border-indigo-200 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
+                title="Salva questo set documentale con relative bozze e impostazioni come modello riutilizzabile"
               >
-                {isProposingToBando ? <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1F3A5F]" /> : <BookmarkPlus className="w-3.5 h-3.5 text-[#1F3A5F]" />}
-                <span>Proponi al modello del bando</span>
-              </button>
-            )}
-            {hasFullAccess(currentUser) && activeChecklist && (
-              <button
-                type="button"
-                onClick={() => setIsActivityLogOpen(true)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
-                title="Tutte le azioni svolte su questo progetto, con data, ora e utente"
-              >
-                <History className="w-3.5 h-3.5 text-[#1F3A5F]" />
-                <span>Registro attività</span>
+                <BookmarkPlus className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Salva come modello</span>
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setIsClientPreviewMode(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#F8F3EA] hover:bg-[#F3E6C8] text-[#162B47] border border-[#E7C581] rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
               title="Visualizza l'interfaccia esattamente come la vede il cliente"
             >
-              <Eye className="w-3.5 h-3.5 text-[#1F3A5F]" />
+              <Eye className="w-3.5 h-3.5 text-amber-700" />
               <span>Anteprima portale cliente</span>
             </button>
+
+            {canViewChecklistActivityLog && activeChecklist && (
+              <button
+                type="button"
+                onClick={() => setIsActivityLogModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded-lg text-xs font-semibold transition cursor-pointer shadow-2xs"
+                title="Chi ha fatto cosa e quando su questo fascicolo"
+              >
+                <History className="w-3.5 h-3.5 text-slate-600" />
+                <span>Log Attività</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -3893,12 +3916,12 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
         {/* Linear Progress Bar */}
         <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-          <div
+          <div 
             className={`h-full transition-all duration-500 rounded-full ${
-              stats.completionPercentage === 100
-                ? 'bg-emerald-500'
-                : stats.completionPercentage >= 50
-                ? 'bg-amber-500'
+              stats.completionPercentage === 100 
+                ? 'bg-emerald-500' 
+                : stats.completionPercentage >= 50 
+                ? 'bg-amber-500' 
                 : 'bg-blue-600'
             }`}
             style={{ width: `${stats.completionPercentage}%` }}
@@ -3929,7 +3952,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   onClick={() => setSelectedCategoryFilter(catKey)}
                   className={`px-3 py-1 rounded-full font-semibold whitespace-nowrap transition cursor-pointer flex items-center gap-1.5 ${
                     selectedCategoryFilter === catKey
-                      ? 'bg-[#B8862E] text-white'
+                      ? 'bg-amber-600 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -3949,14 +3972,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 value={searchDocTerm}
                 onChange={(e) => setSearchDocTerm(e.target.value)}
                 placeholder="Cerca documento..."
-                className="w-full pl-8 pr-2.5 py-1 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-1.5 focus:ring-[#B8862E]"
+                className="w-full pl-8 pr-2.5 py-1 text-xs border border-slate-300 rounded-lg outline-hidden focus:ring-1.5 focus:ring-amber-500"
               />
             </div>
 
             <select
               value={selectedStatusFilter}
               onChange={(e) => setSelectedStatusFilter(e.target.value)}
-              className="text-xs px-2.5 py-1 border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-1.5 focus:ring-[#B8862E]"
+              className="text-xs px-2.5 py-1 border border-slate-300 rounded-lg bg-white outline-hidden focus:ring-1.5 focus:ring-amber-500"
             >
               <option value="ALL">Tutti gli stati</option>
               <option value="da_compilare">Da compilare</option>
@@ -3969,9 +3992,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         </div>
 
         {/* Legend / Workflow Guide Banner */}
-        <div className="p-3 bg-[#F8F3EA]/70 border border-[#EBD3A0]/70 rounded-xl text-xs text-[#162B47] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+        <div className="p-3 bg-amber-50/70 border border-amber-200/70 rounded-xl text-xs text-amber-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Info className="w-4 h-4 text-[#1F3A5F] shrink-0" />
+            <Info className="w-4 h-4 text-amber-700 shrink-0" />
             <span className="leading-tight">
               <strong>Workflow Documentale:</strong> Inizialmente i documenti sono <em>Da compilare</em>. Al caricamento diventano <em>Da verificare</em>. Spuntando <strong>"Verificato"</strong> il documento diventa <em>Verificato</em> (oppure <em>Da firmare</em> se richiede firma). Se il cliente carica un file <strong>.p7m</strong>, torna in <em>Da verificare</em>.
             </span>
@@ -3994,13 +4017,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     <div>
                       <h5 className="text-xs font-bold uppercase tracking-wider text-slate-900">{catMeta.label}</h5>
                       <p className="text-[11px] text-slate-600 font-normal">
-                        {catKey === 'SOCIETARI'
-                          ? 'Documenti anagrafici e societari registrati e riproposti automaticamente per il cliente'
+                        {catKey === 'SOCIETARI' 
+                          ? 'Documenti anagrafici e societari registrati e riproposti automaticamente per il cliente' 
                           : 'Documentazione specifica richiesta per il presente progetto / bando'}
                       </p>
                     </div>
                   </div>
-
+                  
                   <div className="flex items-center gap-2">
                     <span className="text-[11px] font-semibold px-2.5 py-1 bg-white/90 rounded-full border border-slate-200 font-mono shadow-2xs">
                       {verifiedInThisCat} / {totalInThisCat} verificati
@@ -4018,7 +4041,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           : 'bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 cursor-pointer'
                       }`}
                     >
-                      <Plus className={`w-3.5 h-3.5 ${!canManageChecklistDocuments ? 'text-slate-400' : 'text-[#B8862E]'}`} />
+                      <Plus className={`w-3.5 h-3.5 ${!canManageChecklistDocuments ? 'text-slate-400' : 'text-amber-600'}`} />
                       <span>Aggiungi documento</span>
                     </button>
                   </div>
@@ -4029,8 +4052,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   <div className="p-8 text-center bg-slate-50/50">
                     <FileText className="w-8 h-8 text-slate-400 mx-auto mb-2" />
                     <p className="text-xs font-bold text-slate-800">
-                      {catKey === 'PROGETTO'
-                        ? 'Nessun documento specifico inserito per questo progetto/bando'
+                      {catKey === 'PROGETTO' 
+                        ? 'Nessun documento specifico inserito per questo progetto/bando' 
                         : 'Nessun documento societario presente'}
                     </p>
                     <p className="text-[11px] text-slate-500 max-w-md mx-auto mt-1">
@@ -4048,7 +4071,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       className={`mt-3 px-3.5 py-1.5 font-semibold text-xs rounded-lg transition inline-flex items-center gap-1.5 shadow-xs ${
                         !canManageChecklistDocuments
                           ? 'bg-slate-200 text-slate-400 border border-slate-300 cursor-not-allowed'
-                          : 'bg-[#B8862E] hover:bg-[#9E7124] text-white cursor-pointer'
+                          : 'bg-amber-600 hover:bg-amber-700 text-white cursor-pointer'
                       }`}
                     >
                       <Plus className="w-3.5 h-3.5" />
@@ -4073,13 +4096,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       const isSocietario = item.category === 'SOCIETARI' || item.isMasterCompanyDoc;
 
                       return (
-                        <div
+                        <div 
                           key={item.id}
                           className={`p-4 transition-colors flex flex-col lg:flex-row lg:items-start justify-between gap-4 ${
                             isExpired
                               ? 'bg-rose-50/30'
-                              : isVerified
-                              ? 'bg-emerald-50/20'
+                              : isVerified 
+                              ? 'bg-emerald-50/20' 
                               : isToSign
                               ? 'bg-indigo-50/20'
                               : isToVerify
@@ -4104,8 +4127,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                 className={`text-[10px] font-semibold px-2 py-0.5 rounded border transition select-none ${
                                   !canManageChecklistDocuments
                                     ? 'bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed'
-                                    : item.required
-                                    ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer'
+                                    : item.required 
+                                    ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100 cursor-pointer' 
                                     : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200 cursor-pointer'
                                 }`}
                                 title={!canManageChecklistDocuments ? undefined : "Clicca per modificare (Obbligatorio / Facoltativo)"}
@@ -4208,8 +4231,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                 File & Allegati:
                               </div>
                               <div className="flex flex-wrap items-center gap-2">
-                                {/* 1. LINK BOZZA / FORMAT (Solo per documenti di progetto; non su check-list chiusa) */}
-                                {!isSocietario && !isChecklistFrozen && (
+                                {/* 1. LINK BOZZA / FORMAT (Solo per documenti di progetto) */}
+                                {!isSocietario && (
                                   <div className="inline-flex items-center gap-1.5">
                                     {item.draftFile ? (
                                       <div className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 shadow-2xs">
@@ -4268,28 +4291,22 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                       >
                                         <Download className="w-3 h-3" />
                                       </button>
-                                      {!isChecklistFrozen && (
-                                        <>
-                                          <button
-                                            type="button"
-                                            onClick={() => handleOpenUploadModal(item, 'uploaded')}
-                                            className="text-[10px] text-blue-700 hover:underline font-semibold ml-0.5 cursor-pointer"
-                                          >
-                                            Sostituisci
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => handleDeleteUploadedFile(item, 'uploaded')}
-                                            className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer ml-0.5"
-                                            title="Elimina file e ripristina lo stato precedente (Da compilare)"
-                                          >
-                                            <Trash2 className="w-3 h-3" />
-                                          </button>
-                                        </>
-                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => handleOpenUploadModal(item, 'uploaded')}
+                                        className="text-[10px] text-blue-700 hover:underline font-semibold ml-0.5 cursor-pointer"
+                                      >
+                                        Sostituisci
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteUploadedFile(item, 'uploaded')}
+                                        className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer ml-0.5"
+                                        title="Elimina file e ripristina lo stato precedente (Da compilare)"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
                                     </div>
-                                  ) : isChecklistFrozen ? (
-                                    <span className="text-[11px] text-slate-400 italic">Nessun file caricato</span>
                                   ) : (
                                     <button
                                       type="button"
@@ -4318,27 +4335,23 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                         >
                                           <Download className="w-3 h-3" />
                                         </button>
-                                        {!isChecklistFrozen && (
-                                          <>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleOpenUploadModal(item, 'signed')}
-                                              className="text-[10px] text-indigo-800 hover:underline font-semibold ml-0.5 cursor-pointer"
-                                            >
-                                              Sostituisci
-                                            </button>
-                                            <button
-                                              type="button"
-                                              onClick={() => handleDeleteUploadedFile(item, 'signed')}
-                                              className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer ml-0.5"
-                                              title="Elimina file firmato e ripristina lo stato precedente"
-                                            >
-                                              <Trash2 className="w-3 h-3" />
-                                            </button>
-                                          </>
-                                        )}
+                                        <button
+                                          type="button"
+                                          onClick={() => handleOpenUploadModal(item, 'signed')}
+                                          className="text-[10px] text-indigo-800 hover:underline font-semibold ml-0.5 cursor-pointer"
+                                        >
+                                          Sostituisci
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteUploadedFile(item, 'signed')}
+                                          className="p-1 text-slate-400 hover:text-rose-600 rounded cursor-pointer ml-0.5"
+                                          title="Elimina file firmato e ripristina lo stato precedente"
+                                        >
+                                          <Trash2 className="w-3 h-3" />
+                                        </button>
                                       </div>
-                                    ) : isChecklistFrozen ? null : (
+                                    ) : (
                                       <button
                                         type="button"
                                         onClick={() => handleOpenUploadModal(item, 'signed')}
@@ -4371,9 +4384,8 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                 type="text"
                                 value={item.notes || ''}
                                 onChange={(e) => handleItemNotesChange(item.id, e.target.value)}
-                                readOnly={isChecklistFrozen}
-                                placeholder={isChecklistFrozen ? '' : 'Note / Riferimenti consulente (es. scadenza, protocollo...)'}
-                                className={`w-full sm:max-w-md text-[11px] px-2.5 py-1 border border-slate-200 rounded-md outline-hidden ${isChecklistFrozen ? 'bg-slate-50 text-slate-500' : 'bg-white focus:ring-1 focus:ring-[#B8862E]'}`}
+                                placeholder="Note / Riferimenti consulente (es. scadenza, protocollo...)"
+                                className="w-full sm:max-w-md text-[11px] px-2.5 py-1 border border-slate-200 rounded-md bg-white focus:ring-1 focus:ring-amber-500 outline-hidden"
                               />
                             </div>
                           </div>
@@ -4384,7 +4396,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                             {(() => {
                               const canToggle = (item.status === 'da_verificare' || isCheckedByConsultant) && canVerifyChecklistDocuments;
                               return (
-                                <label
+                                <label 
                                   className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-bold transition select-none ${
                                     !canToggle
                                       ? 'bg-slate-50 text-slate-400 border-slate-200 cursor-not-allowed opacity-60'
@@ -4430,7 +4442,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                                   ? 'text-slate-300 border-transparent cursor-not-allowed opacity-50'
                                   : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50 border-transparent hover:border-rose-200 cursor-pointer'
                               }`}
-                              title={!canManageChecklistDocuments ? undefined : "Rimuovi questo documento dal progetto corrente"}
+                              title={!canManageChecklistDocuments ? undefined : "Rimuovi questo documento dalla check-list corrente"}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Elimina</span>
@@ -4456,7 +4468,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   setSelectedStatusFilter('ALL');
                   setSearchDocTerm('');
                 }}
-                className="mt-2 text-xs text-[#B8862E] font-bold hover:underline cursor-pointer"
+                className="mt-2 text-xs text-amber-600 font-bold hover:underline cursor-pointer"
               >
                 Reimposta tutti i filtri
               </button>
@@ -4473,18 +4485,18 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             {/* Header compatto */}
             <div className="px-4 py-2.5 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
               <div className="flex items-center gap-2">
-                <span className="p-1.5 bg-[#F3E6C8] text-[#162B47] rounded-lg">
+                <span className="p-1.5 bg-amber-100 text-amber-800 rounded-lg">
                   <ClipboardCheck className="w-4 h-4" />
                 </span>
                 <div>
                   <h3 className="text-sm font-bold text-slate-900">
-                    {editingChecklistId ? `Modifica ${editingChk?.projectId ? 'fase ' + (editingChk.projectPhase || '') : 'progetto'}` : modalPhase ? `Apri fase: ${modalEffectivePhase}` : 'Nuovo progetto'}
+                    {editingChecklistId ? 'Modifica Check-list Documentale' : 'Nuova Check-list Documentale'}
                   </h3>
                 </div>
               </div>
               <button
                 type="button"
-                onClick={() => handleCancelChecklistModal()}
+                onClick={() => handleCancelChecklistModal('Ripristino crediti: chiusura modal nuova check-list')}
                 className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
@@ -4493,58 +4505,99 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
 
             {/* Form scrollabile compatto */}
             <form onSubmit={handleSaveModalChecklist} className="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
-              {/* Bando del progetto (solo creando un nuovo progetto): le fasi partono dal suo modello */}
-              {!editingChecklistId && !modalPhase && (
-                <div className="p-3 bg-gradient-to-r from-[#F8F3EA] to-[#F3E6C8]/50 border border-[#EBD3A0] rounded-xl space-y-2">
-                  <label className="font-bold text-[#12202F] flex items-center gap-1.5 text-xs">
-                    <Bookmark className="w-3.5 h-3.5 text-[#B8862E]" />
-                    <span>Bando</span>
-                  </label>
+              {/* Selezione Modello di Check-list (solo in fase di creazione nuova check-list) */}
+              {!editingChecklistId && (
+                <div className="p-3 bg-gradient-to-r from-amber-50 to-amber-100/50 border border-amber-200 rounded-xl space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="font-bold text-amber-950 flex items-center gap-1.5 text-xs">
+                      <Bookmark className="w-3.5 h-3.5 text-amber-600" />
+                      <span>Modello di Check-list di partenza</span>
+                    </label>
+                    {customTemplates.length > 0 && (
+                      <span className="text-[10px] font-semibold text-amber-800 bg-amber-200/60 px-2 py-0.5 rounded-full">
+                        {customTemplates.length} {customTemplates.length === 1 ? 'modello salvato' : 'modelli salvati'}
+                      </span>
+                    )}
+                  </div>
+
                   <select
-                    value={selectedBandoId}
+                    value={selectedTemplateId}
                     onChange={(e) => {
-                      const id = e.target.value;
-                      setSelectedBandoId(id);
-                      const bando = bandi.find(b => b.id === id);
-                      if (bando) {
-                        setModalProjectName(bando.title);
-                        const effPhase = modalPhaseOption === 'Altro' ? modalCustomPhase : modalPhaseOption;
-                        setModalChecklistName(generateChecklistName(bando.title, modalCreatedAt || getTodayFormattedIt(), effPhase));
+                      const val = e.target.value;
+                      setSelectedTemplateId(val);
+                      if (val !== 'default') {
+                        const tpl = customTemplates.find(t => t.id === val);
+                        if (tpl) {
+                          setModalProjectName(tpl.projectName);
+                          if (['Domanda', 'Erogazione Intermedia', 'Erogazione Finale'].includes(tpl.projectPhase)) {
+                            setModalPhaseOption(tpl.projectPhase as any);
+                            setModalCustomPhase('');
+                          } else {
+                            setModalPhaseOption('Altro');
+                            setModalCustomPhase(tpl.projectPhase);
+                          }
+                          const effPhase = tpl.projectPhase;
+                          setModalChecklistName(generateChecklistName(tpl.projectName, modalCreatedAt || getTodayFormattedIt(), effPhase));
+                        }
                       }
                     }}
-                    className="w-full px-3 py-1.5 bg-white border border-[#E7C581] rounded-lg text-xs font-semibold text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] shadow-2xs cursor-pointer"
+                    className="w-full px-3 py-1.5 bg-white border border-amber-300 rounded-lg text-xs font-semibold text-slate-800 outline-hidden focus:ring-2 focus:ring-amber-500 shadow-2xs cursor-pointer"
                   >
-                    <option value="">Nessun bando (check-list di default)</option>
-                    {[...bandi].sort((a, b) => a.title.localeCompare(b.title, 'it')).map(b => (
-                      <option key={b.id} value={b.id}>
-                        {b.title}{(b.templatePhases || []).includes('domanda') ? '' : ' — senza modello per la Domanda'}
-                      </option>
-                    ))}
+                    <option value="default">
+                      📋 Modello Base Predefinito (5 documenti societari standard)
+                    </option>
+                    {customTemplates.map(tpl => {
+                      const draftCount = tpl.items.filter(i => i.draftFile).length;
+                      return (
+                        <option key={tpl.id} value={tpl.id}>
+                          ⭐ {tpl.name} — {tpl.items.length} documenti{draftCount > 0 ? ` (${draftCount} bozze fac-simile)` : ''}
+                        </option>
+                      );
+                    })}
                   </select>
-                  <p className="text-[10px] text-slate-600">
-                    {selectedBandoId
-                      ? ((bandi.find(b => b.id === selectedBandoId)?.templatePhases || []).includes('domanda')
-                          ? 'La Domanda parte dalla check-list modello del bando; anche le fasi successive useranno i modelli del bando.'
-                          : 'Il bando non ha ancora un modello per la Domanda: si parte dalla check-list di default.')
-                      : 'Senza bando si parte dalla check-list di default. I bandi si ingegnerizzano dalla pagina Bandi.'}
-                  </p>
+
+                  {selectedTemplateId !== 'default' && (() => {
+                    const activeTpl = customTemplates.find(t => t.id === selectedTemplateId);
+                    if (!activeTpl) return null;
+                    const draftCount = activeTpl.items.filter(i => i.draftFile).length;
+                    const projectDocsCount = activeTpl.items.filter(i => i.category === 'PROGETTO').length;
+                    const corporateDocsCount = activeTpl.items.filter(i => i.category === 'SOCIETARI').length;
+                    return (
+                      <div className="bg-white/95 p-2.5 rounded-lg border border-amber-200 text-[11px] text-slate-700 space-y-1.5">
+                        <div className="flex items-center justify-between font-semibold text-amber-950">
+                          <span>Modello selezionato: <strong>{activeTpl.name}</strong></span>
+                          <button
+                            type="button"
+                            onClick={(e) => handleDeleteCustomTemplate(activeTpl.id, e)}
+                            className="text-[10px] text-rose-500 hover:text-rose-700 hover:underline cursor-pointer flex items-center gap-0.5"
+                            title="Elimina questo modello"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Elimina modello</span>
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                          <span className="bg-blue-50 text-blue-800 px-1.5 py-0.5 rounded border border-blue-200 font-medium">
+                            {corporateDocsCount} societari
+                          </span>
+                          <span className="bg-emerald-50 text-emerald-800 px-1.5 py-0.5 rounded border border-emerald-200 font-medium">
+                            {projectDocsCount} specifici progetto
+                          </span>
+                          {draftCount > 0 && (
+                            <span className="bg-purple-50 text-purple-800 px-1.5 py-0.5 rounded border border-purple-200 font-medium flex items-center gap-1">
+                              <Sparkles className="w-2.5 h-2.5 text-purple-600" />
+                              {draftCount} bozze fac-simile incluse
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[10px] text-slate-500 italic">
+                          La nuova check-list manterrà lo stesso set documentale e le bozze. Nessun file caricato verrà copiato, eccetto i documenti societari già archiviati per l'azienda corrente.
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
-
-              {/* Nuova fase: modello del bando del progetto */}
-              {!editingChecklistId && modalPhase && (() => {
-                const project = projects.find(p => p.id === modalPhase.projectId);
-                const bando = project?.bandoId ? bandi.find(b => b.id === project.bandoId) : undefined;
-                const phase = bandoPhaseFor(modalPhase.type);
-                if (!bando) return null;
-                return (
-                  <div className="p-2.5 bg-[#F8F3EA] border border-[#EBD3A0] rounded-xl text-[11px] text-[#12202F]">
-                    Bando <strong>{bando.title}</strong>: {phase && (bando.templatePhases || []).includes(phase)
-                      ? `la fase parte dal modello "${bandoPhaseLabel(phase)}" del bando.`
-                      : 'nessun modello del bando per questa fase, si parte dalla check-list di default.'}
-                  </div>
-                );
-              })()}
 
               {/* Box Informativo Precaricamento Documenti Societari Aziendali */}
               {!editingChecklistId && (
@@ -4555,7 +4608,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       Documenti societari & anagrafici connessi all'azienda
                     </p>
                     <p className="text-[10px] text-blue-800/90 leading-relaxed">
-                      I documenti societari già caricati per questa impresa nei progetti precedenti vengono automaticamente precaricati nel nuovo fascicolo in stato <strong className="font-bold underline">"Da Verificare"</strong>.
+                      I documenti societari già caricati per questa impresa nelle check-list precedenti vengono automaticamente precaricati nel nuovo fascicolo in stato <strong className="font-bold underline">"Da Verificare"</strong>.
                     </p>
                   </div>
                 </div>
@@ -4567,7 +4620,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   <label className="block font-semibold text-slate-700">
                     Nome del Progetto / Bando *
                   </label>
-                  {(editingChecklistId || modalPhase) && (
+                  {editingChecklistId && (
                     <span className="text-[10px] font-medium text-slate-500 flex items-center gap-1 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200">
                       <Lock className="w-3 h-3 text-slate-400" /> Non modificabile
                     </span>
@@ -4576,52 +4629,26 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 <input
                   type="text"
                   required
-                  disabled={Boolean(editingChecklistId || modalPhase)}
-                  readOnly={Boolean(editingChecklistId || modalPhase)}
+                  disabled={Boolean(editingChecklistId)}
+                  readOnly={Boolean(editingChecklistId)}
                   value={modalProjectName}
                   onChange={(e) => {
-                    if (editingChecklistId || modalPhase) return;
+                    if (editingChecklistId) return;
                     const val = e.target.value;
                     setModalProjectName(val);
                     const effPhase = modalPhaseOption === 'Altro' ? modalCustomPhase : modalPhaseOption;
                     setModalChecklistName(generateChecklistName(val, modalCreatedAt, effPhase));
                   }}
-                  placeholder="Es. Transizione 5.0, Nuova Sabatini, Resto al Sud..."
+                  placeholder="Es. Bando SIMEST 2026, Transizione 5.0, MCC..."
                   className={`w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden ${
-                    editingChecklistId || modalPhase
+                    editingChecklistId
                       ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed select-none'
-                      : 'border-slate-300 focus:ring-2 focus:ring-[#B8862E]'
+                      : 'border-slate-300 focus:ring-2 focus:ring-amber-500'
                   }`}
                 />
               </div>
 
-              {/* Fase: nei progetti la decide il ciclo di vita (nuovo progetto = Domanda) */}
-              {!isLegacyEditing && (
-                <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Fase</label>
-                  {modalPhase?.type === 'altro' && !editingChecklistId ? (
-                    <input
-                      type="text"
-                      required
-                      value={modalCustomPhase}
-                      onChange={e => setModalCustomPhase(e.target.value)}
-                      placeholder="Nome della fase (es. Integrazioni)"
-                      className="w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden bg-white border-[#E7C581] focus:ring-2 focus:ring-[#B8862E]"
-                      autoFocus
-                    />
-                  ) : (
-                    <p className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 font-semibold">
-                      {modalEffectivePhase}
-                      {!editingChecklistId && !modalPhase && (
-                        <span className="block text-[10px] font-normal text-slate-500">Ogni progetto si apre con la Domanda; le fasi successive si aprono dal progetto.</span>
-                      )}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Fase del progetto - Pill compatti (solo check-list create prima dei progetti) */}
-              {isLegacyEditing && (
+              {/* Fase del progetto - Pill compatti */}
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block font-semibold text-slate-700">
@@ -4652,7 +4679,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           isSelected
                             ? editingChecklistId
                               ? 'bg-slate-200 border-slate-300 text-slate-800 font-bold cursor-not-allowed'
-                              : 'bg-[#F8F3EA] border-[#B8862E] text-[#12202F] font-bold ring-1 ring-[#D8AA57]/50 cursor-pointer'
+                              : 'bg-amber-50 border-amber-500 text-amber-950 font-bold ring-1 ring-amber-400/50 cursor-pointer'
                             : editingChecklistId
                               ? 'bg-slate-50 border-slate-200 text-slate-400 cursor-not-allowed opacity-60'
                               : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 cursor-pointer'
@@ -4684,14 +4711,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       className={`w-full px-3 py-1.5 border rounded-lg text-xs outline-hidden ${
                         editingChecklistId
                           ? 'bg-slate-100 text-slate-600 border-slate-200 cursor-not-allowed select-none'
-                          : 'bg-white border-[#E7C581] focus:ring-2 focus:ring-[#B8862E]'
+                          : 'bg-white border-amber-300 focus:ring-2 focus:ring-amber-500'
                       }`}
                       autoFocus={!editingChecklistId}
                     />
                   </div>
                 )}
               </div>
-              )}
 
               {/* Nome Check-list generato in automatico */}
               <div>
@@ -4703,16 +4729,16 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 <input
                   type="text"
                   readOnly
-                  value={editingChk?.name || generateChecklistName(modalProjectName, modalCreatedAt, isLegacyEditing ? (modalPhaseOption === 'Altro' ? modalCustomPhase : modalPhaseOption) : modalEffectivePhase)}
+                  value={generateChecklistName(modalProjectName, modalCreatedAt, modalPhaseOption === 'Altro' ? modalCustomPhase : modalPhaseOption)}
                   className="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 rounded-md text-[11px] font-mono font-semibold text-slate-800 select-all cursor-default"
                 />
               </div>
 
               {/* Indirizzi Email Clienti (Creazione automatica account & password temporanea) */}
-              <div className="p-2.5 bg-[#F8F3EA]/60 border border-[#EBD3A0] rounded-xl space-y-1.5">
+              <div className="p-2.5 bg-amber-50/60 border border-amber-200 rounded-xl space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5 font-bold text-[#162B47] text-xs">
-                    <UserPlus className="w-3.5 h-3.5 text-[#1F3A5F]" />
+                  <div className="flex items-center gap-1.5 font-bold text-amber-900 text-xs">
+                    <UserPlus className="w-3.5 h-3.5 text-amber-700" />
                     <span>Invito & Accesso Clienti (Email)</span>
                   </div>
                   {getExistingClientEmailsForCompany(cleanVat || detectedCompany?.vatNumber).length > 0 && (
@@ -4726,9 +4752,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={modalClientEmails}
                   onChange={(e) => setModalClientEmails(e.target.value)}
                   placeholder="Es. amministrazione@azienda.it, legale@azienda.it"
-                  className="w-full px-2.5 py-1.5 bg-white border border-[#E7C581] rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                  className="w-full px-2.5 py-1.5 bg-white border border-amber-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-amber-500"
                 />
-
+                
                 {getExistingClientEmailsForCompany(cleanVat || detectedCompany?.vatNumber).length > 0 && (
                   <div className="flex flex-wrap items-center gap-1 pt-0.5">
                     <span className="text-[10px] text-slate-500">Email note:</span>
@@ -4745,7 +4771,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                           }}
                           className={`text-[10px] px-1.5 py-0.5 rounded border font-medium transition cursor-pointer flex items-center gap-1 ${
                             isIncluded
-                              ? 'bg-[#F3E6C8]/80 border-[#E7C581] text-[#162B47] font-semibold'
+                              ? 'bg-amber-100/80 border-amber-300 text-amber-900 font-semibold'
                               : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
                           }`}
                           title={isIncluded ? 'Già inserito' : 'Clicca per aggiungere'}
@@ -4757,48 +4783,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     })}
                   </div>
                 )}
-
-                {/* Contatti dei dati anagrafici dell'azienda (con email) non già proposti sopra */}
-                {(() => {
-                  const known = new Set(getExistingClientEmailsForCompany(cleanVat || detectedCompany?.vatNumber));
-                  const contacts = (matchedPortfolioCompany?.contacts || [])
-                    .filter(c => c.email && !known.has(c.email.toLowerCase()));
-                  if (contacts.length === 0) return null;
-                  return (
-                    <div className="flex flex-wrap items-center gap-1 pt-0.5">
-                      <span className="text-[10px] text-slate-500">Contatti dell'azienda:</span>
-                      {contacts.map(c => {
-                        const email = c.email!.toLowerCase();
-                        const isIncluded = modalClientEmails.toLowerCase().includes(email);
-                        return (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => {
-                              if (!isIncluded) {
-                                setModalClientEmails(prev => prev ? `${prev.trim()}, ${email}` : email);
-                              }
-                            }}
-                            className={`text-[10px] px-1.5 py-0.5 rounded border font-medium transition cursor-pointer flex items-center gap-1 ${
-                              isIncluded
-                                ? 'bg-[#F3E6C8]/80 border-[#E7C581] text-[#162B47] font-semibold'
-                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                            }`}
-                            title={isIncluded ? `${email} — già inserito` : `${email} — clicca per aggiungere`}
-                          >
-                            <span>{c.name}{c.role ? ` (${c.role})` : ''}</span>
-                            {isIncluded && <span className="text-emerald-600 text-[9px]">✓</span>}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
               </div>
 
-              {/* Riga a 3 colonne compatta: Stato Fascicolo + Data Creazione + Data Chiusura (solo vecchie
-                  check-list: nei progetti apertura e chiusura delle fasi passano dalle azioni del progetto) */}
-              {isLegacyEditing && (
+              {/* Riga a 3 colonne compatta: Stato Fascicolo + Data Creazione + Data Chiusura */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
                 {/* Stato: Aperta o Chiusa */}
                 <div>
@@ -4816,7 +4803,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       }`}
                     >
                       <Unlock className="w-3 h-3 text-emerald-600" />
-                      <span>Aperto</span>
+                      <span>Aperta</span>
                     </button>
 
                     <button
@@ -4832,7 +4819,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       }`}
                     >
                       <Lock className="w-3 h-3 text-slate-600" />
-                      <span>Chiuso</span>
+                      <span>Chiusa</span>
                     </button>
                   </div>
                 </div>
@@ -4852,7 +4839,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       setModalChecklistName(generateChecklistName(modalProjectName, newDate, effPhase));
                     }}
                     placeholder="GG/MM/AAAA"
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
 
@@ -4867,49 +4854,83 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     onChange={(e) => setModalClosedAt(e.target.value)}
                     placeholder={modalStatus === 'chiusa' ? 'GG/MM/AAAA' : 'Non valorizzata'}
                     disabled={modalStatus === 'aperta'}
-                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#B8862E] disabled:bg-slate-100 disabled:text-slate-400"
+                    className="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-amber-500 disabled:bg-slate-100 disabled:text-slate-400"
                   />
                 </div>
               </div>
-              )}
 
-              {/* Assegnazione del fascicolo: solo l'amministratore, a una sola persona */}
-              {currentUser.role === 'admin' && availableCollaborators.length > 0 && (
+              {/* Assegnazione Collaboratori (per Consulente & Admin) */}
+              {(currentUser.role === 'consulente' || currentUser.role === 'admin') && availableCollaborators.length > 0 && (
                 <div className="p-2.5 bg-indigo-50/60 border border-indigo-200 rounded-xl space-y-1.5">
-                  <label htmlFor="modal-assignee" className="flex items-center gap-1.5 font-bold text-indigo-950 text-xs">
-                    <Users className="w-3.5 h-3.5 text-indigo-700" />
-                    <span>Assegna Fascicolo</span>
-                  </label>
-                  <select
-                    id="modal-assignee"
-                    value={modalAssignedCollaboratorIds[0] || ''}
-                    onChange={(e) => setModalAssignedCollaboratorIds(e.target.value ? [e.target.value] : [])}
-                    className="w-full px-3 py-1.5 bg-white border border-indigo-200 rounded-lg text-xs text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E] cursor-pointer"
-                  >
-                    <option value="">Da assegnare</option>
-                    {availableCollaborators.map(u => (
-                      <option key={u.id} value={u.id}>{u.name || u.email} ({ASSIGNEE_ROLE_LABELS[u.role]})</option>
-                    ))}
-                  </select>
-                </div>
-              )}
-
-              {/* Errori della finestra (quelli della pagina restano coperti dalla finestra) */}
-              {error && (
-                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 font-semibold flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-px" />
-                  <span>{error}</span>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-1.5 font-bold text-indigo-950 text-xs">
+                      <Users className="w-3.5 h-3.5 text-indigo-700" />
+                      <span>Assegna Fascicolo ai Collaboratori</span>
+                    </div>
+                    <span className="text-[10px] font-semibold text-indigo-700 bg-white border border-indigo-200 px-1.5 py-0.2 rounded-full">
+                      {modalAssignedCollaboratorIds.length} selezionati
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-indigo-900/80">
+                    I collaboratori selezionati avranno accesso diretto a questo fascicolo documentale e potranno gestirne i documenti.
+                  </p>
+                  <div className="max-h-32 overflow-y-auto space-y-1 bg-white p-2 rounded-lg border border-indigo-100">
+                    {availableCollaborators.map(collab => {
+                      const isChecked = modalAssignedCollaboratorIds.includes(collab.id);
+                      return (
+                        <label
+                          key={collab.id}
+                          className="flex items-center justify-between p-1.5 hover:bg-slate-50 rounded cursor-pointer text-xs"
+                        >
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => {
+                                setModalAssignedCollaboratorIds(prev =>
+                                  isChecked ? prev.filter(id => id !== collab.id) : [...prev, collab.id]
+                                );
+                              }}
+                              className="w-3.5 h-3.5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                            />
+                            <div>
+                              <span className="font-semibold text-slate-800">{collab.name}</span>
+                              <span className="text-[11px] text-slate-500 block">{collab.email}</span>
+                            </div>
+                          </div>
+                          {isChecked && (
+                            <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded">
+                              Assegnato
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
               {/* Footer compatto */}
               <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2 shrink-0">
-                <div />
+                {editingChecklistId && canEditChecklistSettings ? (
+                  <button
+                    type="button"
+                    id="btn-save-checklist-as-template"
+                    onClick={() => handleSaveCurrentChecklistAsTemplate()}
+                    className="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 active:bg-indigo-200 text-indigo-900 border border-indigo-200 hover:border-indigo-300 font-semibold rounded-lg shadow-2xs transition cursor-pointer text-xs flex items-center gap-1.5"
+                    title="Salva questo set documentale con relative bozze e impostazioni come modello riutilizzabile"
+                  >
+                    <BookmarkPlus className="w-3.5 h-3.5 text-indigo-600" />
+                    <span>Salva check-list come modello</span>
+                  </button>
+                ) : (
+                  <div />
+                )}
 
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => handleCancelChecklistModal()}
+                    onClick={() => handleCancelChecklistModal('Ripristino crediti: creazione nuova check-list annullata')}
                     className="px-3 py-1.5 text-slate-600 hover:bg-slate-100 font-semibold rounded-lg cursor-pointer text-xs"
                   >
                     Annulla
@@ -4917,9 +4938,9 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   <button
                     type="submit"
                     disabled={isSavingChecklist}
-                    className="px-3.5 py-1.5 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] text-white font-semibold rounded-lg shadow-xs transition cursor-pointer text-xs disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer text-xs disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    {isSavingChecklist ? 'Salvataggio...' : (editingChecklistId ? 'Salva Modifiche' : 'Crea progetto')}
+                    {isSavingChecklist ? 'Salvataggio...' : (editingChecklistId ? 'Salva Modifiche' : 'Crea Check-list')}
                   </button>
                 </div>
               </div>
@@ -4938,7 +4959,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   <Users className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-sm">Assegna Fascicolo</h3>
+                  <h3 className="font-bold text-sm">Assegna Fascicolo a Collaboratori</h3>
                   <p className="text-xs text-slate-400 truncate max-w-[320px]">
                     {assigningChecklistForCollaborators.name}
                   </p>
@@ -4962,19 +4983,93 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 )}
               </div>
 
-              <div className="space-y-1">
-                <label htmlFor="assign-modal-user" className="text-xs font-bold text-slate-700">Seleziona utente</label>
-                <select
-                  id="assign-modal-user"
-                  value={selectedCollabIdsForAssignment[0] || ''}
-                  onChange={(e) => setSelectedCollabIdsForAssignment(e.target.value ? [e.target.value] : [])}
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs text-slate-800 outline-hidden focus:ring-2 focus:ring-indigo-500 cursor-pointer"
-                >
-                  <option value="">Da assegnare</option>
-                  {availableCollaborators.map(u => (
-                    <option key={u.id} value={u.id}>{u.name || u.email} ({ASSIGNEE_ROLE_LABELS[u.role]})</option>
-                  ))}
-                </select>
+              <div>
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-xs font-bold text-slate-700">
+                    Seleziona Collaboratori ({selectedCollabIdsForAssignment.length} selezionati)
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const filteredIds = availableCollaborators
+                          .filter(c => c.name.toLowerCase().includes(assignCollabSearch.toLowerCase()) || c.email.toLowerCase().includes(assignCollabSearch.toLowerCase()))
+                          .map(c => c.id);
+                        setSelectedCollabIdsForAssignment(Array.from(new Set([...selectedCollabIdsForAssignment, ...filteredIds])));
+                      }}
+                      className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      Seleziona visibili
+                    </button>
+                    <span className="text-slate-300">•</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedCollabIdsForAssignment([])}
+                      className="text-[11px] font-semibold text-slate-500 hover:underline cursor-pointer"
+                    >
+                      Deseleziona tutti
+                    </button>
+                  </div>
+                </div>
+
+                <div className="relative mb-2">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={assignCollabSearch}
+                    onChange={(e) => setAssignCollabSearch(e.target.value)}
+                    placeholder="Cerca per nome o email collaboratore..."
+                    className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-hidden focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div className="max-h-56 overflow-y-auto border border-slate-200 rounded-xl divide-y divide-slate-100 bg-white">
+                  {availableCollaborators.length === 0 ? (
+                    <div className="p-6 text-center text-slate-400 text-xs">
+                      Nessun collaboratore trovato nel tuo team.
+                    </div>
+                  ) : (
+                    availableCollaborators
+                      .filter(c => 
+                        c.name.toLowerCase().includes(assignCollabSearch.toLowerCase()) || 
+                        c.email.toLowerCase().includes(assignCollabSearch.toLowerCase())
+                      )
+                      .map(collab => {
+                        const isAssigned = selectedCollabIdsForAssignment.includes(collab.id);
+                        return (
+                          <label
+                            key={collab.id}
+                            className={`flex items-center justify-between p-3 transition cursor-pointer hover:bg-slate-50 ${
+                              isAssigned ? 'bg-indigo-50/40' : ''
+                            }`}
+                          >
+                            <div className="flex items-center gap-3">
+                              <input
+                                type="checkbox"
+                                checked={isAssigned}
+                                onChange={() => {
+                                  setSelectedCollabIdsForAssignment(prev =>
+                                    isAssigned ? prev.filter(id => id !== collab.id) : [...prev, collab.id]
+                                  );
+                                }}
+                                className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 cursor-pointer"
+                              />
+                              <div>
+                                <span className="font-semibold text-slate-900 text-xs block">{collab.name}</span>
+                                <span className="text-[11px] text-slate-500 block">{collab.email}</span>
+                              </div>
+                            </div>
+                            {isAssigned && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                <UserCheck className="w-3 h-3 text-emerald-600" />
+                                Assegnato
+                              </span>
+                            )}
+                          </label>
+                        );
+                      })
+                  )}
+                </div>
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -5005,7 +5100,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
               <div className="flex items-center gap-2.5">
-                <span className="p-2 bg-[#F3E6C8] text-[#162B47] rounded-xl">
+                <span className="p-2 bg-amber-100 text-amber-800 rounded-xl">
                   <Plus className="w-5 h-5" />
                 </span>
                 <div>
@@ -5050,7 +5145,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  <Briefcase className="w-3.5 h-3.5 text-[#B8862E]" />
+                  <Briefcase className="w-3.5 h-3.5 text-amber-600" />
                   <span>Specifico Progetto</span>
                 </button>
               </div>
@@ -5066,7 +5161,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={newDocTitle}
                   onChange={(e) => setNewDocTitle(e.target.value)}
                   placeholder={addDocCategory === 'SOCIETARI' ? 'Es. Certificato Iscrizione Albo, Polizza RC...' : 'Es. Relazione Tecnica Descrittiva, Piano Finanziario, DSAN 5.0...'}
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-amber-500"
                   autoFocus
                 />
               </div>
@@ -5081,7 +5176,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={newDocDescription}
                   onChange={(e) => setNewDocDescription(e.target.value)}
                   placeholder="Istruzioni per la redazione o dettagli sui contenuti attesi..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
@@ -5095,7 +5190,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                   value={newDocNotes}
                   onChange={(e) => setNewDocNotes(e.target.value)}
                   placeholder="Es. Rif. Art. 4 dell'Avviso, Allegato 2..."
-                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-hidden focus:ring-2 focus:ring-amber-500"
                 />
               </div>
 
@@ -5106,7 +5201,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     type="checkbox"
                     checked={newDocRequired}
                     onChange={(e) => setNewDocRequired(e.target.checked)}
-                    className="w-4 h-4 text-[#B8862E] rounded focus:ring-[#B8862E] cursor-pointer"
+                    className="w-4 h-4 text-amber-600 rounded focus:ring-amber-500 cursor-pointer"
                   />
                   <div>
                     <span className="font-semibold text-slate-800">Obbligatorio</span>
@@ -5138,7 +5233,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                     type="date"
                     value={newDocExpiryDate}
                     onChange={(e) => setNewDocExpiryDate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono outline-hidden focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
               )}
@@ -5181,7 +5276,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                             {newDocDraftFileName}
                           </p>
                           <p className="text-[10px] text-slate-500 font-mono">
-                            {newDocDraftFileSize ? formatFileSize(newDocDraftFileSize) : 'File allegato'} {newDocDraftFileDataUrl ? '• Pronto per il download' : ''}
+                            {newDocDraftFileSize ? formatFileSize(newDocDraftFileSize) : 'File allegato'} {newDocDraftFile ? '• Verrà caricato al salvataggio' : ''}
                           </p>
                         </div>
                       </div>
@@ -5248,6 +5343,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 </div>
               )}
 
+              {newDocError && (
+                <div className="p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-800 flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                  <span>{newDocError}</span>
+                </div>
+              )}
+
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
                 <button
                   type="button"
@@ -5258,11 +5360,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 </button>
                 <button
                   type="submit"
-                  disabled={!newDocTitle.trim()}
-                  className="px-4 py-2 bg-[#B8862E] hover:bg-[#9E7124] active:bg-[#855D1A] disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1"
+                  disabled={!newDocTitle.trim() || isSavingNewDocument}
+                  className="px-4 py-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 disabled:opacity-50 text-white font-semibold rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1"
                 >
-                  <Check className="w-4 h-4" />
-                  <span>Aggiungi Documento</span>
+                  {isSavingNewDocument ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  <span>{isSavingNewDocument ? 'Caricamento…' : 'Aggiungi Documento'}</span>
                 </button>
               </div>
             </form>
@@ -5277,7 +5379,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
           checklistId={activeChecklist?.id || ''}
           onClose={() => setUploadModalDoc(null)}
           documentItem={uploadModalDoc}
-          checklistName={activeChecklist?.name || 'Progetto'}
+          checklistName={activeChecklist?.name || 'Check-list'}
           isConsultant={true}
           initialTarget={uploadModalTarget}
           onDeleteCurrentFile={() => {
@@ -5292,7 +5394,18 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
       {/* Montata solo quando aperta: lo smontaggio alla chiusura resetta lo stato interno del
           componente (incluso il flag di invio automatico), altrimenti la seconda check-list con
           un nuovo cliente creata nella stessa sessione non riceverebbe mai l'email automatica. */}
-      <AccessLinkModal notices={accessLinkNotices} onClose={() => setAccessLinkNotices([])} />
+      {isCredentialsModalOpen && (
+        <ChecklistCredentialsModal
+          isOpen={isCredentialsModalOpen}
+          onClose={() => setIsCredentialsModalOpen(false)}
+          newUsers={createdUsersForModal}
+          checklistName={credentialsModalContext?.checklistName || activeChecklist?.name || 'Check-list'}
+          projectName={credentialsModalContext?.projectName || activeChecklist?.projectName || 'Bando'}
+          companyName={credentialsModalContext?.companyName || detectedCompany?.companyName || matchedPortfolioCompany?.companyName || 'Impresa'}
+          consultantName={currentUser?.name || 'Studio Agevoly'}
+          onUpdateUser={onUpdateUser}
+        />
+      )}
 
       {/* MODALE CONFERMA ELIMINAZIONE FILE / ALLEGATO */}
       {deleteModalState && (
@@ -5301,11 +5414,11 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6" />
             </div>
-
+            
             <h3 className="text-base font-bold text-slate-900 text-center mb-2">
               Elimina {deleteModalState.fileLabel}
             </h3>
-
+            
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 text-xs text-slate-700 space-y-2">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-slate-400 shrink-0" />
@@ -5355,13 +5468,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>
-
+            
             <h3 className="text-base font-bold text-slate-900 text-center mb-2">
               Azienda non presente in portfolio
             </h3>
-
+            
             <p className="text-xs text-slate-700 text-center leading-relaxed mb-4">
-              Impossibile aprire un nuovo progetto per un'azienda non presente in portfolio.
+              Impossibile aprire una nuova check-list per un'azienda non presente in portfolio.
               <br />
               <strong className="text-slate-900 font-bold block mt-1">Aggiungere adesso?</strong>
             </p>
@@ -5404,13 +5517,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6" />
             </div>
-
+            
             <h3 className="text-base font-bold text-slate-900 text-center mb-2">
               Rimuovi Documento
             </h3>
-
+            
             <p className="text-xs text-slate-600 text-center mb-3">
-              Sei sicuro di voler rimuovere il documento <strong className="text-slate-900">"{deleteItemModalState.docTitle}"</strong> da questo progetto?
+              Sei sicuro di voler rimuovere il documento <strong className="text-slate-900">"{deleteItemModalState.docTitle}"</strong> da questa check-list?
             </p>
 
             <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-[11px] text-amber-900 mb-5">
@@ -5445,13 +5558,13 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6" />
             </div>
-
+            
             <h3 className="text-base font-bold text-slate-900 text-center mb-2">
-              Elimina progetto
+              Elimina Fascicolo Check-list
             </h3>
-
+            
             <p className="text-xs text-slate-600 text-center mb-4">
-              Sei sicuro di voler eliminare il progetto <strong className="text-slate-900">"{deleteChecklistModalState.chkName}"</strong>? L'operazione non può essere annullata.
+              Sei sicuro di voler eliminare la check-list <strong className="text-slate-900">"{deleteChecklistModalState.chkName}"</strong>? L'operazione non può essere annullata.
             </p>
 
             <div className="flex items-center justify-end gap-2.5">
@@ -5468,7 +5581,7 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
                 className="px-4 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5"
               >
                 <Trash2 className="w-4 h-4" />
-                <span>Elimina progetto</span>
+                <span>Elimina Check-list</span>
               </button>
             </div>
           </div>
@@ -5482,14 +5595,14 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
             <div className="w-12 h-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
               <AlertTriangle className="w-6 h-6" />
             </div>
-
+            
             <h3 className="text-base font-bold text-slate-900 text-center mb-2">
               Chiusura Fascicolo
             </h3>
-
+            
             <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl mb-4 text-center">
               <p className="text-sm font-bold text-amber-950">
-                Il progetto non è ancora completo: chiuderlo comunque?
+                La check list non ancora completa, chiudere comunque il fascicolo?
               </p>
             </div>
 
@@ -5538,16 +5651,131 @@ export const DocumentChecklistModule: React.FC<DocumentChecklistModuleProps> = (
         </div>
       )}
 
-      {isActivityLogOpen && activeChecklist && hasFullAccess(currentUser) && (
-        <ChecklistActivityModal
-          checklistId={activeChecklist.id}
-          checklistName={activeChecklist.name}
-          onClose={() => setIsActivityLogOpen(false)}
-        />
+      {/* MODALE CONFERMA SOSTITUZIONE MODELLO CHECK-LIST */}
+      {replaceTemplateModalState && replaceTemplateModalState.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 bg-amber-100 text-amber-800 rounded-xl shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Modello già esistente: Sostituire il modello?
+                </h3>
+                <p className="text-xs text-slate-600">
+                  Esiste già un modello salvato con il nome{' '}
+                  <strong className="text-slate-900">"{replaceTemplateModalState.existingTemplate.name}"</strong>{' '}
+                  (Bando / Progetto: <em>{replaceTemplateModalState.existingTemplate.projectName}</em>, Fase: <em>{replaceTemplateModalState.existingTemplate.projectPhase}</em>).
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Versione salvata attuale:</span>
+                <span className="font-semibold text-slate-800">
+                  {replaceTemplateModalState.existingTemplate.items.length} documenti
+                </span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-slate-500">Nuova versione da salvare:</span>
+                <span className="font-semibold text-amber-800">
+                  {replaceTemplateModalState.newTemplateData.items.length} documenti
+                  {replaceTemplateModalState.newTemplateData.items.filter(i => i.draftFile).length > 0
+                    ? ` (${replaceTemplateModalState.newTemplateData.items.filter(i => i.draftFile).length} bozze fac-simile)`
+                    : ''}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 pt-1 border-t border-slate-200 italic">
+                Sostituendo il modello, le future check-list create a partire da questo modello utilizzeranno il nuovo set di documenti, bozze e impostazioni.
+              </p>
+            </div>
+
+            <p className="text-xs text-slate-600 font-medium">
+              Vuoi sostituire il modello esistente con la configurazione corrente?
+            </p>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+              <button
+                type="button"
+                id="btn-cancel-replace-template"
+                onClick={() => setReplaceTemplateModalState(null)}
+                className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+              >
+                Annulla
+              </button>
+              <button
+                type="button"
+                id="btn-confirm-replace-template"
+                onClick={handleConfirmReplaceTemplate}
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white text-xs font-semibold rounded-lg shadow-xs transition cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Sostituisci Modello</span>
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
-      {/* MODALE CONFERMA SOSTITUZIONE MODELLO CHECK-LIST */}
+      {/* Log Attività del fascicolo (solo consulente/admin) */}
+      {isActivityLogModalOpen && activeChecklist && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setIsActivityLogModalOpen(false)}>
+          <div
+            className="bg-white rounded-xl shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 shrink-0">
+              <div className="flex items-center gap-2">
+                <History className="w-4.5 h-4.5 text-slate-600" />
+                <h3 className="text-sm font-bold text-slate-900">Log Attività — {activeChecklist.name}</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsActivityLogModalOpen(false)}
+                className="p-1.5 hover:bg-slate-100 rounded-lg transition cursor-pointer"
+              >
+                <X className="w-4 h-4 text-slate-500" />
+              </button>
+            </div>
 
+            <div className="overflow-y-auto px-5 py-4 space-y-2">
+              {(activeChecklist.activityLog || []).length === 0 ? (
+                <p className="text-xs text-slate-400 italic text-center py-8">Nessuna azione registrata finora su questo fascicolo.</p>
+              ) : (
+                (activeChecklist.activityLog || []).map(entry => {
+                  const roleLabel = entry.userRole === 'admin' ? 'Admin'
+                    : entry.userRole === 'consulente' ? 'Consulente'
+                    : entry.userRole === 'collaboratore' ? 'Collaboratore'
+                    : 'Cliente';
+                  const d = new Date(entry.timestamp);
+                  const dateLabel = isNaN(d.getTime()) ? entry.timestamp : d.toLocaleString('it-IT', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                  });
+                  return (
+                    <div key={entry.id} className="flex items-start gap-3 p-2.5 rounded-lg border border-slate-100 bg-slate-50/60">
+                      <Clock className="w-3.5 h-3.5 text-slate-400 mt-0.5 shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                          <span className="font-mono text-slate-500">{dateLabel}</span>
+                          <span className="text-slate-300">•</span>
+                          <span className="font-semibold text-slate-800">{entry.userName}</span>
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 bg-slate-200 text-slate-600 rounded-full">{roleLabel}</span>
+                        </div>
+                        <p className="text-xs text-slate-700 mt-0.5">
+                          {entry.action}
+                          {entry.itemTitle && <span className="text-slate-500"> — {entry.itemTitle}</span>}
+                        </p>
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

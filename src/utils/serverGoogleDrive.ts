@@ -1,8 +1,6 @@
-// Archivio Google Drive della società (solo lato server): l'amministratore collega una volta un
-// account Google e i file delle check-list (fasi dei progetti) vengono salvati lì, in
-// AgevolyDoc/<Azienda>/<Progetto>/<Fase>, invece che su Firebase Storage. Ogni cartella di fase è
-// condivisa in sola lettura con le persone coinvolte (vedi server.ts, syncChecklistDriveAccess).
-// Scope `drive.file`: l'app vede e condivide solo i file e le cartelle che ha creato lei stessa.
+// Integrazione Google Drive (solo lato server): il consulente collega il proprio Drive e i
+// documenti delle check-list dei suoi clienti vengono salvati lì invece che su Firebase Storage.
+// Scope `drive.file`: l'app vede solo i file/cartelle che ha creato lei stessa.
 import axios from 'axios';
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from 'crypto';
 
@@ -94,7 +92,7 @@ export async function exchangeGoogleCode(code: string, redirectUri: string): Pro
 
 const accessTokenCache = new Map<string, { token: string; expiresAt: number }>();
 
-// Lancia un errore con code='token_revoked' se l'accesso di AgevolyDoc al Drive è stato revocato.
+// Lancia un errore con code='token_revoked' se il consulente ha revocato l'accesso a Agevoly.
 export async function getGoogleAccessToken(cacheKey: string, refreshToken: string): Promise<string> {
   const cached = accessTokenCache.get(cacheKey);
   if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
@@ -134,10 +132,10 @@ export function sanitizeDriveName(name: string, fallback: string): string {
 }
 
 // Trova (o crea) una cartella identificata da una chiave stabile in appProperties: resta valida
-// anche se viene rinominata o spostata su Drive.
+// anche se il consulente la rinomina o la sposta.
 export async function ensureDriveFolder(token: string, key: string, name: string, parentId?: string): Promise<string> {
   const safeKey = key.replace(/'/g, '');
-  let q = `mimeType='${FOLDER_MIME}' and trashed=false and appProperties has { key='agevolydocKey' and value='${safeKey}' }`;
+  let q = `mimeType='${FOLDER_MIME}' and trashed=false and appProperties has { key='agevolyKey' and value='${safeKey}' }`;
   if (parentId) q += ` and '${parentId}' in parents`;
   const found = await axios.get(`${DRIVE_API}/files`, { headers: authHeader(token), params: { q, fields: 'files(id)', pageSize: 1, spaces: 'drive' }, timeout: 15000 });
   if (found.data?.files?.[0]?.id) return found.data.files[0].id as string;
@@ -145,7 +143,7 @@ export async function ensureDriveFolder(token: string, key: string, name: string
     name,
     mimeType: FOLDER_MIME,
     ...(parentId ? { parents: [parentId] } : {}),
-    appProperties: { agevolydocKey: key },
+    appProperties: { agevolyKey: key },
   }, { headers: authHeader(token), params: { fields: 'id' }, timeout: 15000 });
   return created.data.id as string;
 }
@@ -158,7 +156,7 @@ export async function uploadDriveFile(
   data: Buffer,
   appProperties: Record<string, string>
 ): Promise<{ id: string; webViewLink?: string }> {
-  const boundary = `agevolydoc_${randomBytes(12).toString('hex')}`;
+  const boundary = `agevoly_${randomBytes(12).toString('hex')}`;
   const metadata = JSON.stringify({ name, parents: [parentId], appProperties });
   const body = Buffer.concat([
     Buffer.from(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: ${mimeType}\r\n\r\n`),
@@ -195,7 +193,7 @@ export async function downloadDriveFile(token: string, fileId: string): Promise<
   return Buffer.from(res.data);
 }
 
-// Sposta il file nel cestino del Drive (recuperabile per 30 giorni).
+// Sposta il file nel cestino del Drive del consulente (recuperabile da lui per 30 giorni).
 export async function trashDriveFile(token: string, fileId: string): Promise<void> {
   try {
     await axios.patch(`${DRIVE_API}/files/${encodeURIComponent(fileId)}`, { trashed: true }, { headers: authHeader(token), params: { fields: 'id' }, timeout: 15000 });
@@ -214,43 +212,4 @@ export async function copyDriveFile(token: string, fileId: string, name: string,
     timeout: 60000,
   });
   return res.data.id as string;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Condivisioni delle cartelle (sola lettura per le persone coinvolte nel progetto)
-// ---------------------------------------------------------------------------------------------
-
-export interface DrivePermission { id: string; type: string; role: string; emailAddress?: string }
-
-export async function listDrivePermissions(token: string, fileId: string): Promise<DrivePermission[]> {
-  const res = await axios.get(`${DRIVE_API}/files/${encodeURIComponent(fileId)}/permissions`, {
-    headers: authHeader(token), params: { fields: 'permissions(id,type,role,emailAddress)', pageSize: 100 }, timeout: 15000,
-  });
-  return (res.data?.permissions || []) as DrivePermission[];
-}
-
-/**
- * Condivide in sola lettura senza email di avviso. Un indirizzo senza account Google non si può
- * aggiungere in silenzio: in quel caso Google richiede l'invito via email, e si riprova così.
- */
-export async function addDriveReader(token: string, fileId: string, email: string): Promise<void> {
-  const create = (notify: boolean) => axios.post(`${DRIVE_API}/files/${encodeURIComponent(fileId)}/permissions`,
-    { type: 'user', role: 'reader', emailAddress: email },
-    { headers: authHeader(token), params: { sendNotificationEmail: notify, fields: 'id' }, timeout: 15000 });
-  try {
-    await create(false);
-  } catch (e: any) {
-    const reason = JSON.stringify(e?.response?.data || '');
-    if (e?.response?.status === 400 && /notify|invit|notification/i.test(reason)) await create(true);
-    else throw e;
-  }
-}
-
-export async function removeDrivePermission(token: string, fileId: string, permissionId: string): Promise<void> {
-  try {
-    await axios.delete(`${DRIVE_API}/files/${encodeURIComponent(fileId)}/permissions/${encodeURIComponent(permissionId)}`, { headers: authHeader(token), timeout: 15000 });
-  } catch (e: any) {
-    if (e?.response?.status === 404) return;
-    throw e;
-  }
 }

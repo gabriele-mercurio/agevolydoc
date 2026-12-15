@@ -1,4 +1,4 @@
-// Integrazione Dropbox (solo lato server): app con accesso "App folder", quindi AgevolyDoc vede
+// Integrazione Dropbox (solo lato server): app con accesso "App folder", quindi Agevoly vede
 // soltanto la propria cartella dedicata (Apps/<nome app>), mai il resto del Dropbox del consulente.
 // I percorsi sono relativi a quella cartella ("" = radice dell'app); i file si indirizzano per id.
 import axios from 'axios';

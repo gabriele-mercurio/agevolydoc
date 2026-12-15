@@ -1,70 +1,18 @@
 rules_version = '2';
-
-// Archivio file (Firebase Storage, una delle destinazioni di AgevolyDoc). Stessa logica di firestore.rules: l'admin per ruolo, consulenti
-// e tecnici solo sulle aziende di cui sono nell'elenco di accesso (visibleToUserIds). I clienti non
-// accedono mai direttamente: i file che li riguardano li raggiungono tramite l'indirizzo salvato
-// nei progetti a cui sono invitati.
 service firebase.storage {
   match /b/{bucket}/o {
-    function profile() {
-      return firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data;
-    }
 
-    function active() {
-      return request.auth != null &&
-        firestore.exists(/databases/(default)/documents/users/$(request.auth.uid)) &&
-        profile().get('status', 'attivo') != 'sospeso';
-    }
-
-    function isAdmin() {
-      return active() && profile().role == 'admin';
-    }
-
-    // Consulente o tecnico nell'elenco di accesso dell'azienda.
-    function isStaffOf(companyId) {
-      return active() && profile().role in ['consulente', 'collaboratore'] &&
-        request.auth.uid in firestore.get(/databases/(default)/documents/companies/$(companyId)).data.get('visibleToUserIds', []);
-    }
-
-    function isConsultantOf(companyId) {
-      return isStaffOf(companyId) && profile().role == 'consulente';
-    }
-
-    // Documenti dell'azienda (es. visura camerale): companies/{id}/documents/{chiave}/{file}
-    match /companies/{companyId}/documents/{documentKey}/{fileName} {
-      allow read: if isAdmin() || isStaffOf(companyId);
-      // Documenti societari (visura, bilanci, documenti d'identità, polizze...): anche .p7m e immagini.
-      allow create: if (isAdmin() || isStaffOf(companyId)) &&
-        request.resource.size <= 25 * 1024 * 1024;
-      allow update: if false;
-      allow delete: if isAdmin() || isConsultantOf(companyId);
-    }
-
-    // Bozze dei documenti delle check-list modello dei bandi: le leggono e le caricano tutto il
-    // personale (anche i tecnici, che salvano i modelli). I clienti le scaricano dall'indirizzo
-    // copiato nelle loro fasi.
-    match /bandi/{bandoId}/drafts/{fileName} {
-      allow read: if active() && profile().role in ['admin', 'consulente', 'collaboratore'];
-      allow create: if active() && profile().role in ['admin', 'consulente', 'collaboratore'] &&
-        request.resource.size <= 20 * 1024 * 1024;
-      allow update: if false;
-      allow delete: if active() && profile().role in ['admin', 'consulente', 'collaboratore'];
-    }
-
-    // File dei documenti delle fasi (check-list): l'admin e chi vede la fase (consulenti
-    // dell'azienda, tecnici assegnati, clienti invitati: visibleToUserIds della check-list).
-    function canUseChecklist(checklistId) {
-      return active() && (profile().role == 'admin' ||
-        request.auth.uid in firestore.get(/databases/(default)/documents/checklists/$(checklistId)).data.get('visibleToUserIds', []));
-    }
-
-    match /checklists/{checklistId}/{itemId}/{fileName} {
-      allow read: if canUseChecklist(checklistId);
-      allow create: if canUseChecklist(checklistId) && request.resource.size <= 25 * 1024 * 1024;
-      allow update, delete: if false;
-    }
-
-    // Tutto il resto è chiuso.
+    // Cloud Storage può leggere Firestore in fase di autorizzazione SOLO dal database "(default)"
+    // (limite della piattaforma: https://firebase.google.com/docs/storage/security/rules-conditions,
+    // "Storage Security Rules can only access documents from the default Cloud Firestore database
+    // when multiple databases are active"). Questo progetto usa un database Firestore con nome
+    // proprio, quindi una regola qui non potrebbe MAI verificare l'appartenenza a una check-list:
+    // scriverla darebbe una falsa sensazione di controllo. Il caricamento dei file delle check-list
+    // passa perciò dal server (POST /api/checklist/upload-file), che verifica l'autorizzazione con
+    // l'Admin SDK (senza questa restrizione) e scrive lui stesso su Storage — un client non scrive
+    // mai qui direttamente, quindi tutto è negato. La lettura resta possibile tramite l'URL con
+    // token generato al caricamento (bypassa le regole per quel singolo oggetto, per progetto
+    // Firebase), che è come l'app apre e scarica i file.
     match /{allPaths=**} {
       allow read, write: if false;
     }

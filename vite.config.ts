@@ -16,9 +16,7 @@ export default defineConfig(() => {
       // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      // Le visure di esempio (dati reali, fuori dal repository) non vanno osservate: un PDF ancora
-      // in copia bloccava il server di sviluppo con EBUSY.
-      watch: process.env.DISABLE_HMR === 'true' ? null : { ignored: ['**/visure-esempio/**'] },
+      watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };
 });

@@ -1,36 +1,38 @@
 import React, { useState, useMemo } from 'react';
-import {
-  Building2,
-  ClipboardCheck,
-  FileText,
-  Upload,
-  Download,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  KeyRound,
-  ShieldCheck,
-  Lock,
-  Unlock,
-  ChevronRight,
+import { 
+  Building2, 
+  ClipboardCheck, 
+  FileText, 
+  Upload, 
+  Download, 
+  CheckCircle2, 
+  Clock, 
+  AlertCircle, 
+  KeyRound, 
+  ShieldCheck, 
+  Lock, 
+  Unlock, 
+  ChevronRight, 
   FileCode,
   FileCheck,
   Sparkles,
   ExternalLink,
   HelpCircle,
   Eye,
-  Trash2
+  Trash2,
+  RefreshCw
 } from 'lucide-react';
-import {
-  AppUser,
-  CompanyDocumentChecklist,
-  ChecklistDocumentItem,
+import { 
+  AppUser, 
+  CompanyDocumentChecklist, 
+  ChecklistDocumentItem, 
   ChecklistItemStatus,
-  DocumentAttachedFile
+  DocumentAttachedFile 
 } from '../../types';
 import { UploadDocumentModal, FileUploadTarget } from './UploadDocumentModal';
+import { isLostFile } from './checklistTemplate';
 import type { ClientChecklistItemOperation } from '../../firebase';
-import { isLostFile, openAttachedFile } from '../../firebase';
+import { openExternalChecklistFile } from '../../firebase';
 
 interface ClientChecklistViewProps {
   currentUser: AppUser;
@@ -43,6 +45,8 @@ interface ClientChecklistViewProps {
     updated: CompanyDocumentChecklist,
     operation: ClientChecklistItemOperation
   ) => Promise<{ success: boolean; error?: string }>;
+  // Ricontrolla gli accessi del cliente e riapre il collegamento ai fascicoli sul cloud.
+  onRetryLoad?: () => Promise<void>;
   onOpenChangePassword?: () => void;
   onExitPreviewMode?: () => void;
   isSimulatedPreview?: boolean;
@@ -53,10 +57,22 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
   checklists,
   onUpdateChecklist,
   onClientItemOperation,
+  onRetryLoad,
   onOpenChangePassword,
   onExitPreviewMode,
   isSimulatedPreview = false,
 }) => {
+  const [isRetrying, setIsRetrying] = useState(false);
+  const handleRetryLoad = async () => {
+    if (!onRetryLoad || isRetrying) return;
+    setIsRetrying(true);
+    try {
+      await onRetryLoad();
+    } finally {
+      // Il collegamento ai fascicoli si riapre in background: si lascia il tempo di una risposta.
+      setTimeout(() => setIsRetrying(false), 4000);
+    }
+  };
   // Filter checklists accessible to this client (or all if simulated preview)
   // STRICT RULE: A client can ONLY access checklists where their email is enabled or their ID is assigned
   const clientChecklists = useMemo(() => {
@@ -248,8 +264,17 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
       alert(`Il file "${file.name}" di "${title}" non è disponibile: va caricato di nuovo.`);
       return;
     }
-    openAttachedFile(file, { checklistId: activeChecklist?.id })
-      .catch(err => alert(err?.message || `Il file di "${title}" non è disponibile.`));
+    if (file.externalId) {
+      if (!activeChecklist) return;
+      openExternalChecklistFile(file, file.externalChecklistId || activeChecklist.id).catch(err => alert(err?.message || 'Impossibile aprire il file.'));
+    } else if (file.url) {
+      window.open(file.url, '_blank', 'noopener,noreferrer');
+    } else if (file.dataUrl) {
+      const a = document.createElement('a');
+      a.href = file.dataUrl;
+      a.download = file.name;
+      a.click();
+    }
   };
 
   // Initiate file deletion for client view
@@ -365,12 +390,39 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
         </div>
       )}
 
+      {/* First login mandatory password change warning banner */}
+      {currentUser.mustChangePassword && (
+        <div className="bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 border border-amber-400/40 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-xs">
+          <div className="flex items-start gap-3">
+            <div className="p-2 bg-amber-500 text-white rounded-xl shrink-0 mt-0.5">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="text-xs font-bold text-amber-900">
+                Primo Accesso - Imposta la tua Password Personale
+              </h4>
+              <p className="text-[11px] text-amber-800 mt-0.5">
+                Stai utilizzando la password temporanea creata dal tuo consulente. Per motivi di sicurezza, ti invitiamo a impostare una password riservata.
+              </p>
+            </div>
+          </div>
+          {onOpenChangePassword && (
+            <button
+              type="button"
+              onClick={onOpenChangePassword}
+              className="px-3.5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-xs transition cursor-pointer shrink-0"
+            >
+              Cambia Password Ora
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Header Info Card for Client */}
       <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="p-2.5 bg-gradient-to-tr from-[#B8862E] to-[#9E7124] text-white rounded-xl shadow-xs shrink-0">
+            <div className="p-2.5 bg-gradient-to-tr from-amber-500 to-amber-600 text-white rounded-xl shadow-xs shrink-0">
               <ClipboardCheck className="w-6 h-6" />
             </div>
             <div>
@@ -378,7 +430,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
                 <h2 className="text-base font-bold text-slate-900">
                   Portale Raccolta Documenti Clienti
                 </h2>
-                <span className="text-[11px] font-bold px-2 py-0.5 bg-[#F3E6C8] text-[#162B47] rounded-full border border-[#EBD3A0]">
+                <span className="text-[11px] font-bold px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full border border-amber-200">
                   Accesso Riservato
                 </span>
                 {isClosed && (
@@ -390,6 +442,11 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
               </div>
               <p className="text-xs text-slate-600 mt-1">
                 Azienda: <strong className="text-slate-900">{currentUser.assignedCompanyName || activeChecklist?.companyName || 'La Tua Impresa'}</strong>
+                {currentUser.parentConsultantName && (
+                  <span className="ml-2 pl-2 border-l border-slate-300">
+                    Consulente Referente: <strong className="text-slate-900">{currentUser.parentConsultantName}</strong>
+                  </span>
+                )}
               </p>
               <p className="text-[11px] text-slate-500 mt-0.5 font-mono">
                 Email autorizzata: <span className="text-slate-800 font-semibold">{currentUser.email}</span>
@@ -406,7 +463,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
               <select
                 value={selectedChecklistId}
                 onChange={(e) => setSelectedChecklistId(e.target.value)}
-                className="text-xs font-bold px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-800 outline-hidden focus:ring-2 focus:ring-[#B8862E]"
+                className="text-xs font-bold px-3 py-1.5 border border-slate-300 rounded-lg bg-white text-slate-800 outline-hidden focus:ring-2 focus:ring-amber-500"
               >
                 {clientChecklists.map(c => (
                   <option key={c.id} value={c.id}>
@@ -427,18 +484,18 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
                 <span className="text-slate-500 ml-2">({activeChecklist.projectName})</span>
               </div>
               <div className="text-slate-700 font-semibold">
-                Stato Avanzamento: <strong className="text-[#1F3A5F]">{stats.verified + stats.toVerify} di {stats.applicable} documenti completati/trasmessi ({stats.progressPct}%)</strong>
+                Stato Avanzamento: <strong className="text-amber-700">{stats.verified + stats.toVerify} di {stats.applicable} documenti completati/trasmessi ({stats.progressPct}%)</strong>
               </div>
             </div>
 
             {/* Progress Bar */}
             <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-              <div
+              <div 
                 className={`h-full transition-all duration-500 rounded-full ${
-                  stats.progressPct === 100
-                    ? 'bg-emerald-500'
-                    : stats.progressPct >= 50
-                    ? 'bg-amber-500'
+                  stats.progressPct === 100 
+                    ? 'bg-emerald-500' 
+                    : stats.progressPct >= 50 
+                    ? 'bg-amber-500' 
                     : 'bg-blue-600'
                 }`}
                 style={{ width: `${stats.progressPct}%` }}
@@ -469,7 +526,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
             {isClosed && (
               <div className="p-2.5 bg-slate-900 text-white rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs shadow-xs">
                 <div className="flex items-center gap-2">
-                  <div className="p-1.5 bg-slate-800 text-[#E2B968] rounded-lg shrink-0 border border-slate-700">
+                  <div className="p-1.5 bg-slate-800 text-amber-400 rounded-lg shrink-0 border border-slate-700">
                     <Lock className="w-4 h-4" />
                   </div>
                   <div className="font-bold text-white text-xs sm:text-sm flex items-center gap-2">
@@ -501,8 +558,21 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
                   L'indirizzo email <strong className="font-mono text-amber-950">{currentUser.email}</strong> non è al momento abilitato ad alcun fascicolo documentale. Gli utenti cliente hanno accesso esclusivamente ai fascicoli in cui la propria email è stata inserita e autorizzata dal consulente.
                 </p>
                 <p className="text-[11px] text-amber-700 pt-1">
-                  Se attendi un fascicolo, contatta il tuo consulente per abilitare la tua email.
+                  Se attendi un fascicolo, contatta il tuo referente ({currentUser.parentConsultantName || 'il tuo consulente'}) per abilitare la tua email.
                 </p>
+                {onRetryLoad && (
+                  <div className="pt-2">
+                    <button
+                      type="button"
+                      onClick={handleRetryLoad}
+                      disabled={isRetrying}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold text-amber-950 bg-white hover:bg-amber-100 disabled:opacity-60 disabled:cursor-not-allowed border border-amber-300 rounded-lg transition cursor-pointer"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRetrying ? 'animate-spin' : ''}`} />
+                      {isRetrying ? 'Controllo in corso…' : 'Riprova'}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -868,7 +938,7 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
                             setActiveUploadDoc(doc);
                             setActiveUploadTarget('uploaded');
                           }}
-                          className="px-3.5 py-1.5 bg-[#B8862E] hover:bg-[#9E7124] text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                          className="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-xs transition cursor-pointer"
                         >
                           <Upload className="w-3.5 h-3.5" />
                           <span>Carica Documento</span>
@@ -962,13 +1032,11 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
             setActiveUploadTarget('uploaded');
           }}
           documentItem={activeUploadDoc}
-          checklistName={activeChecklist?.name || 'Progetto'}
+          checklistName={activeChecklist?.name || 'Check-list'}
           isConsultant={false}
           initialTarget={activeUploadTarget}
           onDeleteCurrentFile={() => {
-            const target: 'uploaded' | 'signed' = activeUploadTarget === 'signed' || activeUploadTarget === 'uploaded'
-              ? activeUploadTarget
-              : (activeUploadDoc.signedFile ? 'signed' : 'uploaded');
+            const target = activeUploadTarget || (activeUploadDoc.signedFile ? 'signed' : 'uploaded');
             handleInitiateDeleteFile(activeUploadDoc, target);
           }}
           onSaveUpload={handleSaveUpload}
@@ -982,11 +1050,11 @@ export const ClientChecklistView: React.FC<ClientChecklistViewProps> = ({
             <div className="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-6 h-6" />
             </div>
-
+            
             <h3 className="text-base font-bold text-slate-900 text-center mb-2">
               Elimina {deleteModalState.fileLabel}
             </h3>
-
+            
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 mb-4 text-xs text-slate-700 space-y-2">
               <div className="flex items-center gap-2">
                 <FileText className="w-4 h-4 text-slate-400 shrink-0" />
