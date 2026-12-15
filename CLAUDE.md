@@ -28,8 +28,12 @@ nella storia git: etichetta `agevolydoc-originale` e ramo `main` su GitHub.
   Admin: `components/Admin/AdminAddonsModal` (attivazione manuale con scadenza, +12 mesi) dal pannello Gestione Utenti.
 - **Server** (`server.ts`): `GET /api/addons/me` (add-on effettivi, anche per collaboratori/clienti); blocco 403 `addon_required`
   su upload/download/inizializzazione delle check-list e sulle risposte del cliente (add-on 2) e sulla creazione di
-  collaboratori (add-on 4). Gli altri add-on (analisi, SIMEST) sono bloccati lato interfaccia: i loro dati passano da Firestore
-  con le regole esistenti (da rafforzare se serve un blocco anche lato dati).
+  collaboratori (add-on 4). Analisi aziendale e SIMEST: i dati stanno nel documento azienda su Firestore, quindi il blocco è
+  nelle regole (`firestore.rules`, collezione `companies`): scrivere i campi di quei moduli (dnsh*, mccRating*, companySize*,
+  simestAnalyses/History/MeasureLocks) richiede l'add-on attivo del consulente di chi scrive (`activeUntilMs` sul profilo,
+  aggiunto automaticamente da `saveUserAddonsToFirestore`/`buildGrant`). Svuotare o cancellare resta permesso; `simestInput`
+  è libero (scritto alla creazione di ogni azienda); la LETTURA non è bloccabile per campo (il documento si legge intero).
+  Le regole NON sono state provate con l'emulatore (Java 8 sul PC, emulatore non scaricato): provarle prima di pubblicarle.
 - **Crediti/token: eliminati** dall'interfaccia, dall'App, dal pannello admin e dalla registrazione (nessun accredito di
   benvenuto). Le funzioni `onPerformCreditOperation`/`onCheckCreditAvailability`/`onRefundCreditOperation` che i moduli ancora
   ricevono sono no-op in `App.tsx` (restano da togliere dai singoli moduli: pulizia futura). Restano sul server gli endpoint

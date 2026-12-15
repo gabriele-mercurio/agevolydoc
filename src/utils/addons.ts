@@ -65,6 +65,22 @@ export function isGrantActive(grant: AddonGrant | undefined | null, now: Date = 
   return endMs >= now.getTime();
 }
 
+/** Fine validità in millisecondi (il giorno di scadenza è incluso). 0 se la data non è valida. */
+export function grantEndMs(grant: AddonGrant | undefined | null): number {
+  if (!grant || !grant.activeUntil) return 0;
+  const end = new Date(grant.activeUntil);
+  if (isNaN(end.getTime())) return 0;
+  const isDateOnly = /^\d{4}-\d{2}-\d{2}$/.test(grant.activeUntil);
+  return isDateOnly ? end.getTime() + 24 * 60 * 60 * 1000 - 1 : end.getTime();
+}
+
+/** Aggiunge `activeUntilMs` a ogni add-on della mappa (da usare prima di scriverla su Firestore). */
+export function withGrantEndMs<T extends Partial<Record<AddonId, AddonGrant>>>(addons: T | undefined | null): T {
+  const out: any = {};
+  for (const [id, g] of Object.entries(addons || {})) out[id] = g ? { ...g, activeUntilMs: grantEndMs(g) } : g;
+  return out as T;
+}
+
 export function daysUntilExpiry(grant: AddonGrant | undefined | null, now: Date = new Date()): number | null {
   if (!grant?.activeUntil) return null;
   const end = new Date(grant.activeUntil);
@@ -114,6 +130,7 @@ export function buildGrant(opts: {
   end.setMonth(end.getMonth() + (opts.months ?? 12));
   return {
     activeUntil: end.toISOString(),
+    activeUntilMs: end.getTime(),
     grantedAt: now.toISOString(),
     ...(opts.grantedBy ? { grantedBy: opts.grantedBy } : {}),
     source: opts.source || 'admin',

@@ -31,6 +31,7 @@ import {
   runTransaction
 } from 'firebase/firestore';
 import { AppUser, ManagedCompany, CreditTransaction, ChecklistCustomTemplate, CompanyDocumentChecklist, ChecklistDocumentItem, DocumentAttachedFile, CompanyOperationLock, SavedSimestAnalysis, SimestVerificationInput, SavedDnshAssessment, DnshClientRequest, DnshAssessmentDraft } from './types';
+import { withGrantEndMs } from './utils/addons';
 import { computeCompanyVisibleUserIds, computeChecklistVisibleUserIds, resolveTemplateStudioOwnerId } from './utils/accessControl';
 import appletConfig from '../firebase-applet-config.json';
 
@@ -933,7 +934,7 @@ export async function saveUserAddonsToFirestore(userId: string, addons: AppUser[
   const path = `users/${userId}`;
   try {
     // mergeFields sostituisce l'intera mappa `addons` (con merge:true un add-on tolto resterebbe).
-    await setDoc(doc(db, 'users', userId), { addons: stripUndefinedDeep(addons || {}), updatedAt: serverTimestamp() }, { mergeFields: ['addons', 'updatedAt'] });
+    await setDoc(doc(db, 'users', userId), { addons: stripUndefinedDeep(withGrantEndMs(addons || {})), updatedAt: serverTimestamp() }, { mergeFields: ['addons', 'updatedAt'] });
   } catch (err) {
     handleFirestoreError(err, OperationType.WRITE, path);
   }

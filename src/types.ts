@@ -321,6 +321,9 @@ export type AddonId = 'analisi_aziendale' | 'checklist_documentale' | 'simulazio
 
 export interface AddonGrant {
   activeUntil: string; // ISO: l'add-on è attivo fino a questa data (inclusa)
+  // Stessa scadenza in millisecondi (calcolata automaticamente al salvataggio): serve alle regole
+  // Firestore, che non sanno leggere una data scritta come testo.
+  activeUntilMs?: number;
   grantedAt: string; // ISO: quando è stato attivato (o rinnovato)
   grantedBy?: string; // id di chi lo ha attivato (admin) — vuoto se acquistato online
   source?: 'admin' | 'stripe';

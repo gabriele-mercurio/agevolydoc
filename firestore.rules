@@ -143,6 +143,60 @@ service cloud.firestore {
       );
     }
 
+    // ---- ADD-ON a canone: blocco SCRITTURA dei dati di Analisi aziendale e Simulazioni SIMEST ----
+    // Le regole non possono nascondere singoli campi in lettura (il documento azienda si legge intero),
+    // ma possono impedire di SCRIVERE i campi dei moduli a pagamento a chi non ha l'add-on attivo.
+    // Il titolare dell'add-on è il consulente di chi scrive: il consulente stesso, oppure il consulente
+    // da cui dipende il collaboratore/cliente. Non si usa il consulente scritto nel documento azienda
+    // (modificabile da chi scrive). Il campo `activeUntilMs` lo calcola l'app quando l'admin salva
+    // gli add-on. Svuotare/eliminare un campo resta sempre permesso (pulizia dei dati vecchi).
+    // Nota: `simestInput` (dati di partenza scritti già alla creazione di ogni azienda) resta libero.
+    function addonOwnerId() {
+      let me = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      return me.get('role', null) == 'consulente' ? request.auth.uid
+        : me.get('parentConsultantId', me.get('createdByUserId', request.auth.uid));
+    }
+    function addonActive(addonId) {
+      return get(/databases/$(database)/documents/users/$(addonOwnerId())).data
+        .get('addons', {}).get(addonId, {}).get('activeUntilMs', 0) > request.time.toMillis();
+    }
+    // Il campo è tra quelli modificati (changed) e il nuovo valore non è vuoto: cancellare o svuotare è sempre ok.
+    function touched(changed, field) {
+      return field in changed &&
+        request.resource.data.get(field, null) != null &&
+        request.resource.data.get(field, null) != [] &&
+        request.resource.data.get(field, null) != {};
+    }
+    function touchesAnalisi(changed) {
+      return (
+        touched(changed, 'dnshAssessments') ||
+        touched(changed, 'dnshAssessmentLocks') ||
+        touched(changed, 'dnshAssessmentRequests') ||
+        touched(changed, 'dnshAssessmentDrafts') ||
+        touched(changed, 'mccRatingAnalysis') ||
+        touched(changed, 'mccRatingHistory') ||
+        touched(changed, 'mccRatingRequest') ||
+        touched(changed, 'mccRatingDraft') ||
+        touched(changed, 'mccRatingLock') ||
+        touched(changed, 'companySizeAnalysis') ||
+        touched(changed, 'companySizeRequest') ||
+        touched(changed, 'companySizeDraft') ||
+        touched(changed, 'companySizeLock')
+      );
+    }
+    function touchesSimest(changed) {
+      return (
+        touched(changed, 'simestAnalyses') ||
+        touched(changed, 'simestAnalysesHistory') ||
+        touched(changed, 'simestMeasureLocks')
+      );
+    }
+    // changed = campi scritti: in creazione tutte le chiavi del documento, in aggiornamento quelle cambiate.
+    function addonWritesAllowed(changed) {
+      return (!touchesAnalisi(changed) || addonActive('analisi_aziendale')) &&
+             (!touchesSimest(changed) || addonActive('simulazione_simest'));
+    }
+
     // Managed companies portfolio
     match /companies/{companyId} {
       // Read access is restricted to users explicitly listed in visibleToUserIds (an ACL array
@@ -153,14 +207,17 @@ service cloud.firestore {
         'visibleToUserIds' in resource.data &&
         request.auth.uid in resource.data.visibleToUserIds
       );
-      allow create: if isAuthenticated();
+      allow create: if isAuthenticated() && (
+        isAdmin() || addonWritesAllowed(request.resource.data.keys().toSet())
+      );
       // Updates require the writer to already be authorized to see the existing document,
       // preventing a stranger from hijacking someone else's company by ID.
       allow update: if isAdmin() || (
         isAuthenticated() &&
         resource != null &&
         'visibleToUserIds' in resource.data &&
-        request.auth.uid in resource.data.visibleToUserIds
+        request.auth.uid in resource.data.visibleToUserIds &&
+        addonWritesAllowed(request.resource.data.diff(resource.data).affectedKeys())
       );
       // Collaborators and clients are strictly forbidden from deleting companies; deletion is reserved for consultants and admins
       allow delete: if isAuthenticated() && (
